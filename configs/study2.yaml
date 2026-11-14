@@ -1,0 +1,8 @@
+# Study 2 setting (the default): weak SmolVLA start chosen in study 2 (SFT on 10 demos, ~27% on E_wide).
+start_checkpoint: large_files/checkpoints/smolvla_weak_n10_study2   # frozen; relative to this repo
+eval_conditions: eval_conditions/E_wide.json                            # 100 fixed initial conditions
+n_env: 16
+total_env_steps: 1500000      # all 16 envs counted
+eval_every: 50000
+ckpt_every: 100000
+# Reward arms: R0 (sparse), R2 (Phi table phi/phi_r2_study2_weak.json), R3 (milestones). See configs/arms/.

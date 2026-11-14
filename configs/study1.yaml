@@ -1,0 +1,7 @@
+# Study 1 setting: SmolVLA SFT on all 100 demos (10k steps). Use --arm R2_study1 for its Phi table.
+start_checkpoint: large_files/checkpoints/smolvla_sft_study1
+eval_conditions: eval_conditions/E_wide.json
+n_env: 16
+total_env_steps: 1500000
+eval_every: 50000
+ckpt_every: 100000

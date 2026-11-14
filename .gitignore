@@ -1,0 +1,48 @@
+# Local datasets, model checkpoints, and Hugging Face cache (shared separately).
+/large_files/
+
+# Training output and logs.
+runs/
+logs/
+*.log
+*.log.*
+
+# Local environment files; sanitized examples may be committed.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+.envrc
+
+# Credentials and private keys.
+.aws/
+.ssh/
+.netrc
+.pypirc
+credentials.json
+credentials-*.json
+credentials_*.json
+service-account*.json
+service_account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Python virtual environments, caches, and build output.
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/

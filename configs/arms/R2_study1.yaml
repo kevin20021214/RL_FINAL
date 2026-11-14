@@ -1,0 +1,6 @@
+# R2: potential-based shaping with a frozen per-stage Phi table (study 1 start (SFT 10k): Phi_R2 v3 table); critic offset form, lambda = 1.
+name: R2
+phi: r2_table
+phi_file: phi/phi_r2_study1.json
+phi_sha256: 8189581f0c41e09b8207bbe0e1a20ea24e395972866aa280f2204b59701bfc42
+pbrs_mode: offset

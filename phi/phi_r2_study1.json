@@ -1,0 +1,129 @@
+{
+ "rollouts": "fixtures/phi_rollouts_v1/rollouts.npz",
+ "rollouts_sha256": "ad29c4a557d42faa26bea54f71eb7575bccebed7a744c97d0dafa3fe93d939c9",
+ "rollouts_seed": 3000,
+ "n_episodes": 800,
+ "rollout_code_git_hash": "172ea8af5ce48de609e4d610554650fe45e47a4d",
+ "ckpt_model_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd",
+ "estimator_git_hash": "277d9c8d1a9c22c050424591ca36f4a5f4b71327",
+ "n_decisions": 22201,
+ "gamma_chunk": 0.9841194418156399,
+ "to_success_definition": "ceil((L - t0) / 16), L = strict step, t0 = decision step; failed episodes: 0",
+ "method": "v2: one vote per episode per cell, value at first entry; merges by episode count",
+ "rollouts_extra": [
+  {
+   "file": "fixtures/phi_rollouts_v1/rollouts_s3200_n600.npz",
+   "sha256": "bbf49ac07c3a2b1703b45e6590f913be441c2118ef831893c7972ea76b51779e",
+   "seed": 3200,
+   "n_episodes": 600,
+   "rollout_code_git_hash": "277d9c8d1a9c22c050424591ca36f4a5f4b71327"
+  }
+ ],
+ "episode_id_definition": "rollout seed + condition id (= noise RNG seed of the episode)",
+ "outcomes": {
+  "strict": 374,
+  "fall": 4,
+  "timeout": 422
+ },
+ "table": [
+  0.3540820855563011,
+  0.4798652329475832,
+  0.5526211019113899,
+  0.5734741078971114,
+  0.6687403344148201
+ ],
+ "stages": [
+  {
+   "stage": 0,
+   "n_episodes": 800,
+   "phi": 0.3540820855563011,
+   "success_ratio": 0.4675,
+   "beta95": [
+    0.43315672227693663,
+    0.5021585289322762
+   ],
+   "n": 800,
+   "reach_rate": 1.0,
+   "dwell": {
+    "n": 800,
+    "median_s": 1.5166666666666666,
+    "p25_s": 1.2833333333333334,
+    "p75_s": 8.854166666666666
+   }
+  },
+  {
+   "stage": 1,
+   "n_episodes": 648,
+   "phi": 0.4798652329475832,
+   "success_ratio": 0.5771604938271605,
+   "beta95": [
+    0.5387604402675741,
+    0.6146373223854597
+   ],
+   "n": 648,
+   "reach_rate": 0.8125,
+   "dwell": {
+    "n": 650,
+    "median_s": 0.6,
+    "p25_s": 0.5,
+    "p75_s": 0.7166666666666667
+   }
+  },
+  {
+   "stage": 2,
+   "n_episodes": 417,
+   "phi": 0.5526211019113899,
+   "success_ratio": 0.6402877697841727,
+   "beta95": [
+    0.5930971572899739,
+    0.6848765908361497
+   ],
+   "n": 417,
+   "reach_rate": 0.71,
+   "dwell": {
+    "n": 568,
+    "median_s": 0.21666666666666667,
+    "p25_s": 0.15,
+    "p75_s": 0.3
+   }
+  },
+  {
+   "stage": 3,
+   "n_episodes": 571,
+   "phi": 0.5734741078971114,
+   "success_ratio": 0.6549912434325744,
+   "beta95": [
+    0.6150532398146998,
+    0.6928260283162386
+   ],
+   "n": 571,
+   "reach_rate": 0.71375,
+   "dwell": {
+    "n": 571,
+    "median_s": 0.9333333333333333,
+    "p25_s": 0.8,
+    "p75_s": 1.2666666666666666
+   }
+  },
+  {
+   "stage": 4,
+   "n_episodes": 516,
+   "phi": 0.6687403344148201,
+   "success_ratio": 0.7248062015503876,
+   "beta95": [
+    0.6846807156007303,
+    0.7615579148609413
+   ],
+   "n": 516,
+   "reach_rate": 0.65375,
+   "dwell": {
+    "n": 523,
+    "median_s": 1.3166666666666667,
+    "p25_s": 0.9,
+    "p75_s": 2.541666666666667
+   }
+  }
+ ],
+ "non_monotone_stages": [],
+ "note": "R2 \u4e0d\u505a isotonic\uff1b\u4e0d\u55ae\u8abf\u7684\u6bb5\u7167\u5be6\u5217\u51fa"
+}

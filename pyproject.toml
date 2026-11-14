@@ -1,0 +1,15 @@
+[project]
+name = "t1rl"
+version = "0.1.0"
+description = "SO-101 cup-over-wall task in Isaac Lab with a frozen SmolVLA and a pluggable RL agent"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

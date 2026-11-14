@@ -1,0 +1,6 @@
+# R2: potential-based shaping with a frozen per-stage Phi table (study 2 weak start (n10 SFT): 800 rollouts, one vote per episode per stage); critic offset form, lambda = 1.
+name: R2
+phi: r2_table
+phi_file: phi/phi_r2_study2_weak.json
+phi_sha256: 8493a7a071e7540c50d6529fe2e0bc4fa8201b48da5828fc04acf65620d1570b
+pbrs_mode: offset
