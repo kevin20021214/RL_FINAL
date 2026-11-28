@@ -1,0 +1,47 @@
+# SAC 設定（§3.7、§3.8；PI 2026-11-05：隱藏層 512、2 層，所有 arm 固定）。M5 用真正的 SAC 重量 gradient step。
+network:
+  hidden: 512
+  layers: 2
+  layernorm_critic: true
+  feature_proj_dim: 256          # SmolVLA 特徵進網路後先投影到 256
+dsrl:
+  n_critics: 10
+  critic_subset: 2
+  batch: 256
+  lr_actor: 1.0e-4
+  lr_critic: 3.0e-4
+  lr_alpha: 3.0e-4
+  polyak: 0.005
+  critic_updates_per_datum: 4
+  actor_every_n_critic_updates: 4
+  target_entropy: -16
+  replay_size_decisions: 100000
+  warmup_decisions: 2000
+  w_dim: 32
+  w_scale: 1.5
+  # PI M5-1：actor 輸出層（平均值與 log-std 兩半）權重為 0、平均值 bias 為 0 → 確定性 w = 0，step 0 評估 = 方案 b。
+  # log-std 初始 −1.0（std 0.37，與狀態無關）：warmup 的 w = 1.5·tanh(N(0, 0.37²))，標準差約 0.53，
+  # 比方案 c（N(0,1) 截 ±1.5，約 0.9）集中在方案 b 附近；target entropy −16 對應的 std 約 0.1，初始比它寬約 3.7 倍。
+  # warmup 期間不更新，動作從這個初始 actor 隨機抽。
+  zero_init_actor: true
+  log_std_init: -1.0
+  init_alpha: 0.001              # PI 2026-11-05（M5 決定 A）：1.0 時熵項主導 critic 前 300k 步（M05 報告 3.4、3.9），所有 arm 共用
+  gamma_per_step: 0.999
+residual:
+  n_critics: 10
+  critic_subset: 2
+  batch: 256                     # RLPD：128 示範 + 128 線上
+  demo_fraction: 0.5
+  lr_actor: 1.0e-4
+  lr_critic: 3.0e-4
+  lr_alpha: 3.0e-4
+  polyak: 0.005
+  utd: 1
+  target_entropy: -6
+  replay_size_steps: 1000000
+  gamma_per_step: 0.999
+  correction_limit_rad:          # sim 單位，100k env steps 內線性放寬
+    arm: [0.03, 0.10]
+    gripper: [0.058, 0.19]
+  correction_schedule_steps: 100000
+  correction_penalty: 0.01       # 0.01 × ‖tanh(u)‖²

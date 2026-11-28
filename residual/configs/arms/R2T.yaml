@@ -1,0 +1,6 @@
+# R2-T：Φ(s) = 凍結的 Φ_R2-T v3 表（800 個 SFT rollout，階段 × 剩餘時間桶，每格每個 episode 一票，M7；剩 0 秒為 0），寫法二（critic 偏移），λ = 1。
+name: R2T
+phi: r2t_table
+phi_file: phi/phi_r2t_v3.json
+phi_sha256: ba7039b75e504c9ac7041b67d6381ed94c6744a7893b6907c7d55f94580dcaac
+pbrs_mode: offset

@@ -1,0 +1,4 @@
+# R0：只有稀疏的 strict success reward（成功那一步 1），Φ ≡ 0（寫法二退化成一般 SAC）。
+name: R0
+phi: zero
+pbrs_mode: offset
