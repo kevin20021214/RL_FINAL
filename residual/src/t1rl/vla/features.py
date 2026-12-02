@@ -14,7 +14,11 @@ from t1rl.vla.prefix import D
 
 VERSION = "v1"
 DIM = D
-_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "fixtures", "probe", "attn_query_v1.npy")
+# This Study-3 package lives one directory below the main repository sources;
+# share the repository's Git-tracked frozen probe parameters.
+_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "fixtures", "probe", "attn_query_v1.npy"
+)
 PARAMS_SHA256 = "3cb0a8972e9004d1d3d33f1454db02777e0ad65a30ce3da2cf3006c6feb95709"
 _q = _mu = _sd = None
 

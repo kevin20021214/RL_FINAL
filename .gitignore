@@ -8,6 +8,7 @@ logs/
 *.log.*
 
 # Local environment files; sanitized examples may be committed.
+.conda
 .env
 .env.*
 !.env.example
@@ -33,6 +34,7 @@ service_account*.json
 *.keystore
 
 # Python virtual environments, caches, and build output.
+cache/
 .venv/
 venv/
 env/

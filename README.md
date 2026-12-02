@@ -19,6 +19,11 @@ Study 1 and study 2 of this project use this agent.
 Do not change `src/t1rl/envs/` (the simulator), `src/t1rl/vla/` (the SmolVLA server), or `src/t1rl/loop/` (the loop that connects them).
 The agent gets only tensors. It does not use Isaac Lab or LeRobot.
 
+The preregistered plan for adding and evaluating output Residual RL is in
+[docs/RESIDUAL_RL_EXPERIMENT.md](docs/RESIDUAL_RL_EXPERIMENT.md). It separates residual representation
+(latent/noise, joint, or Cartesian EE correction) from episode and training-time activation schedules, and records the
+approximately 4 cm EE-offset pilot observation together with the metadata still needed to reproduce it.
+
 ## How the parts communicate
 
 ```
@@ -117,6 +122,19 @@ One RTX 5090 (32 GB) runs the 16 envs and the SmolVLA server.
    PYTHONPATH=src python -m pytest -q tests
    ```
 
+4. To run the P0 fixed Cartesian-offset diagnostic, explicitly declare the
+   direction and coordinate frame used by the pilot experiment:
+
+   ```sh
+   scripts/p0.sh --direction 1 0 0 --frame env --out runs/p0_env_x
+   ```
+
+   By default this evaluates both checkpoints for three repeats on identical
+   `E_wide` conditions at 0, 1, 2, 3, 4, and 5 cm, plus a -4 cm control. Use
+   `--max-conditions 2 --repeats 1 --magnitudes-cm 0 4 --reverse-cm 0` for a
+   short infrastructure smoke test. Results are incrementally written to
+   `episodes.jsonl` and `report.json`; interrupted runs can use `--resume`.
+
 The training writes these files to `--out`:
 
 - `eval.jsonl`: the success rate on E_wide, every 50k env steps
@@ -141,7 +159,9 @@ Strict success out of 100 conditions:
   The algorithm and the order of the calls are the same.
 - The runs are not bit-identical to the study runs. The buffer gets its rows at the end of the chunk.
   The evaluation uses only the termination signals of the env.
-- This repo does not include the run guards of the study, the GPU accounting, the crash recovery, or residual RL.
+- The root pluggable-agent package does not include residual RL. The frozen Study 3 implementation, including its
+  original run guards, recovery code, RONLY/CHUNKLIN/CHUNK80 variants and screening tools, lives in `residual/` as a
+  separate subproject with its own `src/t1rl`.
 
 Caution: Before you use this layout for results, run one short job (`--total 50000`). We did not run this layout on a GPU yet.
 The CPU tests check the agent interface. We loaded the two shipped checkpoints offline to check the SmolVLA side.

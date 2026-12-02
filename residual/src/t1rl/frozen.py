@@ -15,7 +15,12 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAIN = os.path.dirname(subprocess.run(["git", "-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"],
                                       capture_output=True, text=True, check=True).stdout.strip())
-assert ROOT == MAIN or ROOT.startswith(os.path.join(MAIN, "worktrees") + os.sep), f"worktree 必須在 {MAIN}/worktrees/ 底下：{ROOT}"
+# The published Study-3 snapshot is vendored as MAIN/residual in RL_FINAL.
+# Keep the historical root/worktree layouts valid while allowing that explicit
+# standalone subproject location; arbitrary nested copies remain rejected.
+assert (ROOT == MAIN or ROOT == os.path.join(MAIN, "residual")
+        or ROOT.startswith(os.path.join(MAIN, "worktrees") + os.sep)), \
+    f"repo 必須是 {MAIN}、{MAIN}/residual 或 {MAIN}/worktrees/*：{ROOT}"
 DIRS = ("phi", "eval_conditions", "checkpoints/sft_locked")
 MANIFEST = os.path.join(ROOT, "configs", "frozen_sha256.json")
 GPU_LOCK = os.path.join(MAIN, "run_state", "gpu.lock")

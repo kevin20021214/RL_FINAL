@@ -54,9 +54,44 @@ def make_env(n_env, seed):
 
     cfg = envcfg.T1EnvCfg()
     cfg.scene.num_envs, cfg.seed = n_env, seed
+    # Diagnostic escape hatch for hosts where the bundled Isaac-Sim Warp is
+    # incompatible with the installed CUDA driver. Official runs leave this
+    # unset and therefore retain the frozen GPU-PhysX configuration.
+    if sim_device := os.environ.get("T1RL_SIM_DEVICE"):
+        cfg.sim.device = sim_device
     cfg.observations.rgb_camera = None  # 相機直接讀，只在 chunk 邊界渲染（M3）
-    cfg.sim.render_interval = 10 ** 6
+    training_render_interval = 10 ** 6
+    # Isaac Lab 2.3 / Isaac Sim 5.1 initializes TiledCamera poses through an
+    # application update during gym.make().  Giving that update the training
+    # value (10**6 physics ticks, or 8333 s) can leave the RTX/Fabric sync
+    # waiting indefinitely.  With the guarded startup workaround, construct
+    # the scene at the environment's normal render cadence and restore the
+    # boundary-only training cadence immediately after construction.
+    defer_training_render_interval = os.environ.get("T1RL_INIT_NO_RENDERER_WAIT_IDLE") == "1"
+    cfg.sim.render_interval = cfg.decimation if defer_training_render_interval else training_render_interval
     cfg.num_rerenders_on_reset = 0  # 改成在下一個邊界補渲染，見 DSRL._observe
+    # On some Isaac Sim 5 / R580 hosts, the first stage update waits forever
+    # for the RTX/Hydra renderer to become idle.  Allow launchers to disable
+    # that wait only while constructing the environment, then restore the
+    # synchronous-rendering settings before any rollout or camera observation.
+    if defer_training_render_interval:
+        import carb
+
+        settings = carb.settings.get_settings()
+        keys = ("/app/renderer/waitIdle", "/app/hydraEngine/waitIdle")
+        previous = tuple(settings.get_as_bool(key) for key in keys)
+        try:
+            for key in keys:
+                settings.set_bool(key, False)
+            env = gym.make("T1-SO101-RL-v0", cfg=cfg).unwrapped
+        finally:
+            for key, value in zip(keys, previous):
+                settings.set_bool(key, value)
+        # ManagerBasedEnv.step() consults this field for implicit rendering.
+        # Keep SimulationContext's normal rendering dt so explicit boundary
+        # renders do not inherit the 8333-second initialization cadence.
+        env.cfg.sim.render_interval = training_render_interval
+        return env
     return gym.make("T1-SO101-RL-v0", cfg=cfg).unwrapped
 
 

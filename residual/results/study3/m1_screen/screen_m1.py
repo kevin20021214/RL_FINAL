@@ -54,7 +54,9 @@ def sha(path):
 
 def gpu_lock_readonly(what):
     """The pilot's read-only flock on the shared GPU lock (its holder record is never rewritten)."""
-    fd = os.open(GPU_LOCK, os.O_RDONLY)
+    # Some Linux/filesystem combinations reject LOCK_EX on an O_RDONLY fd
+    # with EBADF. Open read/write for flock portability, but never write it.
+    fd = os.open(GPU_LOCK, os.O_RDWR)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
@@ -67,6 +69,7 @@ def check_stale_report_only():
     """t1rl.app.check_stale without side effects: never removes a PID record, never kills (pilot, decision agent Q3)."""
     from t1rl import app
 
+    os.makedirs(app.PID_DIR, exist_ok=True)
     known = set()
     for name in os.listdir(app.PID_DIR):
         try:
@@ -93,7 +96,18 @@ def launch():
     app.KIT_ROOT = KIT_ROOT  # launch() and register() read these module globals at call time
     app.check_stale = check_stale_report_only
     frozen.gpu_lock = gpu_lock_readonly
-    return app.launch(headless=True, expected_gap_s=1800, enable_cameras=True)
+    kit_args = ""
+    if warp_exts := os.environ.get("T1RL_WARP_EXTS"):
+        warp_exts = os.path.realpath(warp_exts)
+        assert os.path.isfile(os.path.join(warp_exts, "omni.warp.core/config/extension.toml")), warp_exts
+        assert os.path.isfile(os.path.join(warp_exts, "omni.warp/config/extension.toml")), warp_exts
+        kit_args += f" --ext-folder {warp_exts}"
+        experience = os.path.join(MAIN, "configs/isaaclab.python.headless.rendering.warp19.kit")
+    else:
+        experience = ""
+    device = os.environ.get("T1RL_ISAAC_DEVICE", "cuda:0")
+    return app.launch(headless=True, expected_gap_s=1800, enable_cameras=True, device=device,
+                      kit_args=kit_args, experience=experience)
 
 
 def steps_client(ckpt, log_path, num_steps, start_timeout=900):
@@ -107,7 +121,10 @@ def steps_client(ckpt, log_path, num_steps, start_timeout=900):
     cmd = [os.path.join(ROOT, "scripts", "env_vla.sh"), "python", "-u", os.path.join(HERE, "vla_server_steps.py"),
            "--num_steps", str(num_steps), "--shm", c.ch.name, "--ckpt", str(ckpt), "--client_pid", str(os.getpid())]
     c.log = open(log_path, "a")
-    c.proc = subprocess.Popen(cmd, stdout=c.log, stderr=subprocess.STDOUT, cwd=ROOT)
+    child_env = os.environ.copy()
+    if gpu := os.environ.get("T1RL_PHYSICAL_GPU"):
+        child_env["CUDA_VISIBLE_DEVICES"] = gpu
+    c.proc = subprocess.Popen(cmd, stdout=c.log, stderr=subprocess.STDOUT, cwd=ROOT, env=child_env)
     t0 = time.time()
     while c.ch.hdr[S.STATUS] != S.READY:
         if c.proc.poll() is not None:

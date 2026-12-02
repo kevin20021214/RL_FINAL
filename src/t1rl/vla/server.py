@@ -11,6 +11,7 @@ scripts/m05_integration.py 比對兩者的動作與特徵。
 import argparse
 import os
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -21,11 +22,39 @@ from t1rl.vla.prefix import FEAT_DIM, install_capture, pool_features
 from t1rl.vla.units import lerobot_to_sim, sim_to_lerobot
 
 
+def _resolve_local_model_path(model_name, repo_root=None):
+    """Resolve a checkpoint's portable ``./`` or ``../`` VLM reference.
+
+    Some shipped checkpoints were saved from ``src/`` and therefore contain a
+    path such as ``../large_files/...``.  Do not make server startup depend on
+    the caller's working directory; fall back to the same path inside this
+    repository when it exists.  Hub model IDs are returned unchanged.
+    """
+    raw = str(model_name)
+    ref = Path(raw).expanduser()
+    if ref.is_absolute() or not raw.startswith(("./", "../")):
+        return raw
+
+    root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[3]
+    candidates = [Path.cwd() / ref, root / ref]
+    parts = list(ref.parts)
+    while parts and parts[0] in (".", ".."):
+        parts.pop(0)
+    candidates.append(root.joinpath(*parts))
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate.resolve())
+    return raw
+
+
 def load(ckpt, device):
+    from lerobot.configs.policies import PreTrainedConfig
     from lerobot.policies.factory import make_pre_post_processors
     from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 
-    policy = SmolVLAPolicy.from_pretrained(ckpt).to(device).eval()
+    config = PreTrainedConfig.from_pretrained(ckpt)
+    config.vlm_model_name = _resolve_local_model_path(config.vlm_model_name)
+    policy = SmolVLAPolicy.from_pretrained(ckpt, config=config).to(device).eval()
     pre, post = make_pre_post_processors(policy.config, ckpt)
     policy.t1rl_capture = install_capture(policy)
     assert not policy.config.adapt_to_pi_aloha and not policy.model._rtc_enabled()  # denoise() 沒有這兩條分支

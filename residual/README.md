@@ -2,7 +2,9 @@
 
 This folder holds the residual RL code of study 3. A small SAC policy adds a correction to the joint targets of a frozen SmolVLA. The task and the simulator are the same as in the main repo: an SO-101 arm in Isaac Lab, 16 parallel envs, a decision every 16 sim steps.
 
-The code is a copy of the research repo at commit `a3be7d6f`. The files are unchanged, except two lines (see [Changes from the research repo](#changes-from-the-research-repo)). The folder keeps the original layout, because the scripts find each other through paths relative to their own location.
+The code is a copy of the research repo at commit `a3be7d6f`. The folder keeps the original layout because the scripts
+find each other through paths relative to their own location. Portability changes are listed under
+[Changes from the research repo](#changes-from-the-research-repo).
 
 Note: This folder does not run inside the main RL_FINAL package. It uses its own copy of `src/t1rl/` (the frozen version that the study 3 runs used), and it needs the SmolVLA checkpoint and the Isaac Kit cache, which are not included.
 
@@ -39,6 +41,7 @@ All versions use these settings:
 | `results/study3/m5/dsrl_x.py`, `run_m5.py` | The layer below: the residual action path (`apply_res`), the gate, and the run setup |
 | `results/study3/m6/dsrl_m6.py`, `run_m6.py`, `eval_final_m6.py`, `check_run_m6.py` | The layer below that: the trainer base, the runner constants, the evaluation runner |
 | `results/study3/m1_screen/ik3.py`, `screen_m1.py` | Forward kinematics of the SO-101 (used for the tool-point logs) and the Isaac launch helpers |
+| `assets/so101_kinematics.urdf` | Kinematics-only extract of the official SO-101 new-calibration URDF used by `ik3.py` |
 | `src/t1rl/` | The frozen package: env, SmolVLA client and server, SAC, replay buffer, DSRL loop |
 | `configs/` | `sac.yaml` (SAC settings), `env.yaml`, `arms/R0.yaml` (reward), and the other arms |
 | `scripts/env_sim.sh`, `scripts/env_vla.sh` | Wrappers that activate the Isaac Lab env and the LeRobot env |
@@ -54,7 +57,8 @@ All versions use these settings:
 
 ## How to run one training run
 
-Before you start, put the SmolVLA checkpoint and its artifact file at the paths above, and set `URDF` in `results/study3/m1_screen/ik3.py` to the SO-101 URDF on your machine.
+Before you start, put the SmolVLA checkpoint and its artifact file at the paths above. The SO-101 kinematic chain used by
+`ik3.py` is bundled under `assets/`; no machine-local URDF path is required.
 
 1. Make a fresh copy of the Isaac Kit cache:
 
@@ -83,9 +87,9 @@ To run the baseline, use `results/study3/ronly/run_ronly.py --name RONLY-R0_s1` 
 
 ## Changes from the research repo
 
-The copy has two changed lines. Both remove an absolute path of the lab machine:
+The initial copy changed two machine-specific lines. This workspace also bundles the kinematic chain required by the IK:
 
 | File | Line | Change |
 |---|---|---|
-| `results/study3/m1_screen/ik3.py` | 19 | `URDF` is a relative placeholder. Set it to the URDF path on your machine. |
+| `results/study3/m1_screen/ik3.py` | 20 | `URDF` resolves to the bundled `assets/so101_kinematics.urdf`. |
 | `results/study3/m1_screen/screen_m1.py` | 44 | `MAIN` is computed from the file location (the repo root) instead of an absolute path. |

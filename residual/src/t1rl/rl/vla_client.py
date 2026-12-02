@@ -15,7 +15,10 @@ class VLAClient:
         if task:
             cmd += ["--task", task]
         self.log = open(log_path, "a")
-        self.proc = subprocess.Popen(cmd, stdout=self.log, stderr=subprocess.STDOUT, cwd=ROOT)
+        child_env = os.environ.copy()
+        if gpu := os.environ.get("T1RL_PHYSICAL_GPU"):
+            child_env["CUDA_VISIBLE_DEVICES"] = gpu
+        self.proc = subprocess.Popen(cmd, stdout=self.log, stderr=subprocess.STDOUT, cwd=ROOT, env=child_env)
         t0 = time.time()
         while self.ch.hdr[S.STATUS] != S.READY:
             if self.proc.poll() is not None:

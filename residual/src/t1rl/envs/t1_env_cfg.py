@@ -33,6 +33,12 @@ from .so101 import SO101_CFG  # isort:skip
 ##
 
 _ROOT = Path(__file__).resolve().parents[3]
+# In RL_FINAL the frozen Study-3 package is vendored under residual/, while
+# the table/cup simulation assets remain at the workspace root.
+if not (_ROOT / "assets" / "ikea_table" / "ikea_table.usdc").is_file():
+    workspace_root = _ROOT.parent
+    if (workspace_root / "assets" / "ikea_table" / "ikea_table.usdc").is_file():
+        _ROOT = workspace_root
 TABLE_USD_PATH = str(_ROOT / "assets" / "ikea_table" / "ikea_table.usdc")
 CUP_USD_PATH = str(_ROOT / "assets" / "kalas_cup" / "kalas_cup.usdc")
 

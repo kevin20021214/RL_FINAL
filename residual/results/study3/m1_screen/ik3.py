@@ -13,10 +13,11 @@ URDF limits are widened to the raw target where the policy itself commands beyon
 in). numpy + stdlib only, so it runs inside the Isaac process.
 """
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import numpy as np
 
-URDF = "so101_isaaclab/so101_urdf/so101_new_calib.urdf"  # RL_FINAL copy: set to the absolute path of the SO-101 URDF on your machine
+URDF = str(Path(__file__).resolve().parents[3] / "assets/so101_kinematics.urdf")
 R_ENV = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 T_ENV = np.array([0.72079177, 0.04576091, 0.77248136])
 CHAIN = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper_frame_joint")

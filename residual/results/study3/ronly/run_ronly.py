@@ -12,7 +12,9 @@ usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3m6_<
     results/study3/ronly/run_ronly.py --name <NAME> --run_dir runs/study3/ronly/<NAME> --kit cache/kit_s3ronly_<name>
 """
 import argparse
+import faulthandler
 import json
+import os
 import platform
 import re
 import subprocess
@@ -31,40 +33,84 @@ GROUP, VARIANT, R_DIM, TOTAL = "RONLY-R0", "RES_a020", 5, 600000
 REQUEST = "reviews/S3_RONLY_request_20261124.md"
 CODE = R6.CODE + ["results/study3/ronly/run_ronly.py", "results/study3/ronly/dsrl_ronly.py"]
 
+GATES = {
+    "progressive": {"group": "RONLY-R0", "prefix": "RONLY-R0", "mode": None, "threshold": None},
+    "critic-value": {"group": "RONLY-QADV-R0", "prefix": "RONLY-QADV-R0", "mode": "value", "threshold": 0.0},
+    "critic-uncertainty-high": {
+        "group": "RONLY-UNC050-R0", "prefix": "RONLY-UNC050-R0", "mode": "uncertainty_high", "threshold": 0.05,
+    },
+}
 
-def parse(name):
-    """NAME -> seed; any other name raises."""
-    m = re.fullmatch(r"RONLY-R0_s([123])", name)
+
+def parse(name, gate="progressive"):
+    """NAME -> seed for the selected timing gate; any other name raises."""
+    if gate not in GATES:
+        raise ValueError(f"unknown gate: {gate!r}")
+    m = re.fullmatch(re.escape(GATES[gate]["prefix"]) + r"_s([123])", name)
     if not m:
-        raise ValueError(f"not a RONLY run name: {name!r}")
+        raise ValueError(f"not a {gate} RONLY run name: {name!r}")
     return int(m[1])
 
 
-def config(args, run_id, seed, total):
+def resolve_path(value):
+    """Resolve an explicit input path without changing the historical defaults."""
+    p = Path(value).expanduser()
+    return p if p.is_absolute() else ROOT / p
+
+
+def config(args, run_id, seed, total, checkpoint, model_sha, artifact):
     """config.yaml of a RONLY run: run_m6.py's keys and order; values from dsrl_ronly.V / OVERRIDES' numbers."""
     import yaml
 
     sac = yaml.safe_load(Path(ROOT, "configs/sac.yaml").read_text())
-    art = json.loads(Path(ROOT, R5.ARTIFACT).read_text())
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()  # noqa: E731
     v = {"extra": R_DIM, "w_scale": 1.5, "alpha": 0.2, "target_entropy": -0.5 * R_DIM}  # = dsrl_ronly.V (asserted in main)
     over = {"w_dim": R_DIM, "w_scale": v["w_scale"], "target_entropy": v["target_entropy"],
             **({"warmup_decisions": 64} if args.smoke else {})}
-    return {"run_id": run_id, "study": "study3", "milestone": "RONLY GPU smoke" if args.smoke else "RONLY training run",
-            "name": args.name, "group": GROUP, "variant": VARIANT, "variant_params": v, "arm": "R0", "seed": seed,
+    gate = GATES[args.gate]
+    threshold = args.gate_threshold if args.gate_threshold is not None else gate["threshold"]
+    timing = {"name": args.gate, "mode": gate["mode"], "threshold": threshold}
+    if gate["mode"] is not None:
+        timing.update({
+            "score": "delta_i = Q_i(s, proposed_residual) - Q_i(s, zero); value=mean_i(delta_i), uncertainty=std_i(delta_i)",
+            "bootstrap": "progressive Bernoulli gate until the first critic update; deterministic evaluation is off before then",
+            "privileged_state_diagnostic": True,
+        })
+        if args.gate == "critic-uncertainty-high" and args.gate_threshold is None:
+            timing["threshold_calibration"] = (
+                "fixed development threshold 0.05; approximately the replay mean and between median 0.033089 "
+                "and p75 0.068287 of delta-Q std at RONLY-R0_s1 step 550144"
+            )
+    code = CODE + (["results/study3/ronly/dsrl_critic_gate.py", "src/t1rl/rl/critic_gate.py"]
+                   if gate["mode"] is not None else [])
+    milestone = "RONLY GPU smoke" if args.smoke else (
+        "RONLY training extension" if getattr(args, "extend_total", None) else "RONLY training run"
+    )
+    return {"run_id": run_id, "study": "study3", "milestone": milestone,
+            "name": args.name, "group": gate["group"], "variant": VARIANT, "variant_params": v, "arm": "R0", "seed": seed,
             "env_seed": seed, "total": total, "eval_every": R6.EVERY, "ckpt_every": R6.EVERY, "n_env": R6.N_ENV,
             "args": vars(args), "dsrl": {**sac["dsrl"], **over}, "dsrl_overrides": over, "network": sac["network"],
             "log_std_init": sac["dsrl"]["log_std_init"], "phi": "zero (R0)",
             "m": "OURS: m = 3 cm * (a_m / w_scale + 1)", "eps_steps": 100000,
-            "sft_ckpt": {"path": R5.CKPT, "model_sha256": art["files"]["model.safetensors"], "artifact": R5.ARTIFACT},
+            "sft_ckpt": {"path": str(checkpoint), "model_sha256": model_sha,
+                         "artifact": str(artifact) if artifact is not None else None},
             "eval_conditions": {"path": R5.CONDS, "sha256": R5.sha(R5.CONDS), "n": 120, "used": not args.smoke},
             "training_conditions": "the env's own reset distribution (configs/env.yaml init_distribution f = 4), as study 2",
-            "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: R5.sha(c) for c in CODE},
+            "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: R5.sha(c) for c in code},
             "git_status_short_lines": len(git("status", "--short").splitlines()),
             "python": platform.python_version(), "sys_executable": sys.executable,
+            "physical_gpu": os.environ.get("T1RL_PHYSICAL_GPU"),
+            "isaac_device": os.environ.get("T1RL_ISAAC_DEVICE"),
+            "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
+            "sim_device_override": os.environ.get("T1RL_SIM_DEVICE"),
+            "renderer_cuda_index": os.environ.get("T1RL_RENDERER_CUDA_INDEX"),
+            "init_no_renderer_wait_idle": os.environ.get("T1RL_INIT_NO_RENDERER_WAIT_IDLE"),
+            "warp_exts_override": os.environ.get("T1RL_WARP_EXTS"),
             "ronly": True, "actor_dim": R_DIM,
             "w_sent": "exact zeros [N, 50, 32] at every decision, training and evaluation",
-            "request": {"path": REQUEST, "sha256": R5.sha(REQUEST)}}
+            "residual_timing": timing,
+            "request": ({"path": REQUEST, "sha256": R5.sha(REQUEST)}
+                        if Path(ROOT, REQUEST).is_file() else None)}
 
 
 def main():
@@ -74,48 +120,168 @@ def main():
     p.add_argument("--kit", required=True)
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--total", type=int)
+    p.add_argument("--extend-total", type=int,
+                   help="with --resume, explicitly extend a completed non-smoke run to this total env-step budget")
+    p.add_argument("--resume", action="store_true",
+                   help="resume the newest verified model/replay checkpoint pair in an existing run directory")
+    p.add_argument("--gate", choices=GATES, default="progressive")
+    p.add_argument("--gate-threshold", type=float,
+                   help="override the selected gate threshold (defaults: value=0, uncertainty-high=0.05)")
+    p.add_argument("--checkpoint", default=R5.CKPT,
+                   help="SmolVLA checkpoint; relative paths are resolved from residual/")
+    p.add_argument("--artifact", default=R5.ARTIFACT,
+                   help="selected-checkpoint artifact JSON used to validate the model hash")
+    p.add_argument("--skip-artifact-validation", action="store_true",
+                   help="record the directly computed model hash when the historical artifact is unavailable")
+    p.add_argument("--init-portable-kit", action="store_true",
+                   help="create a fresh cache/data-only Kit root and the local GPU-lock file")
+    p.add_argument("--dump-stack-after", type=float,
+                   help="diagnostic: dump every Python thread after this many stalled seconds")
     args = p.parse_args()
     import yaml
 
-    seed = parse(args.name)
-    assert (args.total is None) if not args.smoke else (args.total is not None and args.total <= 5000), \
-        "--total only with --smoke, and <= 5,000 steps"
-    total = args.total or TOTAL
+    if args.dump_stack_after:
+        faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
+
+    seed = parse(args.name, args.gate)
+    if args.smoke:
+        if args.total is None or args.total > 5000 or args.extend_total is not None:
+            raise ValueError("smoke requires --total <= 5,000 and cannot use --extend-total")
+    elif args.total is not None:
+        raise ValueError("--total is smoke-only; use --resume --extend-total to extend a formal run")
+    if args.extend_total is not None and (not args.resume or args.extend_total <= TOTAL):
+        raise ValueError(f"--extend-total requires --resume and a target greater than {TOTAL}")
+    total = args.extend_total or args.total or TOTAL
     run = ROOT / args.run_dir
-    art = json.loads(Path(ROOT, R5.ARTIFACT).read_text())
-    assert art["checkpoint_root"] == R5.CKPT and R5.sha(f"{R5.CKPT}/model.safetensors") == art["files"]["model.safetensors"]
+    checkpoint = resolve_path(args.checkpoint).resolve()
+    model = checkpoint / "model.safetensors"
+    if not model.is_file():
+        raise FileNotFoundError(f"checkpoint model not found: {model}")
+    model_sha = R5.sha(str(model))
+    artifact = None if args.skip_artifact_validation else resolve_path(args.artifact).resolve()
+    if artifact is not None:
+        art = json.loads(artifact.read_text())
+        assert model_sha == art["files"]["model.safetensors"], "checkpoint does not match artifact"
     conds = json.loads(Path(ROOT, R5.CONDS).read_text())["conditions"]
     assert len(conds) == 120 and [c["id"] for c in conds] == list(range(120))
-    run.mkdir(parents=True, exist_ok=False)
-    status = {"variant": VARIANT, "group": GROUP, "smoke": args.smoke, "start": time.time(), "stopped": None}
+    kit = resolve_path(args.kit)
+    if args.resume:
+        if not run.is_dir():
+            raise FileNotFoundError(f"resume run directory not found: {run}")
+        if args.init_portable_kit:
+            kit.mkdir(parents=True, exist_ok=False)
+            (kit / "cache").mkdir()
+            (kit / "data").mkdir()
+            (ROOT / "run_state").mkdir(exist_ok=True)
+            (ROOT / "run_state/gpu.lock").touch(exist_ok=True)
+        elif not kit.is_dir():
+            raise FileNotFoundError(f"resume Kit directory not found: {kit}")
+        saved_cfg = yaml.safe_load((run / "config.yaml").read_text())
+        expected_group = GATES[args.gate]["group"]
+        expected_threshold = args.gate_threshold if args.gate_threshold is not None else GATES[args.gate]["threshold"]
+        checks = {
+            "name": args.name, "group": expected_group, "seed": seed, "env_seed": seed,
+            "n_env": R6.N_ENV,
+        }
+        if args.extend_total is None:
+            checks["total"] = total
+        elif not isinstance(saved_cfg.get("total"), int) or total <= saved_cfg["total"]:
+            raise ValueError(f"extension target {total} must exceed saved total {saved_cfg.get('total')!r}")
+        mismatches = [f"{k}: saved={saved_cfg.get(k)!r}, requested={v!r}"
+                      for k, v in checks.items() if saved_cfg.get(k) != v]
+        saved_timing = saved_cfg.get("residual_timing")
+        if saved_timing is not None and (saved_timing.get("name") != args.gate or
+                                         saved_timing.get("threshold") != expected_threshold):
+            mismatches.append(f"residual_timing: saved={saved_timing!r}, requested={args.gate}/{expected_threshold}")
+        if args.gate == "progressive" and saved_timing is None and saved_cfg.get("group") == "RONLY-R0":
+            pass  # backward-compatible baseline created before residual_timing metadata existed
+        elif saved_timing is None:
+            mismatches.append("saved config has no residual_timing metadata")
+        if saved_cfg.get("sft_ckpt", {}).get("model_sha256") != model_sha:
+            mismatches.append("SFT checkpoint hash differs")
+        if mismatches:
+            raise ValueError("resume configuration differs: " + "; ".join(mismatches))
+    elif args.init_portable_kit:
+        kit.mkdir(parents=True, exist_ok=False)
+        (kit / "cache").mkdir()
+        (kit / "data").mkdir()
+        (ROOT / "run_state").mkdir(exist_ok=True)
+        (ROOT / "run_state/gpu.lock").touch(exist_ok=True)
+    if not args.resume:
+        run.mkdir(parents=True, exist_ok=False)
+    gate = GATES[args.gate]
+    gate_threshold = args.gate_threshold if args.gate_threshold is not None else gate["threshold"]
+    if args.resume:
+        status = json.loads((run / "status.json").read_text())
+        status.pop("error", None)
+        status.update(stopped=None, resume_count=int(status.get("resume_count", 0)) + 1,
+                      resume_start=time.time(), resume_kit_root=str(kit))
+        if args.extend_total is not None:
+            status.setdefault("extension_attempts", []).append({
+                "start": status["resume_start"], "requested_total": total,
+                "prior_status_env_steps": status.get("counters", {}).get("env_steps"),
+                "prior_train_wall_s": status.get("train_wall_s"), "stopped": None,
+            })
+    else:
+        status = {"variant": VARIANT, "group": gate["group"], "gate": args.gate,
+                  "gate_threshold": gate_threshold, "smoke": args.smoke, "start": time.time(), "stopped": None}
     put = lambda: (run / "status.json").write_text(json.dumps(status, indent=1) + "\n")  # noqa: E731
     put()
-    M.KIT_ROOT = str(ROOT / args.kit)
+    M.KIT_ROOT = str(kit)
     sim = env = client = None
     code = 1
     try:
         sim = M.launch()
         sys.path.insert(0, str(HERE))
         import dsrl_ronly  # imports t1rl.rl.dsrl, which needs the running app
+        if gate["mode"] is not None:
+            import dsrl_critic_gate
+            if args.smoke:
+                # A 2,048-step smoke has only eight 16-env chunks, below the
+                # normal 50-chunk cadence.  Flush each chunk so the smoke can
+                # prove that bootstrap handed control to the critic gate.
+                dsrl_ronly.X.LOG_EVERY = 1
         from t1rl.rl import dsrl as D
         from t1rl.rl.vla_client import VLAClient
 
-        cfg = config(args, run.name, seed, total)
+        cfg = config(args, run.name, seed, total, checkpoint, model_sha, artifact)
         assert cfg["variant_params"] == dsrl_ronly.V and {k: cfg["dsrl_overrides"][k] for k in dsrl_ronly.OVERRIDES} \
             == dsrl_ronly.OVERRIDES and cfg["eps_steps"] == dsrl_ronly.X.EPS_STEPS
-        (run / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
+        if not args.resume:
+            (run / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
         env = D.make_env(R6.N_ENV, seed)
         (run / "logs").mkdir(exist_ok=True)
-        client = VLAClient(str(ROOT / R5.CKPT), str(run / "logs/vla_server.log"))
-        runner = dsrl_ronly.DSRLRonly(env, client, "R0", seed, str(run), device=env.device)
+        client = VLAClient(str(checkpoint), str(run / "logs/vla_server.log"))
+        if gate["mode"] is None:
+            runner = dsrl_ronly.DSRLRonly(env, client, "R0", seed, str(run), device=env.device)
+        else:
+            runner = dsrl_critic_gate.DSRLCriticGate(
+                env, client, "R0", seed, str(run), device=env.device,
+                gate_mode=gate["mode"], gate_threshold=gate_threshold,
+            )
+        if args.resume:
+            from t1rl.rl.recovery import new_attempt
+
+            attempt = new_attempt(str(run), cfg, resume=True)
+            runner.attempt_id, runner.attempt_segment = attempt["attempt_id"], attempt["segment"]
+            status["resume_checkpoint"] = runner.load_latest()
+            status["resume_from_env_steps"] = int(runner.c["env_steps"])
+            status["resume_attempt_id"] = attempt["attempt_id"]
+            if args.extend_total is not None:
+                status["extension_attempts"][-1].update(
+                    attempt_id=attempt["attempt_id"], from_env_steps=int(runner.c["env_steps"]),
+                    resume_checkpoint=status["resume_checkpoint"],
+                )
         if args.smoke:
             runner.warmup = 64
             runner.c["next_eval"] = runner.c["next_ckpt"] = 10 ** 12  # no evaluation; the end's save only
         head, n = runner.sac.actor.head, runner.buf.w.shape[1]
-        assert not head.weight.any() and not head.bias[:n].any() and (head.bias[n:] == cfg["log_std_init"]).all()
+        if not args.resume:
+            assert not head.weight.any() and not head.bias[:n].any() and (head.bias[n:] == cfg["log_std_init"]).all()
         assert runner.sac.actor.scale == 1.5 and n == R_DIM == head.out_features // 2
         assert runner.sac.target_entropy == -2.5 == -0.5 * n and runner.arm["name"] == "R0"
-        status.update(ready_s=round(time.time() - status["start"], 1), act_dim=n, warmup_decisions=int(runner.warmup),
+        ready_from = status["resume_start"] if args.resume else status["start"]
+        status.update(ready_s=round(time.time() - ready_from, 1), act_dim=n, warmup_decisions=int(runner.warmup),
                       target_entropy=runner.sac.target_entropy)
         put()
         t0 = time.time()
@@ -123,19 +289,30 @@ def main():
         wall = time.time() - t0
         ev = [json.loads(x) for x in (run / "logs/eval.jsonl").read_text().splitlines()] \
             if (run / "logs/eval.jsonl").exists() else []
+        segment_steps = c["env_steps"] - (status.get("resume_from_env_steps", 0) if args.resume else 0)
         status.update(stopped="complete", counters=c, train_wall_s=round(wall, 1),
-                      env_steps_per_s_overall=round(c["env_steps"] / wall, 1), nonfinite=R5.nonfinite(run),
+                      env_steps_per_s_overall=round(segment_steps / wall, 1), nonfinite=R5.nonfinite(run),
                       eval_points=[e["eval_point"] for e in ev],
                       eval_wall_s=[round(e["wall_s"], 1) for e in ev],
                       termination_mismatch=sum(e["termination_mismatch"] for e in ev),
                       gpu_memory=subprocess.run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory",
                                                  "--format=csv,noheader"], capture_output=True, text=True).stdout.strip())
+        if args.extend_total is not None:
+            status["extension_attempts"][-1].update(
+                stopped="complete", end=time.time(), completed_env_steps=int(c["env_steps"]),
+                segment_train_wall_s=round(wall, 1), eval_points_added=[
+                    e["eval_point"] for e in ev if e["eval_point"] > saved_cfg["total"]
+                ],
+            )
         code = 0
     except BaseException:
         status["error"] = traceback.format_exc()
         status["stopped"] = "error"
+        if args.extend_total is not None and status.get("extension_attempts"):
+            status["extension_attempts"][-1].update(stopped="error", end=time.time())
         traceback.print_exc()
     finally:
+        faulthandler.cancel_dump_traceback_later()
         status["checkpoints"] = sorted(int(q.stem[5:]) for q in (run / "ckpt").glob("step_*.pt"))
         status["end"] = time.time()
         put()

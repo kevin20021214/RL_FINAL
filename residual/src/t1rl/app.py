@@ -169,6 +169,25 @@ def launch(headless: bool = True, expected_gap_s: float = 600.0, **kwargs):
 
     from isaaclab.app import AppLauncher
 
+    # Isaac Lab 2.2 selects the renderer with /renderer/activeGpu, whose
+    # graphics-device index is not remapped by CUDA_VISIBLE_DEVICES.  Newer
+    # Isaac Lab selects by CUDA index instead.  Backport that behavior only
+    # when explicitly requested by a single-GPU launcher; physics already uses
+    # the masked CUDA index supplied through ``device``.
+    renderer_cuda_index = os.environ.get("T1RL_RENDERER_CUDA_INDEX")
+    if renderer_cuda_index is not None:
+        if not renderer_cuda_index.isdigit():
+            raise ValueError(f"T1RL_RENDERER_CUDA_INDEX must be a non-negative integer, got {renderer_cuda_index!r}")
+        original_resolve = AppLauncher._resolve_device_settings
+
+        def resolve_device_by_cuda_index(launcher, launcher_args):
+            original_resolve(launcher, launcher_args)
+            launcher_args["active_gpu"] = None
+
+        AppLauncher._resolve_device_settings = resolve_device_by_cuda_index
+        cuda_selector = f"--/renderer/multiGpu/activeCudaGpus={renderer_cuda_index},"
+        kwargs["kit_args"] = f"{kwargs.get('kit_args', '')} {cuda_selector}".strip()
+
     kit_args = f"--portable-root {KIT_ROOT} " + kwargs.pop("kit_args", "")
     app = AppLauncher(headless=headless, kit_args=kit_args.strip(), **kwargs).app
     heartbeat("app ready")
