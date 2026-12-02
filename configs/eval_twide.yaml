@@ -1,0 +1,9 @@
+# Only for evaluation: the held-out set T_wide (scripts/eval_agent.sh, or train.sh --eval-only for the start checkpoint).
+# Do not train with this config: the evaluations during training must not see the test set.
+# total_env_steps 0 makes an accidental training run stop after its first evaluation.
+start_checkpoint: large_files/checkpoints/smolvla_weak_n10_study2   # the start checkpoint of study 2
+eval_conditions: eval_conditions/T_wide.json                            # 100 held-out conditions (19 with cup_x >= 0.91)
+n_env: 16
+total_env_steps: 0
+eval_every: 50000
+ckpt_every: 100000

@@ -134,9 +134,27 @@ Strict success out of 100 conditions:
 |---|---|---|
 | `smolvla_weak_n10_study2` | 26, 29, 25 | 52, 49 |
 
+## Changes on 2026-12-02 (not yet run on a GPU)
+
+- Fix: after each evaluation the loop resets every env without a done flag. `sac_noise` now cuts the replay link
+  from the last row before the evaluation to the first state after it (the study code did this in `_reset_all`).
+  This is the only change to what the default agent learns.
+- Same numbers, less overhead: `DSRLBuffer.add_batch` writes the 16 rows at once, `sample` reuses the valid rows
+  within one update, and the polyak update is one foreach call.
+- `train.jsonl` also has `update_ms`, `wait_ms`, `decision_ms` and `prefix_ms_warmup`. If `wait_ms` is about 0,
+  the SAC update is longer than the SmolVLA prefix it runs beside and slows every decision.
+- New agents: `sac_noise6` (opt-in: learns noise dims 0–5, alpha floor 1e-4) and `random_noise` (checks what
+  random noise alone can reach).
+- New tools: `python -m t1rl.analysis.run_report <run>`, `scripts/eval_agent.sh` (evaluate a saved `agent_*.pt`,
+  for example on T_wide with `configs/eval_twide.yaml`) and `scripts/bench_agent.py` (GPU timing of the agent).
+- `configs/study2_fast.yaml` evaluates every 100k env steps instead of 50k. With 50k, evaluation is more than
+  half of the simulated steps.
+- CPU tests: `tests/test_fixes.py`.
+
 ## Status and differences from the study code
 
-- This repo copies `envs/`, `vla/`, `rl/sac.py`, `rl/buffer.py`, `rl/reward.py`, and `rl/phi.py` from the study code without changes.
+- This repo copies `envs/`, `vla/`, `rl/reward.py`, and `rl/phi.py` from the study code without changes.
+  `rl/sac.py` and `rl/buffer.py` are the study's files plus the 2026-12-02 changes above.
 - `loop/` and `rl/agents/sac_noise.py` put the DSRL loop of the study behind the agent interface.
   The algorithm and the order of the calls are the same.
 - The runs are not bit-identical to the study runs. The buffer gets its rows at the end of the chunk.

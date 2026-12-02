@@ -1,0 +1,11 @@
+# Study 2 setting with fewer evaluations during training (added 2026-12-02; not yet run on a GPU).
+# One evaluation of the 100 E_wide conditions runs 7 batches x 592 steps = 4,144 sim steps of 16 envs, more than the
+# 3,125 sim steps of 50k training env steps. With eval_every 50k (study2.yaml) evaluation is more than half of the
+# simulated steps of a run; every 100k it is about 40%, and the learning curve still has 16 points.
+# Use study2.yaml when a result must be compared point by point with the study's runs.
+start_checkpoint: large_files/checkpoints/smolvla_weak_n10_study2
+eval_conditions: eval_conditions/E_wide.json
+n_env: 16
+total_env_steps: 1500000
+eval_every: 100000
+ckpt_every: 100000

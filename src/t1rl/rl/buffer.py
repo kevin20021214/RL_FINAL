@@ -22,6 +22,41 @@ class DSRLBuffer:
         self.next_stamp, self.stamp = z(cap, dt=torch.long), z(cap, dt=torch.long)
         self.ptr, self.writes = 0, 0
         self.last_row = [-1] * n_env  # 每個 env 上一次決策寫在哪一列（等它的 s'）
+        self._valid_key, self._valid = None, None  # valid() 的快取，寫入新列後才重算（見 sample）
+
+    def end_episode(self, env_id):
+        """這個 env 的 episode 被外部結束，沒有 done 旗標（例如評估前後的 reset）。上一列不接下一列，
+        之後不會被抽到。研究程式在 _reset_all 裡做同一件事（last_row = -1）。"""
+        self.last_row[env_id] = -1
+
+    def add_batch(self, feat, low, priv, stage, remaining, w, r, k, first_entry, success, fall, timeout):
+        """env 0..n-1 各寫一列。結果和依序呼叫 add(0, ...)、add(1, ...)、… 逐位元相同，
+        但每欄只寫一次，而且只同步 GPU 一次（原本每個 env 每欄寫一次，每個 env 同步約 4 次）。"""
+        n = len(self.last_row)
+        assert len(feat) == n and self.cap >= 2 * n, "add_batch needs one row per env and cap >= 2 * n_env"
+        dev = self.device
+        rows_cpu = [(self.ptr + i) % self.cap for i in range(n)]
+        rows = torch.tensor(rows_cpu, device=dev)
+        stamps = self.writes + 1 + torch.arange(n, device=dev)
+        for name, val in (("feat", feat), ("low", low), ("priv", priv), ("stage", stage), ("remaining", remaining),
+                          ("w", w), ("r", r), ("k", k), ("first_entry", first_entry), ("success", success),
+                          ("fall", fall), ("timeout", timeout)):
+            buf = getattr(self, name)
+            buf[rows] = torch.as_tensor(val, device=dev).to(buf.dtype)
+        self.stamp[rows], self.next_idx[rows] = stamps, -1
+        done = (torch.as_tensor(success, device=dev) | torch.as_tensor(fall, device=dev)
+                | torch.as_tensor(timeout, device=dev)).cpu().tolist()  # 唯一的一次同步
+        # last_row 只存寫入時沒有終止的列，而且都是上一次決策寫的（位置 ptr-n..ptr-1）。cap >= 2n 時，
+        # 這些列不會被這一批覆寫，所以 add() 裡的 done_row(prev) 在這裡一定是 False，不必讀 GPU。
+        link = [i for i in range(n) if self.last_row[i] >= 0]
+        if link:
+            prev = torch.tensor([self.last_row[i] for i in link], device=dev)
+            sel = torch.tensor(link, device=dev)
+            self.next_idx[prev], self.next_stamp[prev] = rows[sel], stamps[sel]
+        self.last_row = [-1 if done[i] else rows_cpu[i] for i in range(n)]
+        self.writes += n
+        self.ptr = (self.ptr + n) % self.cap
+        return rows
 
     def add(self, env_id, feat, low, priv, stage, remaining, w, r, k, first_entry, success, fall, timeout):
         i = self.ptr
@@ -50,7 +85,12 @@ class DSRLBuffer:
         return idx[done | has_next]
 
     def sample(self, batch, generator=None):
-        v = self.valid()
+        # valid() 掃過整個 buffer，boolean 索引時還要同步 GPU。它只在寫入新列後才會變，所以同一次 update
+        # 的多次抽樣共用一份（每個決策點從 64 次降到 1 次）。抽到的列和每次重算完全相同。
+        key = (self.writes, self.ptr)
+        if self._valid_key != key:
+            self._valid, self._valid_key = self.valid(), key
+        v = self._valid
         sel = v[torch.randint(len(v), (batch,), generator=generator, device=v.device)]
         nxt = self.next_idx[sel].clamp(min=0)  # 終止的 transition 不用 s'，用 0 佔位，done mask 會遮掉
         return sel, nxt

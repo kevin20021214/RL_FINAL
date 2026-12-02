@@ -81,7 +81,7 @@ class SAC:
     def __init__(self, feat_dim, actor_low_dim, critic_low_dim, act_dim, *, hidden=512, layers=2, n_critics=10,
                  critic_subset=2, lr_actor=1e-4, lr_critic=3e-4, lr_alpha=3e-4, polyak=0.005, target_entropy=-16.0,
                  gamma=0.999, lam=1.0, scale=1.5, zero_init_actor=False, log_std_init=None, init_alpha=1.0, device="cpu",
-                 dtype=torch.float32, seed=0):
+                 dtype=torch.float32, seed=0, alpha_min=None):
         torch.manual_seed(seed)
         kw = dict(hidden=hidden, layers=layers)
         self.actor = Actor(feat_dim, actor_low_dim, act_dim, scale=scale, zero_init=zero_init_actor,
@@ -96,6 +96,11 @@ class SAC:
         self.E, self.S, self.polyak, self.target_entropy = n_critics, critic_subset, polyak, target_entropy
         self.gamma, self.lam, self.dtype = gamma, lam, dtype
         self.gen = torch.Generator(device=device).manual_seed(seed + 1)
+        # α 的下限（None = 沒有下限，同研究程式）。熵高於目標時 α 只會一直變小；有下限時，熵掉到目標以下
+        # 才能在合理的步數內把 α 調回來。
+        self.log_alpha_min = None if alpha_min is None else math.log(alpha_min)
+        # polyak 用 foreach 一次更新所有參數（原本每個參數一個 kernel）；公式和 lerp_ 相同。
+        self._params, self._target_params = list(self.critic.parameters()), list(self.target.parameters())
 
     @property
     def alpha(self):
@@ -120,8 +125,7 @@ class SAC:
         gn = torch.nn.utils.get_total_norm([p.grad for p in self.critic.parameters()])
         self.oc.step()
         with torch.no_grad():
-            for p, pt in zip(self.critic.parameters(), self.target.parameters()):
-                pt.lerp_(p, self.polyak)
+            torch._foreach_lerp_(self._target_params, self._params, self.polyak)
         # 回傳 tensor 不轉 float：不強迫 GPU 同步（訓練迴圈在等 VLA 時做更新）
         return {"critic_loss": loss.detach(), "q_mean": q.detach().mean(), "q_min": q.detach().min(), "grad_norm": gn}
 
@@ -137,4 +141,7 @@ class SAC:
         self.oal.zero_grad()
         al.backward()
         self.oal.step()
+        if self.log_alpha_min is not None:
+            with torch.no_grad():
+                self.log_alpha.clamp_(min=self.log_alpha_min)
         return {"actor_loss": loss.detach(), "entropy": -logp.detach().mean()}
