@@ -43,6 +43,8 @@ All versions use these settings:
 | `configs/` | `sac.yaml` (SAC settings), `env.yaml`, `arms/R0.yaml` (reward), and the other arms |
 | `scripts/env_sim.sh`, `scripts/env_vla.sh` | Wrappers that activate the Isaac Lab env and the LeRobot env |
 | `results/study3/m5/dev_conds.json` | The 120 development placements (groups A, B′, C, D) |
+| `results/study4/conds/f5b_dev_n120.json` | The 120 development placements of the harder set (study 4, 10 distance cells) |
+| `results/study4/cells_summary.py` | Prints the success for each distance cell from evaluation files |
 
 ## What is not included
 
@@ -80,6 +82,74 @@ Before you start, put the SmolVLA checkpoint and its artifact file at the paths 
    Exit code 0 means pass, 3 means the run crashed or stopped, and 4 means a non-finite value or a mismatch.
 
 To run the baseline, use `results/study3/ronly/run_ronly.py --name RONLY-R0_s1` with the same `--run_dir` and `--kit` arguments. For seeds 2 and 3 of the smooth version, use `results/study3/chunk_s23/run_chunk_s23.py`.
+
+## Harder evaluation set (study 4)
+
+Study 4 uses a harder evaluation set. The cup is farther from the robot, and the wall height has a larger range. The scores are much lower on this set than on the study 3 sets.
+
+| | Study 3 development set | Study 4 development set |
+|---|---|---|
+| File | `results/study3/m5/dev_conds.json` | `results/study4/conds/f5b_dev_n120.json` |
+| Cup distance `cup_x` | 0.79–0.95 m | 0.83–1.05 m |
+| Wall height | 0.05–0.13 m | 0.04–0.14 m |
+| Placements | 120 in 4 groups | 120 in 10 distance cells, 12 for each cell |
+
+Each placement has a `cell` (0–9) and a `zone`. Cells 0–2 are the `inner` zone (0.83–0.89 m). Cells 3–9 are the `outer` zone (0.91–1.05 m). There are no placements between 0.89 m and 0.91 m.
+
+The file is a copy from the research repo (sha256 `23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718`).
+
+### How to evaluate a run on the harder set
+
+The evaluation scripts put each object at the position that the file gives. Thus the same scripts work, and only the `--sets` argument changes.
+
+1. Make a fresh copy of the Isaac Kit cache:
+
+   ```bash
+   mkdir -p cache/kit_f5b_eval && cp -a cache/kit/cache cache/kit/data cache/kit_f5b_eval/
+   ```
+
+2. Evaluate the checkpoints of a baseline run:
+
+   ```bash
+   scripts/env_sim.sh python results/study3/ronly/eval_ronly.py --run_dir runs/study3/ronly/RONLY-R0_s1 \
+       --name RONLY-R0_s1 --out runs/study4/f5b_eval/RONLY-R0_s1 --kit cache/kit_f5b_eval \
+       --steps 500000,550000,600000 --sets f5b=results/study4/conds/f5b_dev_n120.json --env_seed 0
+   ```
+
+   The script writes one `eval_<step>.json` for each checkpoint into `runs/study4/f5b_eval/RONLY-R0_s1/f5b/eval/`.
+
+3. Print the success for each distance cell:
+
+   ```bash
+   python results/study4/cells_summary.py results/study4/conds/f5b_dev_n120.json \
+       runs/study4/f5b_eval/RONLY-R0_s1/f5b/eval/eval_*.json
+   ```
+
+   The table shows the strict successes for each cell, for each zone, and for all placements.
+
+Note: Step 2 was not run in this copy of the repo. The research repo evaluates this set with the same frozen `evaluate` function. Step 3 was tested on evaluation files of the research repo.
+
+### Scores of the research runs
+
+These numbers come from the research repo. The runs use a different SmolVLA checkpoint, and their training uses the wider cup range. Do not expect the same numbers from the runs in this folder.
+
+| `cup_x` (m) | Zone | Frozen SmolVLA (5 seeds, step 0) | 5-number residual (5 seeds, 500k–600k) |
+|---|---|---|---|
+| 0.83–0.85 | inner | 49/60 (81.7%) | 124/180 (68.9%) |
+| 0.85–0.87 | inner | 34/60 (56.7%) | 129/180 (71.7%) |
+| 0.87–0.89 | inner | 39/60 (65.0%) | 123/180 (68.3%) |
+| 0.91–0.93 | outer | 5/60 (8.3%) | 110/180 (61.1%) |
+| 0.93–0.95 | outer | 0/60 (0.0%) | 124/180 (68.9%) |
+| 0.95–0.97 | outer | 0/60 (0.0%) | 104/180 (57.8%) |
+| 0.97–0.99 | outer | 0/60 (0.0%) | 80/180 (44.4%) |
+| 0.99–1.01 | outer | 0/60 (0.0%) | 59/180 (32.8%) |
+| 1.01–1.03 | outer | 0/60 (0.0%) | 10/180 (5.6%) |
+| 1.03–1.05 | outer | 0/60 (0.0%) | 0/180 (0.0%) |
+| All | | 127/600 (21.2%) | 863/1800 (47.9%) |
+
+The two farthest cells (1.01–1.05 m) are almost never solved. An inverse-kinematics check shows that the gripper tip can reach the grasp point in every cell. No test shows that the full task is possible in these two cells. Read the scores of these cells as a floor, not as a difference between methods.
+
+This folder does not include the training reset for the wider cup range (`f5b_env.py` in the research repo) or the blind test sets.
 
 ## Changes from the research repo
 
