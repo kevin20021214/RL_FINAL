@@ -1,9 +1,37 @@
 """Pure critic-ensemble gate scores shared by residual timing tests."""
 
+import copy
+
+import numpy as np
 import torch
 
 
-MODES = ("value", "uncertainty_high")
+MODES = ("value", "uncertainty_high", "lcb")
+
+
+def add_rejected_coverage(confident_on, uniforms, floor):
+    """Add a Bernoulli training floor only where the confident gate rejects."""
+    confident_on = np.asarray(confident_on)
+    uniforms = np.asarray(uniforms)
+    if confident_on.dtype != np.bool_ or confident_on.shape != uniforms.shape:
+        raise ValueError("expected matching bool decisions and uniform samples")
+    if not 0.0 <= floor < 1.0:
+        raise ValueError(f"coverage floor must be in [0, 1), got {floor}")
+    coverage = (~confident_on) & (uniforms < floor)
+    return confident_on | coverage, coverage
+
+
+def frozen_copy(module: torch.nn.Module, state_dict) -> torch.nn.Module:
+    """Clone ``module`` with pinned weights, outside every learning optimizer."""
+    scorer = copy.deepcopy(module)
+    scorer.load_state_dict(state_dict, strict=True)
+    scorer.requires_grad_(False)
+    scorer.eval()
+    if any(p.requires_grad for p in scorer.parameters()):
+        raise RuntimeError("frozen scorer still has trainable parameters")
+    if not all(torch.isfinite(p).all() for p in scorer.parameters()):
+        raise ValueError("frozen scorer contains non-finite parameters")
+    return scorer
 
 
 def score(q_residual: torch.Tensor, q_zero: torch.Tensor):
@@ -13,9 +41,12 @@ def score(q_residual: torch.Tensor, q_zero: torch.Tensor):
     return delta.mean(0), delta.std(0, unbiased=False)
 
 
-def decide(q_residual: torch.Tensor, q_zero: torch.Tensor, mode: str, threshold: float):
+def decide(q_residual: torch.Tensor, q_zero: torch.Tensor, mode: str, threshold: float,
+           uncertainty_beta: float = 0.0):
     if mode not in MODES:
         raise ValueError(f"unknown critic gate mode: {mode!r}")
+    if uncertainty_beta < 0:
+        raise ValueError(f"uncertainty beta must be non-negative, got {uncertainty_beta}")
     mean, std = score(q_residual, q_zero)
-    gate_score = mean if mode == "value" else std
+    gate_score = mean if mode == "value" else std if mode == "uncertainty_high" else mean - uncertainty_beta * std
     return gate_score > threshold, mean, std

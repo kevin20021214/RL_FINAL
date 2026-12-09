@@ -1,9 +1,9 @@
 """Evaluation-only cross-gate study for a final RONLY checkpoint.
 
-Loads the trained actor and online critic, never the replay or optimizers, then
-evaluates the same 120 conditions under five execution gates.  One simulator
-and VLA process are reused for every gate of a policy/seed.  Source training
-runs are read-only; all artifacts go below ``--out``.
+Loads a final actor/critic checkpoint, never the replay or optimizers, then
+evaluates the same 120 conditions under a registered execution-gate set.  One
+simulator and VLA process are reused for every gate of a policy/seed.  Source
+training runs are read-only; all artifacts go below ``--out``.
 """
 
 import argparse
@@ -27,7 +27,7 @@ import run_m6 as R6  # noqa: E402
 
 R5, M = R6.R5, R6.M
 STEP = 600064
-GATES = [
+STANDARD_GATES = [
     {"label": "always", "mode": "value", "threshold": -1.0e9,
      "rule": "always on (implemented as mean delta-Q > -1e9)"},
     {"label": "qadv_m010", "mode": "value", "threshold": -0.01,
@@ -38,6 +38,12 @@ GATES = [
      "rule": "mean_i[Q_i(s,r)-Q_i(s,0)] > 0.005"},
     {"label": "unc050", "mode": "uncertainty_high", "threshold": 0.05,
      "rule": "std_i[Q_i(s,r)-Q_i(s,0)] > 0.05"},
+]
+FROZEN_ABLATION_GATES = [
+    {"label": "always", "mode": "value", "threshold": -1.0e9,
+     "rule": "no critic gate: always execute the proposed residual"},
+    {"label": "frozen_qadv_000", "mode": "value", "threshold": 0.0,
+     "rule": "frozen source mean_i[Q_i(s,r)-Q_i(s,0)] > 0"},
 ]
 
 
@@ -92,10 +98,14 @@ def main():
     p.add_argument("--policy_name", required=True)
     p.add_argument("--seed", required=True, type=int)
     p.add_argument("--env_seed", type=int)
+    p.add_argument("--gate-set", choices=("standard", "frozen_ablation"), default="standard")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--init-portable-kit", action="store_true")
     p.add_argument("--dump-stack-after", type=float, default=600)
     args = p.parse_args()
+    gates = STANDARD_GATES if args.gate_set == "standard" else FROZEN_ABLATION_GATES
+    if args.gate_set == "frozen_ablation" and args.seed % 2 == 0:
+        gates = list(reversed(gates))  # counterbalance evaluation order across seeds
     if args.dump_stack_after:
         faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
 
@@ -110,6 +120,8 @@ def main():
         if not out.is_dir():
             raise FileNotFoundError(out)
         status = json.loads((out / "status.json").read_text())
+        if status.get("gate_set") != args.gate_set:
+            raise ValueError(f"resume gate set mismatch: {status.get('gate_set')} != {args.gate_set}")
         status.pop("error", None)
         status.update(stopped=None, resume_count=int(status.get("resume_count", 0)) + 1,
                       resume_start=time.time(), kit_root=str(kit))
@@ -118,7 +130,7 @@ def main():
         (out / "logs").mkdir()
         status = {"policy_name": args.policy_name, "seed": args.seed, "env_seed": env_seed,
                   "training_run": str(run), "start": time.time(), "stopped": None,
-                  "gates": {}, "gate_order": [g["label"] for g in GATES]}
+                  "gate_set": args.gate_set, "gates": {}, "gate_order": [g["label"] for g in gates]}
     if args.init_portable_kit:
         kit.mkdir(parents=True, exist_ok=False)
         (kit / "cache").mkdir()
@@ -140,6 +152,8 @@ def main():
             raise ValueError("source run seed/status mismatch")
         if source_status["counters"]["env_steps"] != STEP or source_status.get("nonfinite") != 0:
             raise ValueError("source final checkpoint is not a valid completed run")
+        if args.gate_set == "frozen_ablation" and source_cfg.get("group") != "RONLY-QADV-FSC1M-R0":
+            raise ValueError("frozen_ablation requires a separated-critic training run")
         cond_path = ROOT / R5.CONDS
         conds = json.loads(cond_path.read_text())["conditions"]
         if len(conds) != 120 or [c["id"] for c in conds] != list(range(120)):
@@ -176,7 +190,23 @@ def main():
         runner = dsrl_critic_gate.DSRLCriticGate(
             env, client, "R0", args.seed, str(out), device=env.device,
             gate_mode="value", gate_threshold=0.0,
+            separate_scoring_critic=args.gate_set == "frozen_ablation",
         )
+        if args.gate_set == "frozen_ablation":
+            critic_init = source_cfg.get("critic_init") or {}
+            scoring_path = Path(critic_init.get("path", ""))
+            if not scoring_path.is_absolute():
+                scoring_path = ROOT / scoring_path
+            scoring_sha = sha(scoring_path)
+            if (scoring_sha != critic_init.get("sha256") or not critic_init.get("critic_frozen")
+                    or critic_init.get("scoring_critic_role") != "gate_only"):
+                raise ValueError("frozen scoring critic provenance mismatch")
+            scoring_state = torch.load(scoring_path, map_location="cpu", mmap=True, weights_only=False)
+            runner.initialize_frozen_scoring_critic(scoring_state)
+            status["scoring_critic"] = {"path": str(scoring_path), "sha256": scoring_sha,
+                                        "source_env_steps": scoring_state["counters"]["env_steps"],
+                                        "frozen": True, "role": "gate_only"}
+            del scoring_state
         ckpt_path, ckpt_sha, manifest = verified_state(run, runner)
         status.update(checkpoint={"step": STEP, "path": str(ckpt_path), "sha256": ckpt_sha,
                                   "generation": manifest["generation"]}, n_critic=runner.c["n_critic"])
@@ -185,7 +215,7 @@ def main():
         status["ready_s"] = round(time.time() - status.get("resume_start", status["start"]), 1)
         put()
 
-        for gate in GATES:
+        for gate in gates:
             label, gate_dir = gate["label"], out / gate["label"]
             if complete_gate(gate_dir):
                 ev = json.loads((gate_dir / "eval" / f"eval_{STEP:08d}.json").read_text())

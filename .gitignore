@@ -48,3 +48,6 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+
+# training run artifacts
+run_state/

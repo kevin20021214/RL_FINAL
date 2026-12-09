@@ -24,6 +24,144 @@ The preregistered plan for adding and evaluating output Residual RL is in
 (latent/noise, joint, or Cartesian EE correction) from episode and training-time activation schedules, and records the
 approximately 4 cm EE-offset pilot observation together with the metadata still needed to reproduce it.
 
+## Critic-gated Residual RL（Study 3）
+
+目前的 critic-gate 實作位於獨立的 [`residual/`](residual/) 子專案，不在 root `src/t1rl/rl/agents/` API 中。
+完整實驗結果、限制與 training curves 見 [`RESULTS.md`](RESULTS.md)。以下是新增或重跑 gate 時應遵守的介面與規範。
+
+### Residual 與 gate 的定義
+
+這組實驗固定 residual representation，只改 **when-to-add**：frozen SmolVLA 先產生 `50×6` absolute joint targets；
+SAC actor 每個 decision 提出 5-D arm-joint residual，前 16 個 targets 的 joints 0–4 最多各修正 `±0.20 rad`，
+gripper 不變。Gate 每 16 simulator steps 重新判斷一次。
+
+Critic ensemble 比較「執行 proposal」與「不執行 residual」：
+
+```text
+delta_i = Q_i(s, proposed_residual) - Q_i(s, zero_residual)
+mu      = mean_i(delta_i)
+sigma   = std_i(delta_i)
+QADV    = mu
+LCB     = mu - beta * sigma
+```
+
+Gate off 時 replay 保存的是實際執行的 zero residual；被拒絕的 proposal 只進 telemetry，不能假裝成已執行 action。
+Critic input 包含 simulator-only object/contact/stage privileged state，因此目前所有 critic gates 都是
+mechanism/oracle diagnostics，不能直接部署到 real robot。
+
+### 已實作的 gates
+
+| `T1RL_GATE_MODE` | Critic 初始狀態與來源 | Training gate | Evaluation gate |
+|---|---|---|---|
+| `qadv` | Fresh online critic | 第一次 critic update 前 progressive；之後 `mu > threshold` | critic 尚未 ready 時 off；之後 deterministic QADV |
+| `unc_high` | Fresh online critic | critic ready 後 `sigma > 0.05` | deterministic UNC-high |
+| `qadv_pretrained` | 從指定 checkpoint warm-start online/target critic，之後繼續更新 | step 0 起 QADV | deterministic QADV |
+| `qadv_frozen_score` | 指定 critic 的獨立 frozen copy 只負責 gate；SAC learning critic fresh | step 0 起 frozen QADV | deterministic frozen QADV |
+| `qadv_floor` | **Fresh critic，沒有載入外部 pretrained critic** | 前 100k progressive；之後 target-critic `mu>0`，被拒絕 proposal 另有 20% training-only coverage | 100k 前 always-on；之後 deterministic target-QADV，沒有 coverage sampling |
+| `dcp_lcb` | Fresh critic | 與 `qadv_floor` 相同，但 confident rule 是 `mu−0.5 sigma>0` | deterministic target-LCB，沒有 coverage sampling |
+
+`qadv_floor` 從 600k checkpoint 接續到 1M 時，會恢復**同一 run 自己**的 actor、critic、target、replay、
+optimizers 與 RNG；這叫 resume，不是 pretrained-critic initialization。只有 `qadv_pretrained` 與
+`qadv_frozen_score` 會讀取另一個 run 的 critic checkpoint。
+
+Coverage-preserving gate 的正式設定是：
+
+```text
+if env_steps < 100_000:
+    on ~ Bernoulli(env_steps / 100_000)
+else:
+    confident = gate_score > 0
+    coverage  = (not confident) and Bernoulli(0.20)  # training only
+    on        = confident or coverage
+```
+
+20% 是 rejected-region floor，不是總 on-rate。Evaluation 永遠不抽 coverage Bernoulli。
+
+### 實作位置
+
+| 功能 | 位置 |
+|---|---|
+| `delta-Q` score、LCB、coverage helper、frozen copy | [`residual/src/t1rl/rl/critic_gate.py`](residual/src/t1rl/rl/critic_gate.py) |
+| Proposal、execution gate、replay action、telemetry、evaluation trace | [`residual/results/study3/ronly/dsrl_critic_gate.py`](residual/results/study3/ronly/dsrl_critic_gate.py) |
+| Gate registry、critic initialization、config/resume validation | [`residual/results/study3/ronly/run_ronly.py`](residual/results/study3/ronly/run_ronly.py) |
+| 單一 run launcher | [`scripts/residual_when_gate_run.sh`](scripts/residual_when_gate_run.sh) |
+| 1M×5 idempotent queue | [`scripts/schedule_gate_scale_1m_5seeds.sh`](scripts/schedule_gate_scale_1m_5seeds.sh) |
+| Progressive 1M×5 + paired evaluation pipeline | [`scripts/schedule_primary_comparison_pipeline.sh`](scripts/schedule_primary_comparison_pipeline.sh) |
+| 完成驗證、統計與 curves | [`scripts/summarize_scaled_gate_1m.py`](scripts/summarize_scaled_gate_1m.py) |
+| 三組 direct/evaluation-gate comparison | [`scripts/summarize_primary_gate_comparison.py`](scripts/summarize_primary_gate_comparison.py) |
+| CPU gate tests | [`tests/test_critic_gate.py`](tests/test_critic_gate.py) |
+
+### 執行方式
+
+先跑 smoke；`T1RL_GATE_STEPS` 只適用 smoke：
+
+```sh
+T1RL_GPU=0 \
+T1RL_SEED=1 \
+T1RL_GATE_MODE=qadv_floor \
+T1RL_GATE_SMOKE=1 \
+T1RL_GATE_STEPS=2048 \
+T1RL_LEGACY_ISAAC_WORKAROUNDS=1 \
+T1RL_USE_BUNDLED_WARP=1 \
+scripts/residual_when_gate_run.sh
+```
+
+正式 QADV-floor 或 DCP-LCB experiment 使用 1M steps × seeds 1–5。Queue 可重入：已完成的 run 會跳過，
+600k checkpoint 會安全接續，缺少的 seed 會從頭建立：
+
+```sh
+T1RL_GPU=0 T1RL_SCALE_ARM=qadv_floor scripts/schedule_gate_scale_1m_5seeds.sh
+T1RL_GPU=0 T1RL_SCALE_ARM=dcp_lcb   scripts/schedule_gate_scale_1m_5seeds.sh
+```
+
+手動接續既有 run 時，`T1RL_GATE_RUN` 是相對於 `residual/` 的路徑；新的 Kit cache 不能和舊 attempt 共用：
+
+```sh
+T1RL_GPU=0 \
+T1RL_SEED=1 \
+T1RL_GATE_MODE=qadv_floor \
+T1RL_GATE_RUN=runs/study3/when_gate_floor/<run-directory> \
+T1RL_GATE_KIT=cache/<new-resume-kit> \
+T1RL_GATE_RESUME=1 \
+T1RL_GATE_EXTEND_TOTAL=1000000 \
+T1RL_LEGACY_ISAAC_WORKAROUNDS=1 \
+T1RL_USE_BUNDLED_WARP=1 \
+scripts/residual_when_gate_run.sh
+```
+
+Pretrained/frozen gates 另外強制要求來源模型與 pinned SHA-256：
+
+```sh
+T1RL_GATE_MODE=qadv_pretrained \
+T1RL_CRITIC_INIT_MODEL=/absolute/path/to/model.pt \
+T1RL_CRITIC_INIT_SHA256=<sha256> \
+... \
+scripts/residual_when_gate_run.sh
+```
+
+可用的 ablation overrides 是 `T1RL_GATE_THRESHOLD`、`T1RL_GATE_HANDOFF_STEPS`、
+`T1RL_GATE_COVERAGE_FLOOR` 與 `T1RL_GATE_BETA`。一旦 override 任一欄位，就必須使用新的 group/run directory，
+不可 resume 到設定不同的 run。`run_ronly.py` 會比對 gate metadata、base checkpoint hash 與 critic-init hash並
+fail closed。
+
+### 正式實驗與使用規範
+
+1. 新的 training-gate 正式比較一律使用 **1,000,000 requested steps × seeds 1–5**；16-env/chunk alignment 下
+   status 通常是 1,000,192。少於 1M 或少於 5 seeds 只可作 smoke/debug/feasibility screening。
+2. 每 50k evaluation 一次，共應有 0–1M 的 21 points；primary metric 是 fixed 1M checkpoint，不能用
+   post-hoc best checkpoint 代替。
+3. 完成 run 必須同時滿足 `status.stopped=complete`、`env_steps>=1M`、1M evaluation 存在、
+   `nonfinite=0`、termination mismatch 0，以及 verified model/replay checkpoint pair。Extension 後以
+   `status.json` counters 為準；歷史 `config.yaml.total=600000` 仍可保留作原始 run provenance。
+4. Training gate 與 deployment gate 要分開報告：training gate 改變 replay distribution 與最後的 actor；
+   evaluation-only gate 只篩選固定 actor 的 proposal，兩者不是同一 intervention。
+5. Threshold/beta 不可在 final evaluation set 上 sweep 後宣稱最佳。應使用獨立 calibration split，並同時報告
+   success、AUC、final evaluation on-rate、100k–1M training on-rate、跨 seed SD 與 paired differences。
+6. 新 gate 至少記錄 `gate_score`、`q_adv`、`q_unc`、`confident_on`、`coverage_sample`、executed action，並為
+   training/evaluation branch、非法參數與 resume mismatch 補 CPU tests。
+7. 目前 1M×5 結果：QADV-floor 是 development performance candidate；DCP-LCB 用較低 intervention 換取
+   小幅 observed mean success tradeoff。它們仍需 held-out confirmation，詳見 [`RESULTS.md`](RESULTS.md)。
+
 ## How the parts communicate
 
 ```

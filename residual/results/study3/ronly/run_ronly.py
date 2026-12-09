@@ -36,6 +36,23 @@ CODE = R6.CODE + ["results/study3/ronly/run_ronly.py", "results/study3/ronly/dsr
 GATES = {
     "progressive": {"group": "RONLY-R0", "prefix": "RONLY-R0", "mode": None, "threshold": None},
     "critic-value": {"group": "RONLY-QADV-R0", "prefix": "RONLY-QADV-R0", "mode": "value", "threshold": 0.0},
+    "critic-value-pretrained": {
+        "group": "RONLY-QADV-PTC1M-R0", "prefix": "RONLY-QADV-PTC1M-R0", "mode": "value",
+        "threshold": 0.0, "requires_critic_init": True,
+    },
+    "critic-value-frozen-score": {
+        "group": "RONLY-QADV-FSC1M-R0", "prefix": "RONLY-QADV-FSC1M-R0", "mode": "value",
+        "threshold": 0.0, "requires_critic_init": True, "separate_scoring_critic": True,
+    },
+    "critic-value-target-floor": {
+        "group": "RONLY-QADV-FLOOR020-R0", "prefix": "RONLY-QADV-FLOOR020-R0", "mode": "value",
+        "threshold": 0.0, "score_source": "target", "handoff_steps": 100000, "coverage_floor": 0.20,
+    },
+    "critic-lcb-target-floor": {
+        "group": "RONLY-DCP-LCB050-FLOOR020-R0", "prefix": "RONLY-DCP-LCB050-FLOOR020-R0", "mode": "lcb",
+        "threshold": 0.0, "beta": 0.5, "score_source": "target", "handoff_steps": 100000,
+        "coverage_floor": 0.20,
+    },
     "critic-uncertainty-high": {
         "group": "RONLY-UNC050-R0", "prefix": "RONLY-UNC050-R0", "mode": "uncertainty_high", "threshold": 0.05,
     },
@@ -46,7 +63,7 @@ def parse(name, gate="progressive"):
     """NAME -> seed for the selected timing gate; any other name raises."""
     if gate not in GATES:
         raise ValueError(f"unknown gate: {gate!r}")
-    m = re.fullmatch(re.escape(GATES[gate]["prefix"]) + r"_s([123])", name)
+    m = re.fullmatch(re.escape(GATES[gate]["prefix"]) + r"_s([1-5])", name)
     if not m:
         raise ValueError(f"not a {gate} RONLY run name: {name!r}")
     return int(m[1])
@@ -58,7 +75,7 @@ def resolve_path(value):
     return p if p.is_absolute() else ROOT / p
 
 
-def config(args, run_id, seed, total, checkpoint, model_sha, artifact):
+def config(args, run_id, seed, total, checkpoint, model_sha, artifact, critic_init=None):
     """config.yaml of a RONLY run: run_m6.py's keys and order; values from dsrl_ronly.V / OVERRIDES' numbers."""
     import yaml
 
@@ -69,13 +86,45 @@ def config(args, run_id, seed, total, checkpoint, model_sha, artifact):
             **({"warmup_decisions": 64} if args.smoke else {})}
     gate = GATES[args.gate]
     threshold = args.gate_threshold if args.gate_threshold is not None else gate["threshold"]
+    handoff_steps = args.gate_handoff_steps if args.gate_handoff_steps is not None else gate.get("handoff_steps")
+    coverage_floor = args.gate_coverage_floor if args.gate_coverage_floor is not None else gate.get("coverage_floor", 0.0)
+    beta = args.gate_beta if args.gate_beta is not None else gate.get("beta", 0.0)
     timing = {"name": args.gate, "mode": gate["mode"], "threshold": threshold}
     if gate["mode"] is not None:
         timing.update({
             "score": "delta_i = Q_i(s, proposed_residual) - Q_i(s, zero); value=mean_i(delta_i), uncertainty=std_i(delta_i)",
-            "bootstrap": "progressive Bernoulli gate until the first critic update; deterministic evaluation is off before then",
+            "bootstrap": (
+                f"progressive Bernoulli gate through env_steps < {handoff_steps}; then "
+                f"target-critic {'LCB' if gate['mode'] == 'lcb' else 'QADV'} with "
+                f"a {coverage_floor:.3f} Bernoulli coverage floor only for rejected proposals during training"
+                if handoff_steps is not None else
+                "none; a pinned frozen scoring critic controls the gate from the first action; "
+                "the independent SAC learning critic and target start fresh"
+                if gate.get("separate_scoring_critic") else
+                "none; the pinned pretrained critic controls training and evaluation from the first action"
+                if gate.get("requires_critic_init") else
+                "progressive Bernoulli gate until the first critic update; deterministic evaluation is off before then"
+            ),
+            "scoring_critic": (
+                "frozen separate source critic" if gate.get("separate_scoring_critic") else
+                "SAC Polyak target critic" if gate.get("score_source") == "target" else "SAC online critic"
+            ),
             "privileged_state_diagnostic": True,
         })
+        if handoff_steps is not None:
+            timing.update({
+                "score_source": gate.get("score_source", "online"),
+                "handoff_steps": handoff_steps,
+                "coverage_floor": coverage_floor,
+                "coverage_scope": "training only, independently sample proposals rejected by the confident gate",
+                "deterministic_evaluation": (
+                    "no coverage sampling; execute iff mean target-critic delta-Q - beta * ensemble std > threshold"
+                    if gate["mode"] == "lcb" else
+                    "no coverage sampling; execute iff mean target-critic delta-Q > threshold"
+                ),
+            })
+            if gate["mode"] == "lcb":
+                timing["uncertainty_beta"] = beta
         if args.gate == "critic-uncertainty-high" and args.gate_threshold is None:
             timing["threshold_calibration"] = (
                 "fixed development threshold 0.05; approximately the replay mean and between median 0.033089 "
@@ -109,6 +158,7 @@ def config(args, run_id, seed, total, checkpoint, model_sha, artifact):
             "ronly": True, "actor_dim": R_DIM,
             "w_sent": "exact zeros [N, 50, 32] at every decision, training and evaluation",
             "residual_timing": timing,
+            "critic_init": critic_init,
             "request": ({"path": REQUEST, "sha256": R5.sha(REQUEST)}
                         if Path(ROOT, REQUEST).is_file() else None)}
 
@@ -127,6 +177,16 @@ def main():
     p.add_argument("--gate", choices=GATES, default="progressive")
     p.add_argument("--gate-threshold", type=float,
                    help="override the selected gate threshold (defaults: value=0, uncertainty-high=0.05)")
+    p.add_argument("--gate-handoff-steps", type=int,
+                   help="override the delayed critic handoff (smoke/ablation use; formal target-floor default=100000)")
+    p.add_argument("--gate-coverage-floor", type=float,
+                   help="override rejected-proposal training coverage floor (formal target-floor default=0.20)")
+    p.add_argument("--gate-beta", type=float,
+                   help="override LCB uncertainty penalty beta (formal DCP-LCB default=0.5)")
+    p.add_argument("--critic-init-model",
+                   help="exact model.pt used to initialize only critic and target for critic-value-pretrained")
+    p.add_argument("--critic-init-expected-sha256",
+                   help="required pinned SHA-256 for --critic-init-model")
     p.add_argument("--checkpoint", default=R5.CKPT,
                    help="SmolVLA checkpoint; relative paths are resolved from residual/")
     p.add_argument("--artifact", default=R5.ARTIFACT,
@@ -153,6 +213,34 @@ def main():
         raise ValueError(f"--extend-total requires --resume and a target greater than {TOTAL}")
     total = args.extend_total or args.total or TOTAL
     run = ROOT / args.run_dir
+    gate = GATES[args.gate]
+    handoff_steps = args.gate_handoff_steps if args.gate_handoff_steps is not None else gate.get("handoff_steps")
+    coverage_floor = args.gate_coverage_floor if args.gate_coverage_floor is not None else gate.get("coverage_floor", 0.0)
+    beta = args.gate_beta if args.gate_beta is not None else gate.get("beta", 0.0)
+    if (args.gate_handoff_steps is not None or args.gate_coverage_floor is not None) and \
+            args.gate not in ("critic-value-target-floor", "critic-lcb-target-floor"):
+        raise ValueError("gate handoff/coverage overrides are only valid with a target-floor gate")
+    if args.gate_beta is not None and args.gate != "critic-lcb-target-floor":
+        raise ValueError("gate beta override is only valid with critic-lcb-target-floor")
+    if handoff_steps is not None and handoff_steps <= 0:
+        raise ValueError("gate handoff steps must be positive")
+    if not 0.0 <= coverage_floor < 1.0:
+        raise ValueError("gate coverage floor must be in [0, 1)")
+    if beta < 0:
+        raise ValueError("gate beta must be non-negative")
+    critic_init_model = resolve_path(args.critic_init_model).resolve() if args.critic_init_model else None
+    if gate.get("requires_critic_init"):
+        if critic_init_model is None or not args.critic_init_expected_sha256:
+            raise ValueError(f"{args.gate} requires --critic-init-model and --critic-init-expected-sha256")
+        if not critic_init_model.is_file():
+            raise FileNotFoundError(f"critic init model not found: {critic_init_model}")
+        critic_init_sha = R5.sha(str(critic_init_model))
+        if critic_init_sha != args.critic_init_expected_sha256:
+            raise ValueError(f"critic init SHA-256 mismatch: {critic_init_sha}")
+    else:
+        if critic_init_model is not None or args.critic_init_expected_sha256 is not None:
+            raise ValueError("critic init arguments are only valid with critic-value-pretrained")
+        critic_init_sha = None
     checkpoint = resolve_path(args.checkpoint).resolve()
     model = checkpoint / "model.safetensors"
     if not model.is_file():
@@ -190,15 +278,25 @@ def main():
         mismatches = [f"{k}: saved={saved_cfg.get(k)!r}, requested={v!r}"
                       for k, v in checks.items() if saved_cfg.get(k) != v]
         saved_timing = saved_cfg.get("residual_timing")
-        if saved_timing is not None and (saved_timing.get("name") != args.gate or
-                                         saved_timing.get("threshold") != expected_threshold):
-            mismatches.append(f"residual_timing: saved={saved_timing!r}, requested={args.gate}/{expected_threshold}")
+        requested_timing = {"name": args.gate, "threshold": expected_threshold}
+        if handoff_steps is not None:
+            requested_timing.update({"score_source": gate.get("score_source", "online"),
+                                     "handoff_steps": handoff_steps, "coverage_floor": coverage_floor})
+            if gate["mode"] == "lcb":
+                requested_timing["uncertainty_beta"] = beta
+        if saved_timing is not None and any(saved_timing.get(k) != v for k, v in requested_timing.items()):
+            mismatches.append(f"residual_timing: saved={saved_timing!r}, requested={requested_timing!r}")
         if args.gate == "progressive" and saved_timing is None and saved_cfg.get("group") == "RONLY-R0":
             pass  # backward-compatible baseline created before residual_timing metadata existed
         elif saved_timing is None:
             mismatches.append("saved config has no residual_timing metadata")
         if saved_cfg.get("sft_ckpt", {}).get("model_sha256") != model_sha:
             mismatches.append("SFT checkpoint hash differs")
+        saved_critic_init = saved_cfg.get("critic_init")
+        if gate.get("requires_critic_init") and (
+            saved_critic_init is None or saved_critic_init.get("sha256") != critic_init_sha
+        ):
+            mismatches.append("pretrained critic checkpoint hash differs")
         if mismatches:
             raise ValueError("resume configuration differs: " + "; ".join(mismatches))
     elif args.init_portable_kit:
@@ -209,7 +307,6 @@ def main():
         (ROOT / "run_state/gpu.lock").touch(exist_ok=True)
     if not args.resume:
         run.mkdir(parents=True, exist_ok=False)
-    gate = GATES[args.gate]
     gate_threshold = args.gate_threshold if args.gate_threshold is not None else gate["threshold"]
     if args.resume:
         status = json.loads((run / "status.json").read_text())
@@ -244,7 +341,41 @@ def main():
         from t1rl.rl import dsrl as D
         from t1rl.rl.vla_client import VLAClient
 
-        cfg = config(args, run.name, seed, total, checkpoint, model_sha, artifact)
+        critic_init_state = None
+        critic_init = None
+        if critic_init_model is not None:
+            import torch
+
+            critic_init_state = torch.load(
+                critic_init_model, map_location="cpu", mmap=True, weights_only=False,
+            )
+            missing = {"critic", "target", "counters"} - set(critic_init_state)
+            if missing:
+                raise ValueError(f"critic init checkpoint missing keys: {sorted(missing)}")
+            source_steps = critic_init_state["counters"].get("env_steps")
+            if not isinstance(source_steps, int) or source_steps < TOTAL:
+                raise ValueError(f"critic init checkpoint is not a trained formal checkpoint: {source_steps!r}")
+            source_run = critic_init_model.parents[3]
+            source_cfg = yaml.safe_load((source_run / "config.yaml").read_text())
+            if source_cfg.get("group") != "RONLY-R0" or source_cfg.get("arm") != "R0":
+                raise ValueError("critic init must come from a compatible progressive RONLY-R0 baseline")
+            separated = bool(gate.get("separate_scoring_critic"))
+            critic_init = {
+                "path": str(critic_init_model), "sha256": critic_init_sha,
+                "source_run": str(source_run), "source_group": source_cfg["group"],
+                "source_seed": source_cfg["seed"], "source_env_steps": source_steps,
+                "loaded_components": (["frozen_scoring_critic"] if separated else ["critic", "target"]),
+                "reset_components": (["actor", "critic", "target", "log_alpha", "actor_optimizer",
+                                      "critic_optimizer", "alpha_optimizer", "replay", "counters", "rng"]
+                                     if separated else
+                                     ["actor", "log_alpha", "actor_optimizer", "critic_optimizer",
+                                      "alpha_optimizer", "replay", "counters", "rng"]),
+                "critic_frozen": separated,
+                "scoring_critic_role": "gate_only" if separated else "gate_and_learning",
+                "learning_critic_init": "fresh" if separated else "pretrained_and_finetuned",
+            }
+
+        cfg = config(args, run.name, seed, total, checkpoint, model_sha, artifact, critic_init=critic_init)
         assert cfg["variant_params"] == dsrl_ronly.V and {k: cfg["dsrl_overrides"][k] for k in dsrl_ronly.OVERRIDES} \
             == dsrl_ronly.OVERRIDES and cfg["eps_steps"] == dsrl_ronly.X.EPS_STEPS
         if not args.resume:
@@ -258,7 +389,24 @@ def main():
             runner = dsrl_critic_gate.DSRLCriticGate(
                 env, client, "R0", seed, str(run), device=env.device,
                 gate_mode=gate["mode"], gate_threshold=gate_threshold,
+                pretrained_gate_ready=bool(critic_init and args.resume),
+                separate_scoring_critic=bool(gate.get("separate_scoring_critic")),
+                score_source=gate.get("score_source", "online"),
+                handoff_steps=handoff_steps, coverage_floor=coverage_floor, gate_beta=beta,
             )
+        if critic_init_state is not None and gate.get("separate_scoring_critic"):
+            runner.initialize_frozen_scoring_critic(critic_init_state)
+            del critic_init_state
+            if not args.resume:
+                status["critic_init"] = critic_init
+                status["critic_gate_ready_from_env_steps"] = 0
+                status["separate_scoring_critic"] = True
+                status["learning_critic_init"] = "fresh"
+        elif critic_init_state is not None and not args.resume:
+            runner.initialize_pretrained_critic(critic_init_state)
+            del critic_init_state
+            status["critic_init"] = critic_init
+            status["critic_gate_ready_from_env_steps"] = 0
         if args.resume:
             from t1rl.rl.recovery import new_attempt
 
