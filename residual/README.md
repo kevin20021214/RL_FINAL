@@ -45,6 +45,8 @@ All versions use these settings:
 | `results/study3/m5/dev_conds.json` | The 120 development placements (groups A, B′, C, D) |
 | `results/study4/conds/f5b_dev_n120.json` | The 120 development placements of the harder set (study 4, 10 distance cells) |
 | `results/study4/cells_summary.py` | Prints the success for each distance cell from evaluation files |
+| `results/study6/conds/f5b_dev_h180_n120.json` | The same 120 placements with every wall at 0.18 m (study 6, fixed-wall evaluation) |
+| `results/study6/fixed_wall_results_20261211.md` | Results of the fixed-wall evaluation from the research repo (in Chinese) |
 
 ## What is not included
 
@@ -150,6 +152,75 @@ These numbers come from the research repo. The runs use a different SmolVLA chec
 The two farthest cells (1.01–1.05 m) are almost never solved. An inverse-kinematics check shows that the gripper tip can reach the grasp point in every cell. No test shows that the full task is possible in these two cells. Read the scores of these cells as a floor, not as a difference between methods.
 
 This folder does not include the training reset for the wider cup range (`f5b_env.py` in the research repo) or the blind test sets.
+
+## Fixed 18 cm wall evaluation (study 6)
+
+The earlier evaluation sets use a random wall height for each placement. A reviewer of the project asked for an evaluation with one wall height for all placements. The wall must be high enough to decrease the success. Study 6 adds this evaluation. The cameras and the models do not change.
+
+| | Study 4 development set | Fixed-wall development set |
+|---|---|---|
+| File | `results/study4/conds/f5b_dev_n120.json` | `results/study6/conds/f5b_dev_h180_n120.json` |
+| Wall height | 0.04–0.14 m, random | 0.18 m for every placement |
+| Cup distance `cup_x` | 0.83–1.05 m | The same values |
+| Placements | 120 in 10 distance cells | The same 120 placements |
+
+The fixed-wall file is the study 4 file with one change: each `wall_height` is 0.18. All other values are the same. The file is a copy from the research repo (sha256 `48d55415cfa5d127fb3a66b69c582d728c85e4ba4d3be21b1e41922079bdfca0`).
+
+Note: 0.18 m is higher than every wall in the training. The training of the research runs uses 0.04–0.14 m. The demonstrations of the SmolVLA checkpoint use 0.08–0.10 m.
+
+### Why the wall is 0.18 m
+
+The target was a success of 50–60% for the joint model (DSRL noise and residual in one policy, 900k steps). The research repo measured this model on the 120 development placements at four wall heights. Each number is the sum of 5 seeds.
+
+| Wall height | Joint model, 900k steps | Joint model, 600k steps |
+|---|---|---|
+| 0.14 m | 452/600 (75.3%) | 274/600 (45.7%) |
+| 0.16 m | 422/600 (70.3%) | 249/600 (41.5%) |
+| 0.18 m | 348/600 (58.0%) | 216/600 (36.0%) |
+| 0.20 m | 266/600 (44.3%) | 163/600 (27.2%) |
+
+The wall mesh is 0.20 m high. Thus 0.20 m is the maximum wall height without a change to the scene.
+
+### How to evaluate a run on the fixed-wall set
+
+Use the steps of the section "How to evaluate a run on the harder set". Change only the `--sets` argument and the output folder:
+
+```bash
+scripts/env_sim.sh python results/study3/ronly/eval_ronly.py --run_dir runs/study3/ronly/RONLY-R0_s1 \
+    --name RONLY-R0_s1 --out runs/study6/h180_eval/RONLY-R0_s1 --kit cache/kit_h180_eval \
+    --steps 500000,550000,600000 --sets h180=results/study6/conds/f5b_dev_h180_n120.json --env_seed 0
+```
+
+Then print the success for each distance cell:
+
+```bash
+python results/study4/cells_summary.py results/study6/conds/f5b_dev_h180_n120.json \
+    runs/study6/h180_eval/RONLY-R0_s1/h180/eval/eval_*.json
+```
+
+Note: These commands were not run in this copy of the repo. The research repo evaluates the same file with the same frozen `evaluate` function.
+
+### Scores of the research runs
+
+The research repo also made a test set of 240 new placements with the 0.18 m wall. This table shows the scores on that test set (5 seeds for each row, 1200 episodes). The test set is not in this folder.
+
+| Method | All | Inner zone | Outer zone |
+|---|---|---|---|
+| Frozen SmolVLA | 24/1200 (2.0%) | 6.1% | 0.2% |
+| Joint model, 900k steps | 673/1200 (56.1%) | 72.8% | 48.9% |
+| Joint model, 600k steps | 422/1200 (35.2%) | 59.7% | 24.6% |
+| 5-number residual, 600k steps | 366/1200 (30.5%) | 45.0% | 24.3% |
+| Two-stage model (DSRL, then residual), 600k steps | 366/1200 (30.5%) | 52.2% | 21.2% |
+
+`results/study6/fixed_wall_results_20261211.md` gives the full results in Chinese: the scores for each seed and each distance cell, and the comparison of the critic gate in training with the critic gate in evaluation.
+
+Read the scores with these limits:
+
+- No model saw a 0.18 m wall in training.
+- The wall height was selected with the score of the joint model at 900k steps. Thus the 56.1% of this model is a result of the selection.
+- A second evaluation of the same model with the same settings can change the result by approximately 10 episodes in 240.
+- No scripted solution completed the task with the 0.18 m wall. In the farthest cell (1.03–1.05 m), no method has a success.
+- These runs use code of studies 4 to 6, which is not in this folder. Do not expect the same numbers from the runs in this folder.
 
 ## Changes from the research repo
 
