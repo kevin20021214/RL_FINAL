@@ -46,6 +46,7 @@ All versions use these settings:
 | `results/study4/conds/f5b_dev_n120.json` | The 120 development placements of the harder set (study 4, 10 distance cells) |
 | `results/study4/cells_summary.py` | Prints the success for each distance cell from evaluation files |
 | `results/study6/conds/f5b_dev_h180_n120.json` | The same 120 placements with every wall at 0.18 m (study 6, fixed-wall evaluation) |
+| `results/study6/conds/fixwall_test_h180_n240.json` | The fixed-wall test set: 240 new placements with every wall at 0.18 m |
 | `results/study6/fixed_wall_results_20261211.md` | Results of the fixed-wall evaluation from the research repo (in Chinese) |
 
 ## What is not included
@@ -54,7 +55,7 @@ All versions use these settings:
 - The Isaac Kit cache (`cache/kit/`). Each run uses a fresh copy of it (`--kit`).
 - The shell drivers that queued the runs on the lab machine (GPU ledger, retries, date limits). They hold machine-specific paths.
 - The analysis scripts, the CPU tests, the run folders and the logs.
-- Every evaluation set except the development placements.
+- Every evaluation set except the development placements and the fixed-wall test set of study 6.
 
 ## How to run one training run
 
@@ -202,7 +203,11 @@ Note: These commands were not run in this copy of the repo. The research repo ev
 
 ### Scores of the research runs
 
-The research repo also made a test set of 240 new placements with the 0.18 m wall. This table shows the scores on that test set (5 seeds for each row, 1200 episodes). The test set is not in this folder.
+The research repo also made a test set of 240 new placements with the 0.18 m wall: `results/study6/conds/fixwall_test_h180_n240.json` (sha256 `bd5467f600c28780afa7656fc93b83380271a99e046b05c4262221b14fca057a`). The test set has 72 placements in the inner zone and 168 in the outer zone, 24 for each distance cell. This table shows the scores on that test set (5 seeds for each row, 1200 episodes).
+
+To evaluate a run on the test set, use the commands above with `--sets h180test=results/study6/conds/fixwall_test_h180_n240.json`.
+
+Caution: Do not use the test set to train a model, to select a checkpoint, or to tune a setting. Use the development set for that work. The scores in this table are a fair comparison only if the test set stays unseen.
 
 | Method | All | Inner zone | Outer zone |
 |---|---|---|---|
