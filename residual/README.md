@@ -45,6 +45,7 @@ All versions use these settings:
 | `results/study3/m5/dev_conds.json` | The 120 development placements (groups A, B′, C, D) |
 | `results/study4/conds/f5b_dev_n120.json` | The 120 development placements of the harder set (study 4, 10 distance cells) |
 | `results/study4/cells_summary.py` | Prints the success for each distance cell from evaluation files |
+| `results/study4/gate1b_v3/f5b_env.py` | The training reset with the wider cup range of study 4 (`make_env_f5b`) |
 | `results/study6/conds/f5b_dev_h180_n120.json` | The same 120 placements with every wall at 0.18 m (study 6, fixed-wall evaluation) |
 | `results/study6/conds/fixwall_test_h180_n240.json` | The fixed-wall test set: 240 new placements with every wall at 0.18 m |
 | `results/study6/fixed_wall_results_20261211.md` | Results of the fixed-wall evaluation from the research repo (in Chinese) |
@@ -152,7 +153,33 @@ These numbers come from the research repo. The runs use a different SmolVLA chec
 
 The two farthest cells (1.01–1.05 m) are almost never solved. An inverse-kinematics check shows that the gripper tip can reach the grasp point in every cell. No test shows that the full task is possible in these two cells. Read the scores of these cells as a floor, not as a difference between methods.
 
-This folder does not include the training reset for the wider cup range (`f5b_env.py` in the research repo) or the blind test sets.
+This folder does not include the blind test sets.
+
+### Training reset for the wider cup range
+
+The study 3 runners train with the env default ranges. The file `results/study4/gate1b_v3/f5b_env.py` has the training reset of study 4. The dict `F5B` in the file holds the ranges:
+
+| Value | Range |
+|---|---|
+| Cup distance `cup_x` | 0.83–1.05 m (continuous, no gap) |
+| Wall height `wall_height` | 0.04–0.14 m |
+| Wall position `wall_y` | −0.215 to −0.165 m |
+| Distance from the cup to the wall `cup_clearance` | 0.05–0.14 m |
+
+The function `make_env_f5b(n_env, seed)` makes the env with these ranges. It does not change a file under `src/` or `configs/`.
+
+To train a runner with these ranges, do this:
+
+1. Add the folder of the file to `sys.path` in the runner.
+
+   ```python
+   sys.path.insert(0, "results/study4/gate1b_v3")
+   from f5b_env import make_env_f5b
+   ```
+
+2. Replace the call `D.make_env(n_env, seed)` in the runner with `make_env_f5b(n_env, seed)`.
+
+Note: The runners in this folder do not use this file. The study 4 runners of the research repo are not in this folder.
 
 ## Fixed 18 cm wall evaluation (study 6)
 
@@ -229,9 +256,11 @@ Read the scores with these limits:
 
 ## Changes from the research repo
 
-The copy has two changed lines. Both remove an absolute path of the lab machine:
+The copy of the study 3 code has two changed lines. Both remove an absolute path of the lab machine:
 
 | File | Line | Change |
 |---|---|---|
 | `results/study3/m1_screen/ik3.py` | 19 | `URDF` is a relative placeholder. Set it to the URDF path on your machine. |
 | `results/study3/m1_screen/screen_m1.py` | 44 | `MAIN` is computed from the file location (the repo root) instead of an absolute path. |
+
+The file `results/study4/gate1b_v3/f5b_env.py` has a shorter module docstring. The docstring of the research repo refers to files that are not in this folder. The code below the docstring is the same.
