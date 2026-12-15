@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "results/study3/m6"))
 import run_m6 as R6  # noqa: E402
 
 R5, M = R6.R5, R6.M
-STEP = 600064
+DEFAULT_STEP = 600064
 STANDARD_GATES = [
     {"label": "always", "mode": "value", "threshold": -1.0e9,
      "rule": "always on (implemented as mean delta-Q > -1e9)"},
@@ -45,6 +45,18 @@ FROZEN_ABLATION_GATES = [
     {"label": "frozen_qadv_000", "mode": "value", "threshold": 0.0,
      "rule": "frozen source mean_i[Q_i(s,r)-Q_i(s,0)] > 0"},
 ]
+PRIMARY_1M_GATES = [
+    {"label": "always", "mode": "value", "threshold": -1.0e9, "beta": 0.0,
+     "score_source": "target", "rule": "always execute the proposed residual"},
+    {"label": "target_qadv_000", "mode": "value", "threshold": 0.0, "beta": 0.0,
+     "score_source": "target", "rule": "mean target-critic delta-Q > 0"},
+    {"label": "target_lcb_b050", "mode": "lcb", "threshold": 0.0, "beta": 0.5,
+     "score_source": "target", "rule": "mean target-critic delta-Q - 0.5 * ensemble std > 0"},
+]
+LCB_BETA_ABLATION_GATES = PRIMARY_1M_GATES + [
+    {"label": "target_lcb_b100", "mode": "lcb", "threshold": 0.0, "beta": 1.0,
+     "score_source": "target", "rule": "mean target-critic delta-Q - 1.0 * ensemble std > 0"},
+]
 
 
 def sha(path):
@@ -55,16 +67,16 @@ def sha(path):
     return h.hexdigest()
 
 
-def verified_state(run, runner):
+def verified_state(run, runner, step):
     """Load the committed final model after checking its manifest and shapes."""
-    path = run / "ckpt" / f"step_{STEP:08d}.pt"
+    path = run / "ckpt" / f"step_{step:08d}.pt"
     digest = sha(path)
     commits = [json.loads(p.read_text()) for p in (run / "ckpt/commits").glob("*.json")]
-    matches = [c for c in commits if c["env_steps"] == STEP and c["model"]["sha256"] == digest]
+    matches = [c for c in commits if c["env_steps"] == step and c["model"]["sha256"] == digest]
     if not matches:
         raise ValueError(f"{path}: no matching committed manifest")
     state = torch.load(path, map_location=runner.dev, weights_only=False)
-    if state["counters"]["env_steps"] != STEP:
+    if state["counters"]["env_steps"] != step:
         raise ValueError(f"checkpoint counter mismatch: {state['counters']['env_steps']}")
     sac = runner.sac
     for key in ("actor", "critic", "target"):
@@ -80,11 +92,11 @@ def verified_state(run, runner):
     return path, digest, matches[-1]
 
 
-def complete_gate(gate_dir):
+def complete_gate(gate_dir, step):
     required = [
-        gate_dir / "eval" / f"eval_{STEP:08d}.json",
-        gate_dir / "eval" / f"actions_{STEP:08d}.npz",
-        gate_dir / "eval" / f"critic_gate_{STEP:08d}.npz",
+        gate_dir / "eval" / f"eval_{step:08d}.json",
+        gate_dir / "eval" / f"actions_{step:08d}.npz",
+        gate_dir / "eval" / f"critic_gate_{step:08d}.npz",
         gate_dir / "gate.json",
     ]
     return all(p.is_file() for p in required)
@@ -98,18 +110,43 @@ def main():
     p.add_argument("--policy_name", required=True)
     p.add_argument("--seed", required=True, type=int)
     p.add_argument("--env_seed", type=int)
-    p.add_argument("--gate-set", choices=("standard", "frozen_ablation"), default="standard")
+    p.add_argument("--gate-set", choices=("standard", "frozen_ablation", "primary_1m",
+                                           "lcb_beta_ablation_1m"), default="standard")
+    p.add_argument("--conditions", default=R5.CONDS,
+                   help="Condition JSON, absolute or relative to the residual repository root")
+    p.add_argument("--step", type=int, default=DEFAULT_STEP)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--init-portable-kit", action="store_true")
     p.add_argument("--dump-stack-after", type=float, default=600)
     args = p.parse_args()
-    gates = STANDARD_GATES if args.gate_set == "standard" else FROZEN_ABLATION_GATES
+    if args.step <= 0:
+        raise ValueError("--step must be positive")
+    gates = (STANDARD_GATES if args.gate_set == "standard" else
+             FROZEN_ABLATION_GATES if args.gate_set == "frozen_ablation" else
+             PRIMARY_1M_GATES if args.gate_set == "primary_1m" else LCB_BETA_ABLATION_GATES)
     if args.gate_set == "frozen_ablation" and args.seed % 2 == 0:
         gates = list(reversed(gates))  # counterbalance evaluation order across seeds
+    elif args.gate_set in ("primary_1m", "lcb_beta_ablation_1m"):
+        shift = (args.seed - 1) % len(gates)
+        gates = gates[shift:] + gates[:shift]  # rotate order across five paired seeds
     if args.dump_stack_after:
         faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
 
     run, out = ROOT / args.run_dir, ROOT / args.out
+    cond_path = Path(args.conditions).expanduser()
+    if not cond_path.is_absolute():
+        cond_path = ROOT / cond_path
+    if not cond_path.is_file():
+        raise FileNotFoundError(cond_path)
+    cond_payload = json.loads(cond_path.read_text())
+    conds = cond_payload["conditions"]
+    if len(conds) != 120 or [c["id"] for c in conds] != list(range(120)):
+        raise ValueError(f"invalid 120-condition set: {cond_path}")
+    cond_sha = sha(cond_path)
+    try:
+        cond_display = str(cond_path.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        cond_display = str(cond_path.resolve())
     kit = Path(args.kit).expanduser()
     if not kit.is_absolute():
         kit = ROOT / kit
@@ -122,7 +159,12 @@ def main():
         status = json.loads((out / "status.json").read_text())
         if status.get("gate_set") != args.gate_set:
             raise ValueError(f"resume gate set mismatch: {status.get('gate_set')} != {args.gate_set}")
+        if status.get("step", DEFAULT_STEP) != args.step:
+            raise ValueError(f"resume step mismatch: {status.get('step')} != {args.step}")
+        if status.get("conditions", {}).get("sha256") != cond_sha:
+            raise ValueError("resume condition-set hash mismatch")
         status.pop("error", None)
+        status.pop("ready_s", None)
         status.update(stopped=None, resume_count=int(status.get("resume_count", 0)) + 1,
                       resume_start=time.time(), kit_root=str(kit))
     else:
@@ -130,7 +172,8 @@ def main():
         (out / "logs").mkdir()
         status = {"policy_name": args.policy_name, "seed": args.seed, "env_seed": env_seed,
                   "training_run": str(run), "start": time.time(), "stopped": None,
-                  "gate_set": args.gate_set, "gates": {}, "gate_order": [g["label"] for g in gates]}
+                  "gate_set": args.gate_set, "step": args.step, "gates": {},
+                  "gate_order": [g["label"] for g in gates]}
     if args.init_portable_kit:
         kit.mkdir(parents=True, exist_ok=False)
         (kit / "cache").mkdir()
@@ -150,14 +193,10 @@ def main():
         source_status = json.loads((run / "status.json").read_text())
         if source_cfg["seed"] != args.seed or source_status.get("stopped") != "complete":
             raise ValueError("source run seed/status mismatch")
-        if source_status["counters"]["env_steps"] != STEP or source_status.get("nonfinite") != 0:
+        if source_status["counters"]["env_steps"] != args.step or source_status.get("nonfinite") != 0:
             raise ValueError("source final checkpoint is not a valid completed run")
         if args.gate_set == "frozen_ablation" and source_cfg.get("group") != "RONLY-QADV-FSC1M-R0":
             raise ValueError("frozen_ablation requires a separated-critic training run")
-        cond_path = ROOT / R5.CONDS
-        conds = json.loads(cond_path.read_text())["conditions"]
-        if len(conds) != 120 or [c["id"] for c in conds] != list(range(120)):
-            raise ValueError("development condition set changed")
         checkpoint = Path(source_cfg["sft_ckpt"]["path"])
         if not checkpoint.is_absolute():
             checkpoint = ROOT / checkpoint
@@ -165,9 +204,13 @@ def main():
         if sha(model) != source_cfg["sft_ckpt"]["model_sha256"]:
             raise ValueError("SFT checkpoint hash differs from training config")
 
+        condition_record = {"path": cond_display, "sha256": cond_sha, "n": len(conds)}
+        for key in ("name", "set", "seed", "per_cell", "ranges", "cells"):
+            if key in cond_payload:
+                condition_record[key] = cond_payload[key]
         status.update(source_group=source_cfg["group"], source_config_sha256=sha(run / "config.yaml"),
-                      source_status_sha256=sha(run / "status.json"), conditions={"path": R5.CONDS,
-                      "sha256": sha(cond_path), "n": len(conds)}, sft_checkpoint=str(checkpoint),
+                      source_status_sha256=sha(run / "status.json"), conditions=condition_record,
+                      sft_checkpoint=str(checkpoint),
                       sft_model_sha256=sha(model), physical_gpu=os.environ.get("T1RL_PHYSICAL_GPU"),
                       cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"), python=platform.python_version(),
                       sys_executable=sys.executable,
@@ -191,6 +234,7 @@ def main():
             env, client, "R0", args.seed, str(out), device=env.device,
             gate_mode="value", gate_threshold=0.0,
             separate_scoring_critic=args.gate_set == "frozen_ablation",
+            score_source="target" if args.gate_set in ("primary_1m", "lcb_beta_ablation_1m") else "online",
         )
         if args.gate_set == "frozen_ablation":
             critic_init = source_cfg.get("critic_init") or {}
@@ -207,8 +251,8 @@ def main():
                                         "source_env_steps": scoring_state["counters"]["env_steps"],
                                         "frozen": True, "role": "gate_only"}
             del scoring_state
-        ckpt_path, ckpt_sha, manifest = verified_state(run, runner)
-        status.update(checkpoint={"step": STEP, "path": str(ckpt_path), "sha256": ckpt_sha,
+        ckpt_path, ckpt_sha, manifest = verified_state(run, runner, args.step)
+        status.update(checkpoint={"step": args.step, "path": str(ckpt_path), "sha256": ckpt_sha,
                                   "generation": manifest["generation"]}, n_critic=runner.c["n_critic"])
         obs, _ = env.reset()
         runner._reset_all(obs)
@@ -217,8 +261,8 @@ def main():
 
         for gate in gates:
             label, gate_dir = gate["label"], out / gate["label"]
-            if complete_gate(gate_dir):
-                ev = json.loads((gate_dir / "eval" / f"eval_{STEP:08d}.json").read_text())
+            if complete_gate(gate_dir, args.step):
+                ev = json.loads((gate_dir / "eval" / f"eval_{args.step:08d}.json").read_text())
                 status["gates"][label] = {**gate, "stopped": "complete", "summary": ev["summary"],
                                            "reused": True}
                 put()
@@ -228,11 +272,13 @@ def main():
             (gate_dir / "gate.json").write_text(json.dumps(gate, indent=1) + "\n")
             runner.run_dir = str(gate_dir)
             runner.gate_mode, runner.gate_threshold = gate["mode"], float(gate["threshold"])
-            runner.c["env_steps"] = STEP
+            runner.gate_beta = float(gate.get("beta", 0.0))
+            runner.score_source = gate.get("score_source", runner.score_source)
+            runner.c["env_steps"] = args.step
             t0 = time.time()
             summary = runner.evaluate(conds, f"cross_{label}")
-            gate_artifact = gate_dir / "eval" / f"critic_gate_{STEP:08d}.npz"
-            if not complete_gate(gate_dir) or summary["termination_mismatch"] != 0:
+            gate_artifact = gate_dir / "eval" / f"critic_gate_{args.step:08d}.npz"
+            if not complete_gate(gate_dir, args.step) or summary["termination_mismatch"] != 0:
                 raise RuntimeError(f"incomplete gate evaluation: {label}")
             status["gates"][label] = {**gate, "stopped": "complete", "summary": summary,
                                        "wall_s": round(time.time() - t0, 1),

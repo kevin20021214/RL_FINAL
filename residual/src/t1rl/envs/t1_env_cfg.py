@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import math
+import os
 from pathlib import Path
 
 import isaaclab.sim as sim_utils
@@ -856,7 +857,20 @@ from isaaclab.sensors import ContactSensorCfg  # noqa: E402
 
 from . import t1_mdp  # noqa: E402
 
-ENV_YAML = Path(__file__).resolve().parents[3] / "configs" / "env.yaml"
+DEFAULT_ENV_YAML = Path(__file__).resolve().parents[3] / "configs" / "env.yaml"
+
+
+def env_yaml_path() -> Path:
+    """Return the explicitly selected environment YAML (legacy default unchanged)."""
+    value = os.environ.get("T1RL_ENV_CONFIG")
+    if not value:
+        return DEFAULT_ENV_YAML
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        path = DEFAULT_ENV_YAML.parents[1] / path
+    if not path.is_file():
+        raise FileNotFoundError(f"T1RL_ENV_CONFIG does not exist: {path}")
+    return path
 
 
 def adapt_hdf5_state(tree: dict) -> dict:
@@ -881,7 +895,7 @@ def set_action_mode(cfg, mode: str) -> None:
 
 
 def load_env_yaml() -> dict:
-    with open(ENV_YAML) as f:
+    with open(env_yaml_path()) as f:
         return yaml.safe_load(f)
 
 

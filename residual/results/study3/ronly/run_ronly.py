@@ -53,17 +53,49 @@ GATES = {
         "threshold": 0.0, "beta": 0.5, "score_source": "target", "handoff_steps": 100000,
         "coverage_floor": 0.20,
     },
+    "critic-lcb100-target-floor": {
+        "group": "RONLY-DCP-LCB100-FLOOR020-R0", "prefix": "RONLY-DCP-LCB100-FLOOR020-R0", "mode": "lcb",
+        "threshold": 0.0, "beta": 1.0, "score_source": "target", "handoff_steps": 100000,
+        "coverage_floor": 0.20,
+    },
     "critic-uncertainty-high": {
         "group": "RONLY-UNC050-R0", "prefix": "RONLY-UNC050-R0", "mode": "uncertainty_high", "threshold": 0.05,
     },
 }
 
+TRAINING_DISTRIBUTIONS = {
+    "original": {
+        "env_config": "configs/env.yaml",
+        "eval_conditions": R5.CONDS,
+        "group_tag": "",
+        "description": "original independent-uniform f=4 reset distribution",
+    },
+    "hard-f5b-union": {
+        "env_config": "configs/env_hard_f5b.yaml",
+        "eval_conditions": "results/study4/conds/f5b_dev_n120.json",
+        "group_tag": "-HARD-F5B",
+        "description": (
+            "independent-uniform bounding union of the original f=4 support and the "
+            "Study4 F5-BRIDGE development-condition support"
+        ),
+    },
+}
 
-def parse(name, gate="progressive"):
+
+def gate_identity(gate, training_distribution="original"):
+    """Return a collision-safe group/prefix for one gate and reset distribution."""
+    base = GATES[gate]
+    tag = TRAINING_DISTRIBUTIONS[training_distribution]["group_tag"]
+    return {**base, "group": base["group"].removesuffix("-R0") + tag + "-R0",
+            "prefix": base["prefix"].removesuffix("-R0") + tag + "-R0"}
+
+
+def parse(name, gate="progressive", training_distribution="original"):
     """NAME -> seed for the selected timing gate; any other name raises."""
     if gate not in GATES:
         raise ValueError(f"unknown gate: {gate!r}")
-    m = re.fullmatch(re.escape(GATES[gate]["prefix"]) + r"_s([1-5])", name)
+    identity = gate_identity(gate, training_distribution)
+    m = re.fullmatch(re.escape(identity["prefix"]) + r"_s([1-5])", name)
     if not m:
         raise ValueError(f"not a {gate} RONLY run name: {name!r}")
     return int(m[1])
@@ -75,7 +107,8 @@ def resolve_path(value):
     return p if p.is_absolute() else ROOT / p
 
 
-def config(args, run_id, seed, total, checkpoint, model_sha, artifact, critic_init=None):
+def config(args, run_id, seed, total, checkpoint=None, model_sha=None, artifact=None, training_env=None, eval_set=None,
+           critic_init=None):
     """config.yaml of a RONLY run: run_m6.py's keys and order; values from dsrl_ronly.V / OVERRIDES' numbers."""
     import yaml
 
@@ -84,12 +117,19 @@ def config(args, run_id, seed, total, checkpoint, model_sha, artifact, critic_in
     v = {"extra": R_DIM, "w_scale": 1.5, "alpha": 0.2, "target_entropy": -0.5 * R_DIM}  # = dsrl_ronly.V (asserted in main)
     over = {"w_dim": R_DIM, "w_scale": v["w_scale"], "target_entropy": v["target_entropy"],
             **({"warmup_decisions": 64} if args.smoke else {})}
-    gate = GATES[args.gate]
-    threshold = args.gate_threshold if args.gate_threshold is not None else gate["threshold"]
-    handoff_steps = args.gate_handoff_steps if args.gate_handoff_steps is not None else gate.get("handoff_steps")
-    coverage_floor = args.gate_coverage_floor if args.gate_coverage_floor is not None else gate.get("coverage_floor", 0.0)
-    beta = args.gate_beta if args.gate_beta is not None else gate.get("beta", 0.0)
-    timing = {"name": args.gate, "mode": gate["mode"], "threshold": threshold}
+    gate_name = getattr(args, "gate", "progressive")
+    distribution_name = getattr(args, "training_distribution", "original")
+    gate = GATES[gate_name]
+    identity = gate_identity(gate_name, distribution_name)
+    requested_threshold = getattr(args, "gate_threshold", None)
+    requested_handoff = getattr(args, "gate_handoff_steps", None)
+    requested_floor = getattr(args, "gate_coverage_floor", None)
+    requested_beta = getattr(args, "gate_beta", None)
+    threshold = requested_threshold if requested_threshold is not None else gate["threshold"]
+    handoff_steps = requested_handoff if requested_handoff is not None else gate.get("handoff_steps")
+    coverage_floor = requested_floor if requested_floor is not None else gate.get("coverage_floor", 0.0)
+    beta = requested_beta if requested_beta is not None else gate.get("beta", 0.0)
+    timing = {"name": gate_name, "mode": gate["mode"], "threshold": threshold}
     if gate["mode"] is not None:
         timing.update({
             "score": "delta_i = Q_i(s, proposed_residual) - Q_i(s, zero); value=mean_i(delta_i), uncertainty=std_i(delta_i)",
@@ -125,7 +165,7 @@ def config(args, run_id, seed, total, checkpoint, model_sha, artifact, critic_in
             })
             if gate["mode"] == "lcb":
                 timing["uncertainty_beta"] = beta
-        if args.gate == "critic-uncertainty-high" and args.gate_threshold is None:
+        if gate_name == "critic-uncertainty-high" and requested_threshold is None:
             timing["threshold_calibration"] = (
                 "fixed development threshold 0.05; approximately the replay mean and between median 0.033089 "
                 "and p75 0.068287 of delta-Q std at RONLY-R0_s1 step 550144"
@@ -135,16 +175,37 @@ def config(args, run_id, seed, total, checkpoint, model_sha, artifact, critic_in
     milestone = "RONLY GPU smoke" if args.smoke else (
         "RONLY training extension" if getattr(args, "extend_total", None) else "RONLY training run"
     )
+    if training_env is None:
+        env_path = ROOT / "configs/env.yaml"
+        env_payload = yaml.safe_load(env_path.read_text())
+        training_env = {"path": "configs/env.yaml", "sha256": R5.sha(str(env_path)),
+                        "sampling": "independent_uniform",
+                        "ranges": env_payload["init_distribution"]["ranges"],
+                        "includes_original_support": True, "f5b_conditions_in_support": False,
+                        "replays_frozen_conditions": False}
+    if eval_set is None:
+        eval_set = {"path": R5.CONDS, "sha256": R5.sha(R5.CONDS)}
+    if checkpoint is None:
+        historical = ROOT / R5.CKPT
+        portable = ROOT.parent / "large_files/checkpoints/smolvla_weak_n10_study2"
+        checkpoint = R5.CKPT if (historical / "model.safetensors").is_file() else str(portable)
+    if model_sha is None:
+        model_sha = R5.sha(str(Path(checkpoint) / "model.safetensors"))
+    if artifact is None and Path(ROOT, R5.ARTIFACT).is_file():
+        artifact = R5.ARTIFACT
     return {"run_id": run_id, "study": "study3", "milestone": milestone,
-            "name": args.name, "group": gate["group"], "variant": VARIANT, "variant_params": v, "arm": "R0", "seed": seed,
+            "name": args.name, "group": identity["group"], "variant": VARIANT, "variant_params": v, "arm": "R0", "seed": seed,
             "env_seed": seed, "total": total, "eval_every": R6.EVERY, "ckpt_every": R6.EVERY, "n_env": R6.N_ENV,
             "args": vars(args), "dsrl": {**sac["dsrl"], **over}, "dsrl_overrides": over, "network": sac["network"],
             "log_std_init": sac["dsrl"]["log_std_init"], "phi": "zero (R0)",
             "m": "OURS: m = 3 cm * (a_m / w_scale + 1)", "eps_steps": 100000,
             "sft_ckpt": {"path": str(checkpoint), "model_sha256": model_sha,
                          "artifact": str(artifact) if artifact is not None else None},
-            "eval_conditions": {"path": R5.CONDS, "sha256": R5.sha(R5.CONDS), "n": 120, "used": not args.smoke},
-            "training_conditions": "the env's own reset distribution (configs/env.yaml init_distribution f = 4), as study 2",
+            "eval_conditions": {"path": eval_set["path"], "sha256": eval_set["sha256"],
+                                "n": 120, "used": not args.smoke},
+            "training_distribution": distribution_name,
+            "training_environment": training_env,
+            "training_conditions": TRAINING_DISTRIBUTIONS[distribution_name]["description"],
             "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: R5.sha(c) for c in code},
             "git_status_short_lines": len(git("status", "--short").splitlines()),
             "python": platform.python_version(), "sys_executable": sys.executable,
@@ -175,6 +236,8 @@ def main():
     p.add_argument("--resume", action="store_true",
                    help="resume the newest verified model/replay checkpoint pair in an existing run directory")
     p.add_argument("--gate", choices=GATES, default="progressive")
+    p.add_argument("--training-distribution", choices=TRAINING_DISTRIBUTIONS, default="original",
+                   help="training reset support; hard-f5b-union also switches native eval to F5-BRIDGE")
     p.add_argument("--gate-threshold", type=float,
                    help="override the selected gate threshold (defaults: value=0, uncertainty-high=0.05)")
     p.add_argument("--gate-handoff-steps", type=int,
@@ -203,7 +266,37 @@ def main():
     if args.dump_stack_after:
         faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
 
-    seed = parse(args.name, args.gate)
+    distribution = TRAINING_DISTRIBUTIONS[args.training_distribution]
+    seed = parse(args.name, args.gate, args.training_distribution)
+    env_config = resolve_path(distribution["env_config"]).resolve()
+    eval_conditions_path = resolve_path(distribution["eval_conditions"]).resolve()
+    env_payload = yaml.safe_load(env_config.read_text())
+    eval_payload = json.loads(eval_conditions_path.read_text())
+    conds = eval_payload["conditions"]
+    if len(conds) != 120 or [c["id"] for c in conds] != list(range(120)):
+        raise ValueError(f"invalid evaluation condition set: {eval_conditions_path}")
+    ranges = env_payload.get("init_distribution", {}).get("ranges", {})
+    required_ranges = {"wall_y", "wall_height", "cup_x", "cup_clearance"}
+    if set(ranges) != required_ranges:
+        raise ValueError(f"invalid training reset ranges in {env_config}: {ranges}")
+    if args.training_distribution == "hard-f5b-union":
+        original = yaml.safe_load((ROOT / "configs/env.yaml").read_text())["init_distribution"]["ranges"]
+        for key in required_ranges:
+            values = [float(c[key]) for c in conds]
+            lo, hi = map(float, ranges[key])
+            if lo > min(float(original[key][0]), min(values)) or hi < max(float(original[key][1]), max(values)):
+                raise ValueError(f"hard reset support does not cover original + F5-BRIDGE for {key}")
+    os.environ["T1RL_ENV_CONFIG"] = str(env_config)
+    training_env = {
+        "path": str(env_config.relative_to(ROOT)), "sha256": R5.sha(str(env_config)),
+        "sampling": env_payload["init_distribution"].get("sampling", "independent_uniform"),
+        "ranges": ranges,
+        "includes_original_support": True,
+        "f5b_conditions_in_support": args.training_distribution == "hard-f5b-union",
+        "replays_frozen_conditions": False,
+    }
+    eval_set = {"path": str(eval_conditions_path.relative_to(ROOT)),
+                "sha256": R5.sha(str(eval_conditions_path))}
     if args.smoke:
         if args.total is None or args.total > 5000 or args.extend_total is not None:
             raise ValueError("smoke requires --total <= 5,000 and cannot use --extend-total")
@@ -214,14 +307,16 @@ def main():
     total = args.extend_total or args.total or TOTAL
     run = ROOT / args.run_dir
     gate = GATES[args.gate]
+    identity = gate_identity(args.gate, args.training_distribution)
     handoff_steps = args.gate_handoff_steps if args.gate_handoff_steps is not None else gate.get("handoff_steps")
     coverage_floor = args.gate_coverage_floor if args.gate_coverage_floor is not None else gate.get("coverage_floor", 0.0)
     beta = args.gate_beta if args.gate_beta is not None else gate.get("beta", 0.0)
     if (args.gate_handoff_steps is not None or args.gate_coverage_floor is not None) and \
-            args.gate not in ("critic-value-target-floor", "critic-lcb-target-floor"):
+            args.gate not in ("critic-value-target-floor", "critic-lcb-target-floor",
+                              "critic-lcb100-target-floor"):
         raise ValueError("gate handoff/coverage overrides are only valid with a target-floor gate")
-    if args.gate_beta is not None and args.gate != "critic-lcb-target-floor":
-        raise ValueError("gate beta override is only valid with critic-lcb-target-floor")
+    if args.gate_beta is not None and args.gate not in ("critic-lcb-target-floor", "critic-lcb100-target-floor"):
+        raise ValueError("gate beta override is only valid with an LCB target-floor gate")
     if handoff_steps is not None and handoff_steps <= 0:
         raise ValueError("gate handoff steps must be positive")
     if not 0.0 <= coverage_floor < 1.0:
@@ -250,8 +345,6 @@ def main():
     if artifact is not None:
         art = json.loads(artifact.read_text())
         assert model_sha == art["files"]["model.safetensors"], "checkpoint does not match artifact"
-    conds = json.loads(Path(ROOT, R5.CONDS).read_text())["conditions"]
-    assert len(conds) == 120 and [c["id"] for c in conds] == list(range(120))
     kit = resolve_path(args.kit)
     if args.resume:
         if not run.is_dir():
@@ -265,7 +358,7 @@ def main():
         elif not kit.is_dir():
             raise FileNotFoundError(f"resume Kit directory not found: {kit}")
         saved_cfg = yaml.safe_load((run / "config.yaml").read_text())
-        expected_group = GATES[args.gate]["group"]
+        expected_group = identity["group"]
         expected_threshold = args.gate_threshold if args.gate_threshold is not None else GATES[args.gate]["threshold"]
         checks = {
             "name": args.name, "group": expected_group, "seed": seed, "env_seed": seed,
@@ -292,6 +385,13 @@ def main():
             mismatches.append("saved config has no residual_timing metadata")
         if saved_cfg.get("sft_ckpt", {}).get("model_sha256") != model_sha:
             mismatches.append("SFT checkpoint hash differs")
+        if saved_cfg.get("training_distribution", "original") != args.training_distribution:
+            mismatches.append("training distribution differs")
+        saved_env = saved_cfg.get("training_environment")
+        if args.training_distribution != "original" and (
+            not saved_env or saved_env.get("sha256") != training_env["sha256"]
+        ):
+            mismatches.append("training environment config hash differs")
         saved_critic_init = saved_cfg.get("critic_init")
         if gate.get("requires_critic_init") and (
             saved_critic_init is None or saved_critic_init.get("sha256") != critic_init_sha
@@ -320,7 +420,8 @@ def main():
                 "prior_train_wall_s": status.get("train_wall_s"), "stopped": None,
             })
     else:
-        status = {"variant": VARIANT, "group": gate["group"], "gate": args.gate,
+        status = {"variant": VARIANT, "group": identity["group"], "gate": args.gate,
+                  "training_distribution": args.training_distribution,
                   "gate_threshold": gate_threshold, "smoke": args.smoke, "start": time.time(), "stopped": None}
     put = lambda: (run / "status.json").write_text(json.dumps(status, indent=1) + "\n")  # noqa: E731
     put()
@@ -357,7 +458,8 @@ def main():
                 raise ValueError(f"critic init checkpoint is not a trained formal checkpoint: {source_steps!r}")
             source_run = critic_init_model.parents[3]
             source_cfg = yaml.safe_load((source_run / "config.yaml").read_text())
-            if source_cfg.get("group") != "RONLY-R0" or source_cfg.get("arm") != "R0":
+            expected_source_group = gate_identity("progressive", args.training_distribution)["group"]
+            if source_cfg.get("group") != expected_source_group or source_cfg.get("arm") != "R0":
                 raise ValueError("critic init must come from a compatible progressive RONLY-R0 baseline")
             separated = bool(gate.get("separate_scoring_critic"))
             critic_init = {
@@ -375,7 +477,8 @@ def main():
                 "learning_critic_init": "fresh" if separated else "pretrained_and_finetuned",
             }
 
-        cfg = config(args, run.name, seed, total, checkpoint, model_sha, artifact, critic_init=critic_init)
+        cfg = config(args, run.name, seed, total, checkpoint, model_sha, artifact, training_env, eval_set,
+                     critic_init=critic_init)
         assert cfg["variant_params"] == dsrl_ronly.V and {k: cfg["dsrl_overrides"][k] for k in dsrl_ronly.OVERRIDES} \
             == dsrl_ronly.OVERRIDES and cfg["eps_steps"] == dsrl_ronly.X.EPS_STEPS
         if not args.resume:
