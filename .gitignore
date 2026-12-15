@@ -51,3 +51,5 @@ dist/
 
 # training run artifacts
 run_state/
+# Documentation
+docs/
