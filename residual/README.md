@@ -153,7 +153,28 @@ These numbers come from the research repo. The runs use a different SmolVLA chec
 
 The two farthest cells (1.01–1.05 m) are almost never solved. An inverse-kinematics check shows that the gripper tip can reach the grasp point in every cell. No test shows that the full task is possible in these two cells. Read the scores of these cells as a floor, not as a difference between methods.
 
-This folder does not include the training reset for the wider cup range (`f5b_env.py` in the research repo) or the blind test sets.
+### Hard-union training environment
+
+`configs/env_hard_f5b.yaml` is an opt-in training reset distribution. It keeps the original training support and extends it enough to contain all 120 F5-BRIDGE conditions:
+
+| Reset variable | Original training | Hard-union training |
+|---|---:|---:|
+| `wall_y` | `[-0.21,-0.17]` | `[-0.215,-0.165]` |
+| `wall_height` | `[0.05,0.13]` | `[0.04,0.14]` |
+| `cup_x` | `[0.79,0.95]` | `[0.79,1.05]` |
+| `cup_clearance` | `[0.05,0.13]` | `[0.05,0.14]` |
+| six joint offsets | `[-0.1,0.1]` each | unchanged |
+
+Every variable is sampled independently from a continuous uniform distribution at reset. Therefore, the frozen 120 placements are inside the training support, but they are not replayed as a finite lookup table and exact duplicates have probability zero. This distinction prevents accidental memorization of the evaluation list while still training on its harder geometric regime.
+
+Select it with `T1RL_TRAINING_DISTRIBUTION=hard-f5b-union`. Hard runs receive separate names containing `HARD-F5B`, write below `runs/study4/hard_f5b_training/`, and use the F5-BRIDGE set for native checkpoint evaluation. For example:
+
+```bash
+T1RL_GPU=4 T1RL_SEED=1 T1RL_GATE_MODE=progressive \
+T1RL_TRAINING_DISTRIBUTION=hard-f5b-union scripts/residual_when_gate_run.sh
+```
+
+The runner records the selected environment path, SHA-256, exact ranges, and whether frozen conditions are replayed in `config.yaml`. The default remains `original`, so prior Study3 commands and runs do not change. Blind test sets are not included.
 
 ## Changes from the research repo
 
