@@ -1,0 +1,2658 @@
+{
+  "counts": {
+    "part1_jobs": 40,
+    "part1_sft0_baselines": 5,
+    "part1_total_eval_units": 125,
+    "part1_trained_pt_checkpoints": 120,
+    "part2_jobs": 5,
+    "part2_total_mode_evals": 25,
+    "stage1_base_refs": 5
+  },
+  "excluded_dev_only_arms": [
+    "Eent185",
+    "W",
+    "W50k"
+  ],
+  "part1_jobs": [
+    {
+      "arm": "S1",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": null,
+          "ckpt_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd",
+          "env_steps": 0,
+          "manifest_verified": true,
+          "nominal_step": 0,
+          "sft_model_rel": "checkpoints/sft_locked/model.safetensors",
+          "tag": "sft0"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00200192.pt",
+          "ckpt_sha256": "a2570a9cbed889df75515b6f438829f5a56d9b1225963f2829521b67bef62356",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s1/ckpt/commits/000000200192-5db8a54db09e4991b763a3661b22e382.json",
+          "commit_manifest_sha256": "a37d61328b845505b53d7dc2958a7eb9c6037ac95f6208efc83719b6bdda530a",
+          "env_steps": 200192,
+          "generation": "000000200192-5db8a54db09e4991b763a3661b22e382",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00250112.pt",
+          "ckpt_sha256": "676933939bc19511d3727300ce1ddd810c7fc94587462deaed79dd7f8d496d47",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s1/ckpt/commits/000000250112-3c187169064b4090b604e62a59b5ad39.json",
+          "commit_manifest_sha256": "8e8942cde242be8bdc79770fd87868bf9b25f0330133992e2929546b83681ad5",
+          "env_steps": 250112,
+          "generation": "000000250112-3c187169064b4090b604e62a59b5ad39",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+          "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s1/ckpt/commits/000000300032-72c4355e4dbd46bfb607061446a4f5f4.json",
+          "commit_manifest_sha256": "332913c8cf3f67392a35a83401f89a266d0ca739f4cd6d9ef556a94829ec25db",
+          "env_steps": 300032,
+          "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1,
+      "in_holm_family": false,
+      "job_id": "S1_s1",
+      "role": "base_reference",
+      "run_dir_rel": "runs/study4/gate2/S1_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/S1_s1/config.yaml",
+      "training_config_sha256": "8bfcbf269edb1cefc7f04eb0d5f8c709592188fafccc62cf5354061558f074f9",
+      "variant": null
+    },
+    {
+      "arm": "S1",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": null,
+          "ckpt_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd",
+          "env_steps": 0,
+          "manifest_verified": true,
+          "nominal_step": 0,
+          "sft_model_rel": "checkpoints/sft_locked/model.safetensors",
+          "tag": "sft0"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00200192.pt",
+          "ckpt_sha256": "37af5130d2d5a08161bb8d379f10e03b30520ea797e9926cc6bfe405dc5e43ce",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s2/ckpt/commits/000000200192-5e8dc7c9a620486daccc5cc69767e532.json",
+          "commit_manifest_sha256": "c7c0bfbee03d7eb532402b7097d921261b0639d96dbc7e6739e0c5bc875c28f5",
+          "env_steps": 200192,
+          "generation": "000000200192-5e8dc7c9a620486daccc5cc69767e532",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00250112.pt",
+          "ckpt_sha256": "4b895e602f0c96da4452eaec51407c2ab1c5ec2bc10903905e3be5bda59066a8",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s2/ckpt/commits/000000250112-29f3bc89051b48ba81f7a077bde24d55.json",
+          "commit_manifest_sha256": "e41ebb0d034dc76f4f65ffecf65f5314e74a3b04a6fbbf49759f3a6bb894648b",
+          "env_steps": 250112,
+          "generation": "000000250112-29f3bc89051b48ba81f7a077bde24d55",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+          "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s2/ckpt/commits/000000300032-fab441197653406e9eba99c42d5a2c4d.json",
+          "commit_manifest_sha256": "7b565d3b43fbf7815bf9a99f76f176e8d9f159bff9cf1fbcb640f7e52faf5a09",
+          "env_steps": 300032,
+          "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 2,
+      "in_holm_family": false,
+      "job_id": "S1_s2",
+      "role": "base_reference",
+      "run_dir_rel": "runs/study4/gate2/S1_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/S1_s2/config.yaml",
+      "training_config_sha256": "edb9aa3a73356ac8bc2188b9106c8ea6fef45a15d07066427da7405e8016a604",
+      "variant": null
+    },
+    {
+      "arm": "S1",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": null,
+          "ckpt_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd",
+          "env_steps": 0,
+          "manifest_verified": true,
+          "nominal_step": 0,
+          "sft_model_rel": "checkpoints/sft_locked/model.safetensors",
+          "tag": "sft0"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00200192.pt",
+          "ckpt_sha256": "bca9597aea44cf911b23213a6f6e0c65ce9d5c73d070bed4255721256d0b9a3a",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s3/ckpt/commits/000000200192-1dcad14aec48471aa1700ba3d906bcb4.json",
+          "commit_manifest_sha256": "ea9fdcbf65955dcffe66019f40e9e489f446c20088bfea9c4f5c1cec6889c117",
+          "env_steps": 200192,
+          "generation": "000000200192-1dcad14aec48471aa1700ba3d906bcb4",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00250112.pt",
+          "ckpt_sha256": "b0b5810044a2b8ab0063533d7cd3881d4648131ce17ffea144608aa8b39158e9",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s3/ckpt/commits/000000250112-cf938b948de94f11b5b2655bf986c3a7.json",
+          "commit_manifest_sha256": "80f610531c99b2b689bbd53d7127fe68e6d6608f87057550c81f7d03fe8d45b8",
+          "env_steps": 250112,
+          "generation": "000000250112-cf938b948de94f11b5b2655bf986c3a7",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+          "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study4/gate2/S1_s3/ckpt/commits/000000300032-2b520389a2a14831bf34e15be55fb515.json",
+          "commit_manifest_sha256": "bccf2343410bad6bf71c5ad652a6c1c9a57e91579ebbac652af96168dac96305",
+          "env_steps": 300032,
+          "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 3,
+      "in_holm_family": false,
+      "job_id": "S1_s3",
+      "role": "base_reference",
+      "run_dir_rel": "runs/study4/gate2/S1_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/S1_s3/config.yaml",
+      "training_config_sha256": "a1fb5ccf897f6de747e6bcc2a948115e9e26612f6c5a46a41b045266885ea79a",
+      "variant": null
+    },
+    {
+      "arm": "S1",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": null,
+          "ckpt_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd",
+          "env_steps": 0,
+          "manifest_verified": true,
+          "nominal_step": 0,
+          "sft_model_rel": "checkpoints/sft_locked/model.safetensors",
+          "tag": "sft0"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00200192.pt",
+          "ckpt_sha256": "68cb6e9e75833e6f9b0f30ed66bf169c1a9cf4ce01873ad66bc1a8d846c0b113",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study5/phase2_train/S1_s4/ckpt/commits/000000200192-81cb6de67039455b8d5e85c6a48698da.json",
+          "commit_manifest_sha256": "3c7b33f67793a82a0c608576001cd4098defb700de13930b0a7c6c8f16490a28",
+          "env_steps": 200192,
+          "generation": "000000200192-81cb6de67039455b8d5e85c6a48698da",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00250112.pt",
+          "ckpt_sha256": "1e4e0c69ab2f86a7d249e3c4d3e416450a8f9df20afcc9bf1dfe726b7f18467b",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study5/phase2_train/S1_s4/ckpt/commits/000000250112-6a37d0e9266e4d7db8ddc32406461214.json",
+          "commit_manifest_sha256": "63b03f97a3f8caddecf68f095701fc9163803c0b65cc6d5e045c9d47e78f8332",
+          "env_steps": 250112,
+          "generation": "000000250112-6a37d0e9266e4d7db8ddc32406461214",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+          "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study5/phase2_train/S1_s4/ckpt/commits/000000300032-e24673623ef84baa8330754327116c31.json",
+          "commit_manifest_sha256": "d37cf1e2d60ba26f540820d6e56ef1fd04e0eb17cc8fca63dafdb11782d46807",
+          "env_steps": 300032,
+          "generation": "000000300032-e24673623ef84baa8330754327116c31",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 4,
+      "in_holm_family": false,
+      "job_id": "S1_s4",
+      "role": "base_reference",
+      "run_dir_rel": "runs/study5/phase2_train/S1_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": null,
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/S1_s4/config.yaml",
+      "training_config_sha256": "73d4c2395c467749eac8a141798481ece6d6b655baa137da40debd56b5be783d",
+      "variant": null
+    },
+    {
+      "arm": "S1",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": null,
+          "ckpt_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd",
+          "env_steps": 0,
+          "manifest_verified": true,
+          "nominal_step": 0,
+          "sft_model_rel": "checkpoints/sft_locked/model.safetensors",
+          "tag": "sft0"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00200192.pt",
+          "ckpt_sha256": "bf236aa7cd35479dd92176346482b25db37be46b527123759a5abe38fb68939f",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study5/phase2_train/S1_s5/ckpt/commits/000000200192-6dbb5145fcfe48718bace61f22def20e.json",
+          "commit_manifest_sha256": "43656087b1a6aa1adbcbd2fa15557cc3ffbc5c834366fa495dbf1b8cdb4e7a99",
+          "env_steps": 200192,
+          "generation": "000000200192-6dbb5145fcfe48718bace61f22def20e",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00250112.pt",
+          "ckpt_sha256": "48578bc3e49eeec0f0613e1723fb2790577b0eb04ff0894ec1c6a339a42a7457",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study5/phase2_train/S1_s5/ckpt/commits/000000250112-f6fc1499674e4655a6225ea6ce7dd626.json",
+          "commit_manifest_sha256": "6544a5a52419ea0abf38cb75f9af5ce3d3d1fbc74ccebf535fe9bf3d0801ec12",
+          "env_steps": 250112,
+          "generation": "000000250112-f6fc1499674e4655a6225ea6ce7dd626",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+          "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+          "ckpt_size_bytes": 83053248,
+          "commit_manifest_rel": "runs/study5/phase2_train/S1_s5/ckpt/commits/000000300032-1c2e0f1e43fd49c698ee531941501d5d.json",
+          "commit_manifest_sha256": "dccef54a4210a4f3e3384f662df42c73c4264dfd940f7c13f8f2d5e14bae118d",
+          "env_steps": 300032,
+          "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 5,
+      "in_holm_family": false,
+      "job_id": "S1_s5",
+      "role": "base_reference",
+      "run_dir_rel": "runs/study5/phase2_train/S1_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": null,
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/S1_s5/config.yaml",
+      "training_config_sha256": "ac3c565ea85bebe59c10dc81a73fd8e974e5f9ae627bbf52f430ce656e3ac11b",
+      "variant": null
+    },
+    {
+      "arm": "B",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s1/ckpt/step_00200192.pt",
+          "ckpt_sha256": "ebc876e340b6beb9c4d7284aa66c685da95ba35ce16df1b249a5e94ca0cac672",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s1/ckpt/commits/000000200192-a35c50cf4a464e678d6f1664efb56e34.json",
+          "commit_manifest_sha256": "4353821bdc47f375a34df0fb7c159305ee0d265cc290b6878076a3cd76c07007",
+          "env_steps": 200192,
+          "generation": "000000200192-a35c50cf4a464e678d6f1664efb56e34",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s1/ckpt/step_00250112.pt",
+          "ckpt_sha256": "168616a243e8e2d25b5d0f224f7d71c80bb6e84c88f073dc4d16323f6db7cae2",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s1/ckpt/commits/000000250112-097f7b0008a24e2f902514f80258e2fe.json",
+          "commit_manifest_sha256": "205f5af3919cebe1b0b58eac84fc131ac6a5f865bcdab09df3942f411f7aef7f",
+          "env_steps": 250112,
+          "generation": "000000250112-097f7b0008a24e2f902514f80258e2fe",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s1/ckpt/step_00300032.pt",
+          "ckpt_sha256": "eb121552da1a2c1494df9a7b432eece59ab3fd6145ae5fb8730bb896ee5ad726",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s1/ckpt/commits/000000300032-6b75a63b5e3543a9b1368747824c43e0.json",
+          "commit_manifest_sha256": "0b1f238cba06e4bd1d9652539047974b3f61887d066a04131857230996d683d0",
+          "env_steps": 300032,
+          "generation": "000000300032-6b75a63b5e3543a9b1368747824c43e0",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1,
+      "in_holm_family": true,
+      "job_id": "B_s1",
+      "role": "confirmatory_C4",
+      "run_dir_rel": "runs/study4/gate2/B_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "8f2e7ecbeac8649618e0c9c9b97d54fb961faac9543591e92113a6979404fcaa",
+        "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+        "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+        "ref_id": "S1_s1"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/B_s1/config.yaml",
+      "training_config_sha256": "0a28af2fcb2dc6b50794ac3622f84e16afb5461b012ae49d6dccdf029b4ee71d",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s2/ckpt/step_00200192.pt",
+          "ckpt_sha256": "79bea95f49d34ff03b723ed52c1e1596a25e67e111cdd40af0584e7d7533db34",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s2/ckpt/commits/000000200192-941f4b6c9c16480b80c2d4cd941987ab.json",
+          "commit_manifest_sha256": "536f5982ef0d295886b9e553d45137394199c4b073dc91d94d6cb39b003c7f72",
+          "env_steps": 200192,
+          "generation": "000000200192-941f4b6c9c16480b80c2d4cd941987ab",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s2/ckpt/step_00250112.pt",
+          "ckpt_sha256": "b72a8292f2db56fe1b212aa4e799211ef11a9bc64543924e84815800d4854e41",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s2/ckpt/commits/000000250112-f19ae7acc21d40eb8c3e928752c0c0e7.json",
+          "commit_manifest_sha256": "d22668c88845c101e4ce163cf2bc7b5bda21c0740dada79c7f51e36182add772",
+          "env_steps": 250112,
+          "generation": "000000250112-f19ae7acc21d40eb8c3e928752c0c0e7",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s2/ckpt/step_00300032.pt",
+          "ckpt_sha256": "f3f1d716931ec92c7e4f0489335b5563d091c2b6800f5b81709b5c8eb82a4759",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s2/ckpt/commits/000000300032-9664673e42ec40449f53f25c7c6c9963.json",
+          "commit_manifest_sha256": "fcec1910a744cab14788d146249bb0dbf2336e828db74a24d241b052b1a310f5",
+          "env_steps": 300032,
+          "generation": "000000300032-9664673e42ec40449f53f25c7c6c9963",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 2,
+      "in_holm_family": true,
+      "job_id": "B_s2",
+      "role": "confirmatory_C4",
+      "run_dir_rel": "runs/study4/gate2/B_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "ef7512f61bd51382a3b18285e4a3445b10ea7ba1d968edd5f2d15cb8509ba8f7",
+        "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+        "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+        "ref_id": "S1_s2"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/B_s2/config.yaml",
+      "training_config_sha256": "8015dc8d5971da7af1130d044bf3a20a4fdd3279a518157bf6404b7713ca191f",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s3/ckpt/step_00200192.pt",
+          "ckpt_sha256": "c20cd3b100efe6ea6dd31710f5b107ce34b8e7b4e016050ae2e860a5429962f6",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s3/ckpt/commits/000000200192-754acb06651b4c1aa50426d99dc69822.json",
+          "commit_manifest_sha256": "49c44827f9608b6f3254b84d743c91046b301417949ad55ce92e6b610bca58bb",
+          "env_steps": 200192,
+          "generation": "000000200192-754acb06651b4c1aa50426d99dc69822",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s3/ckpt/step_00250112.pt",
+          "ckpt_sha256": "ae9319cca4111cb403c7f5e673ba680bd5867162567c36c89c859b4c1ed60ca2",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s3/ckpt/commits/000000250112-cb490300eeb14c78a9ec0dbc58767971.json",
+          "commit_manifest_sha256": "af4c059a30c67266f67a74ae044237841d55572ab1acdffa876ba3b070c75ea9",
+          "env_steps": 250112,
+          "generation": "000000250112-cb490300eeb14c78a9ec0dbc58767971",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/B_s3/ckpt/step_00300032.pt",
+          "ckpt_sha256": "ddc770e86a70b07574b7da04dcc93a107aabdd2482b0e714f74f70ebe3ffb6dc",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/B_s3/ckpt/commits/000000300032-a396e5ad2e76470aa145bd334c6e8608.json",
+          "commit_manifest_sha256": "f18ee53a7cb08548efd78cec640332b0bdffc62cda0e3cb41602f7e0c6cebb9a",
+          "env_steps": 300032,
+          "generation": "000000300032-a396e5ad2e76470aa145bd334c6e8608",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 3,
+      "in_holm_family": true,
+      "job_id": "B_s3",
+      "role": "confirmatory_C4",
+      "run_dir_rel": "runs/study4/gate2/B_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "919a5162b76853442991185f3cb33d9efebfd4251fcb2094dab1475e4ba108c1",
+        "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+        "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+        "ref_id": "S1_s3"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/B_s3/config.yaml",
+      "training_config_sha256": "71ba8d54a855b1f575aeb65b819ff5d3639c66e93c2972459eea9b81f33a2b14",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B_s4/ckpt/step_00200192.pt",
+          "ckpt_sha256": "712e6cb57cf107e259b92654faf316e7073acc53657f0a71fcf0effa36cd1713",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B_s4/ckpt/commits/000000200192-646d11011a754bb88a16cbede0dc76cf.json",
+          "commit_manifest_sha256": "f31cb425c2f4775325306ec4a2e61abba16c176969b1428dc837948146d489d2",
+          "env_steps": 200192,
+          "generation": "000000200192-646d11011a754bb88a16cbede0dc76cf",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B_s4/ckpt/step_00250112.pt",
+          "ckpt_sha256": "c0d6643ed93f66ccc40944c87068095c166b02c43c3d96dee62a1757397cb610",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B_s4/ckpt/commits/000000250112-00f6dc36156b4e5eac44b0feffd63801.json",
+          "commit_manifest_sha256": "fbc3330d9ea1fb4a16309636562eda299a6aafa8434d7b072b902c2e828b4676",
+          "env_steps": 250112,
+          "generation": "000000250112-00f6dc36156b4e5eac44b0feffd63801",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B_s4/ckpt/step_00300032.pt",
+          "ckpt_sha256": "d81a4d53e2873afe2d509cb618aec3d14d8c25e913802d9e6c983733a1a54fa4",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B_s4/ckpt/commits/000000300032-c36f2394ecec433a888108701bcfe5ef.json",
+          "commit_manifest_sha256": "45fd7241861a803812844ce7b48ef8b55dc8d47762f9d15ebe6ab95e1db4a7b0",
+          "env_steps": 300032,
+          "generation": "000000300032-c36f2394ecec433a888108701bcfe5ef",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 4,
+      "in_holm_family": true,
+      "job_id": "B_s4",
+      "role": "confirmatory_C4",
+      "run_dir_rel": "runs/study5/phase2_train/B_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "80cf50b2b98c292acc609fbaaf336d78b98fa7f5d8faaf810300dbaadfc57a8c",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+        "generation": "000000300032-e24673623ef84baa8330754327116c31",
+        "ref_id": "S1_s4"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/B_s4/config.yaml",
+      "training_config_sha256": "94ab7016e187b39a2ffd12b41215de5e5ec13a47b2928348ea6f90e4cdfbba7b",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B_s5/ckpt/step_00200192.pt",
+          "ckpt_sha256": "8911c11d49fa3205144f696a7a79c007dd2bcfa60208629d5c31457537dcd414",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B_s5/ckpt/commits/000000200192-080baf40d55740acb19f697033c5b6b7.json",
+          "commit_manifest_sha256": "5a4c9f5b4d528ee26c747c9071cfeaa7c28bf680eb2b9d2dedd4c444a87f28b6",
+          "env_steps": 200192,
+          "generation": "000000200192-080baf40d55740acb19f697033c5b6b7",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B_s5/ckpt/step_00250112.pt",
+          "ckpt_sha256": "09abf41c58f94a5b606389ed9a23120942ecbecc4f2c14a57c445118dee936f5",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B_s5/ckpt/commits/000000250112-2e814bead9ef435987ce1179693ec33c.json",
+          "commit_manifest_sha256": "4cb86e3c36d499775a2cb0be71380aa24ef6bf37ea7b2a6f3112980d0460f24f",
+          "env_steps": 250112,
+          "generation": "000000250112-2e814bead9ef435987ce1179693ec33c",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B_s5/ckpt/step_00300032.pt",
+          "ckpt_sha256": "652f7989d76e8b9a583eace0ab590a3e74d17b157949389b54cc4c7fec523088",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B_s5/ckpt/commits/000000300032-64f2feeff21e4420983f7c08350eb449.json",
+          "commit_manifest_sha256": "37126dce971153a937b7047384f0919c0a8dfe34d491198426df2f9cc8f93274",
+          "env_steps": 300032,
+          "generation": "000000300032-64f2feeff21e4420983f7c08350eb449",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 5,
+      "in_holm_family": true,
+      "job_id": "B_s5",
+      "role": "confirmatory_C4",
+      "run_dir_rel": "runs/study5/phase2_train/B_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "68c71286d39769648e38cdcb2ae75b150451f3494bd2f5fa3a0bc2407ea9fc31",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+        "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+        "ref_id": "S1_s5"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/B_s5/config.yaml",
+      "training_config_sha256": "ef898c20ed8710dfa411e6aa9bc95bfc13cc4b678d607e295c68d8e7698df3ec",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "C",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s1/ckpt/step_00200192.pt",
+          "ckpt_sha256": "0fbcfc09800cd43ca16e51a812fd530d7160921a4ed5e7d7ebc7a683052217c5",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s1/ckpt/commits/000000200192-b819059c54974b878d5714b42eddfe8d.json",
+          "commit_manifest_sha256": "1d6eb44dd7a81b676a8e0652ad0b71e2707a6326cc168097dcad37885e14db51",
+          "env_steps": 200192,
+          "generation": "000000200192-b819059c54974b878d5714b42eddfe8d",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s1/ckpt/step_00250112.pt",
+          "ckpt_sha256": "174bdc33d5015b30bfa9c825267632d7bdcd9488c75ecd281a704b8301c5ebbd",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s1/ckpt/commits/000000250112-bcb5b3e0eed249dd94a883e209738f41.json",
+          "commit_manifest_sha256": "20e9e5362f70146699295dbe9599ee0a803c6b5e808dc35c755b81deb2d17b0b",
+          "env_steps": 250112,
+          "generation": "000000250112-bcb5b3e0eed249dd94a883e209738f41",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s1/ckpt/step_00300032.pt",
+          "ckpt_sha256": "55ac733bb5b975ec6d4c23f77163b271fffd2fa6dc043f550cf4070d01beb6af",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s1/ckpt/commits/000000300032-1dcdd209401f40b89cdb179e72165760.json",
+          "commit_manifest_sha256": "0b7a5484d884fc8b708548227261b3ec6e137e42ae793424fbf05935ae04fb53",
+          "env_steps": 300032,
+          "generation": "000000300032-1dcdd209401f40b89cdb179e72165760",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1001,
+      "in_holm_family": false,
+      "job_id": "C_s1",
+      "role": "descriptive_random_gate",
+      "run_dir_rel": "runs/study4/gate2/C_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "8f2e7ecbeac8649618e0c9c9b97d54fb961faac9543591e92113a6979404fcaa",
+        "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+        "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+        "ref_id": "S1_s1"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/C_s1/config.yaml",
+      "training_config_sha256": "79b98f11988e03cbb9f2e8a87c2fae34728a9e6a49791619cd94932995c05544",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "C",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s2/ckpt/step_00200192.pt",
+          "ckpt_sha256": "add4f8137d7add52bfe5342de8f2c3d66d1054d3f45b507399359d1ae8ea2978",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s2/ckpt/commits/000000200192-769604b62bc9413ca7bf77f1eb5ced18.json",
+          "commit_manifest_sha256": "09898d1621b87dd19c10c3ddcd689845b046408d56c9bd264c31fc8bfcf02fef",
+          "env_steps": 200192,
+          "generation": "000000200192-769604b62bc9413ca7bf77f1eb5ced18",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s2/ckpt/step_00250112.pt",
+          "ckpt_sha256": "a34ce7f1bb16a0e77c5c5d87819bc7f90683ad579d5ed2f96aeb9e7b001707e5",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s2/ckpt/commits/000000250112-c69dfdde8a1749f18ef6bea514fe7f47.json",
+          "commit_manifest_sha256": "7d299c439e8757d0520a8caeb938f681a360b5cf44adfd72b9ac9407fa0ebeea",
+          "env_steps": 250112,
+          "generation": "000000250112-c69dfdde8a1749f18ef6bea514fe7f47",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s2/ckpt/step_00300032.pt",
+          "ckpt_sha256": "95fba59079c4e336e7a9bbc383a90e55e0778eb1b3aed3f95eec414e8f760c77",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s2/ckpt/commits/000000300032-15221e49e10d408eb622c43b0fc48626.json",
+          "commit_manifest_sha256": "2a5b952d3b8843225e4f40bb1f5d3646c9897b26f10edbfd20adbf2f7fe363ff",
+          "env_steps": 300032,
+          "generation": "000000300032-15221e49e10d408eb622c43b0fc48626",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1002,
+      "in_holm_family": false,
+      "job_id": "C_s2",
+      "role": "descriptive_random_gate",
+      "run_dir_rel": "runs/study4/gate2/C_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "ef7512f61bd51382a3b18285e4a3445b10ea7ba1d968edd5f2d15cb8509ba8f7",
+        "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+        "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+        "ref_id": "S1_s2"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/C_s2/config.yaml",
+      "training_config_sha256": "e91acc8d3cfcd3827b322f1a032c7f12dfc585e9313efe6bd4795c5ad1d0b6d1",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "C",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s3/ckpt/step_00200192.pt",
+          "ckpt_sha256": "3dcd06d9fb46a32be64fa6ecb6a3aacec6493e05e5c57d42b6a41c394ef506c9",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s3/ckpt/commits/000000200192-61e9e377604d439481c5da34cce7b589.json",
+          "commit_manifest_sha256": "092f81306ec859c735d4c8cae24016fa188938d3b0a3768b7c1b927700ca5853",
+          "env_steps": 200192,
+          "generation": "000000200192-61e9e377604d439481c5da34cce7b589",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s3/ckpt/step_00250112.pt",
+          "ckpt_sha256": "a05a5a92eced380bcb0ab9ffee9182c8305171e6961f7ffde89bcf6ffd7b3d74",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s3/ckpt/commits/000000250112-d9a5410e4e34410a9e65e84949c04480.json",
+          "commit_manifest_sha256": "1b65b7cd81703f62fc52aa96f53de1d58e75e50ed0d6010e18ce42cf5f38c24c",
+          "env_steps": 250112,
+          "generation": "000000250112-d9a5410e4e34410a9e65e84949c04480",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/C_s3/ckpt/step_00300032.pt",
+          "ckpt_sha256": "0deced6ac8e638737fcb9c97f859ce43d633bab4fc10bd0511c2ee08f89f305b",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/C_s3/ckpt/commits/000000300032-9df617844a8c4d2ba89006e8c85f5b92.json",
+          "commit_manifest_sha256": "eafa6028094d3300ba1ee44f169cf62f6c6551c8c941f8e50f7b1430d84043de",
+          "env_steps": 300032,
+          "generation": "000000300032-9df617844a8c4d2ba89006e8c85f5b92",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1003,
+      "in_holm_family": false,
+      "job_id": "C_s3",
+      "role": "descriptive_random_gate",
+      "run_dir_rel": "runs/study4/gate2/C_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "919a5162b76853442991185f3cb33d9efebfd4251fcb2094dab1475e4ba108c1",
+        "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+        "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+        "ref_id": "S1_s3"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/C_s3/config.yaml",
+      "training_config_sha256": "65877c826c54e353e02855f48815c17aa53ad3cc06984872aeccd81cbbac5794",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "C",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/C_s4/ckpt/step_00200192.pt",
+          "ckpt_sha256": "0c922da018089593a089c8c128bdd1274011cd1a7818087358b9ce7e28214beb",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/C_s4/ckpt/commits/000000200192-760bfc7dd13f4308b2a14db3338092c2.json",
+          "commit_manifest_sha256": "565cc4b4f29665018b782ed6a683b15d6705b58551b133fe7a8d0192eefad2ee",
+          "env_steps": 200192,
+          "generation": "000000200192-760bfc7dd13f4308b2a14db3338092c2",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/C_s4/ckpt/step_00250112.pt",
+          "ckpt_sha256": "01d73d80c70d45c7d972e6b458a584cc32957c6d4d3dc2a19c88585aaba3e818",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/C_s4/ckpt/commits/000000250112-7ce7382e8a9b49988d3ea9035558922b.json",
+          "commit_manifest_sha256": "57159277dae85d76bd6102eebf2bb8fd97e4f65d79db42a9959094923c603dc4",
+          "env_steps": 250112,
+          "generation": "000000250112-7ce7382e8a9b49988d3ea9035558922b",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/C_s4/ckpt/step_00300032.pt",
+          "ckpt_sha256": "b373fa976f703d8cb6186725945cdd43e4d7e18fcd48eba82d06b164dee2a3b6",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/C_s4/ckpt/commits/000000300032-982fb7eaf0ef429fa3f5878f1c01d00f.json",
+          "commit_manifest_sha256": "16c98f68f860cd69b99a5e19fafe2f7db2e15f3a2d9ae70b71154337fdbe9d28",
+          "env_steps": 300032,
+          "generation": "000000300032-982fb7eaf0ef429fa3f5878f1c01d00f",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1004,
+      "in_holm_family": false,
+      "job_id": "C_s4",
+      "role": "descriptive_random_gate",
+      "run_dir_rel": "runs/study5/phase2_train/C_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "80cf50b2b98c292acc609fbaaf336d78b98fa7f5d8faaf810300dbaadfc57a8c",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+        "generation": "000000300032-e24673623ef84baa8330754327116c31",
+        "ref_id": "S1_s4"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/C_s4/config.yaml",
+      "training_config_sha256": "87f0b5098a48ca7326545b9907c0350254d838257291cb28b9ac943d3c9fff97",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "C",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/C_s5/ckpt/step_00200192.pt",
+          "ckpt_sha256": "a11606d42fa80dc0a00173986ae951c7d4282f038e5c37bd5aa657687aed37bb",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/C_s5/ckpt/commits/000000200192-cfad06aa00ce425a80e6d0f81f74b4b9.json",
+          "commit_manifest_sha256": "b8370692657c98d2b2d4f3d019436ba3e0b6e21574afd6730a0c9ef01f7fd279",
+          "env_steps": 200192,
+          "generation": "000000200192-cfad06aa00ce425a80e6d0f81f74b4b9",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/C_s5/ckpt/step_00250112.pt",
+          "ckpt_sha256": "09157521ae88b3108d2c95c789da56337a9285745795c38cd5cc9bf3e4c4f8c7",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/C_s5/ckpt/commits/000000250112-1d18262e4aa74e6287fb063a4d559695.json",
+          "commit_manifest_sha256": "48a4e75c31eec3edc873b5d3e492a741cfd704f0eb85a2e1759c432e0fe17506",
+          "env_steps": 250112,
+          "generation": "000000250112-1d18262e4aa74e6287fb063a4d559695",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/C_s5/ckpt/step_00300032.pt",
+          "ckpt_sha256": "4be7d800c98d138975512d110ec1217629b1e0fc6363a50b0818a759d06913e1",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/C_s5/ckpt/commits/000000300032-03f6a0f4b64446f792f5c18f73dbfe49.json",
+          "commit_manifest_sha256": "3326d8430663cab10aff40b6cd9e547948d31c663730a46cfdfe4bac90ed89d9",
+          "env_steps": 300032,
+          "generation": "000000300032-03f6a0f4b64446f792f5c18f73dbfe49",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1005,
+      "in_holm_family": false,
+      "job_id": "C_s5",
+      "role": "descriptive_random_gate",
+      "run_dir_rel": "runs/study5/phase2_train/C_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "68c71286d39769648e38cdcb2ae75b150451f3494bd2f5fa3a0bc2407ea9fc31",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+        "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+        "ref_id": "S1_s5"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/C_s5/config.yaml",
+      "training_config_sha256": "8c8ad1fc23e24840c7ce81fb5f447811a235c8bc28d18e50d478908b6d007f86",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "D",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s1/ckpt/step_00200192.pt",
+          "ckpt_sha256": "332c2ff7f169ed22ba6524847c2c3f81eb807146c31cafd40c6458c2a8ed2fec",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s1/ckpt/commits/000000200192-90afee16d08a43759dca0311effdb64a.json",
+          "commit_manifest_sha256": "e100817b333ab7f8b6cc2fc4c2b8529d8d971bd4a9642b53ea0d3368db91ccb4",
+          "env_steps": 200192,
+          "generation": "000000200192-90afee16d08a43759dca0311effdb64a",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s1/ckpt/step_00250112.pt",
+          "ckpt_sha256": "92f3df090299b318aac9326da4b4f8520abf406b73dd516f9f1bc48cec5c9ded",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s1/ckpt/commits/000000250112-71cded55968d42b7a19e033ac096ba98.json",
+          "commit_manifest_sha256": "7269c02df02d5c9acded8f14a9e8a4ace2bc1751cb422f490f96341531f2a3d8",
+          "env_steps": 250112,
+          "generation": "000000250112-71cded55968d42b7a19e033ac096ba98",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s1/ckpt/step_00300032.pt",
+          "ckpt_sha256": "1d71fff89f20a6cbb362fe9a4d5d5599e5dad4749d80164a70c3ab81843f3b05",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s1/ckpt/commits/000000300032-3043e93c38e84e1aa7afe0e9a39161b2.json",
+          "commit_manifest_sha256": "d019e16db5f210e2655b1029c99c680ee014bad5454550912efbb277e8dbf178",
+          "env_steps": 300032,
+          "generation": "000000300032-3043e93c38e84e1aa7afe0e9a39161b2",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1001,
+      "in_holm_family": false,
+      "job_id": "D_s1",
+      "role": "part1_descriptive_and_part2_C6",
+      "run_dir_rel": "runs/study4/gate2/D_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "8f2e7ecbeac8649618e0c9c9b97d54fb961faac9543591e92113a6979404fcaa",
+        "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+        "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+        "ref_id": "S1_s1"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/D_s1/config.yaml",
+      "training_config_sha256": "b9adf05433c145fdec477dd5b0274aa85108f7c9c03c2800d686410325179399",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "D",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s2/ckpt/step_00200192.pt",
+          "ckpt_sha256": "c57e0e715bd57c7de9f6b843560f2ca6e7ddcc395851e14e8f4ecd358e767971",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s2/ckpt/commits/000000200192-057b44f7618c41298884854eb605a991.json",
+          "commit_manifest_sha256": "81654a89cb49d4629690216c8042f3e4e9e09868c7fe45e3c28587e17d2057f5",
+          "env_steps": 200192,
+          "generation": "000000200192-057b44f7618c41298884854eb605a991",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s2/ckpt/step_00250112.pt",
+          "ckpt_sha256": "490ff20aafa3ffdcf2cea22b26607e67f90c8b0ef4a11aec6f660184fe9a1e02",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s2/ckpt/commits/000000250112-ee86594171e14d2ea858c22553a85bc2.json",
+          "commit_manifest_sha256": "8fca91b54249aa46092b423f9bd277bc64cfffa8308de85ca12f2f9a467c7a3a",
+          "env_steps": 250112,
+          "generation": "000000250112-ee86594171e14d2ea858c22553a85bc2",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s2/ckpt/step_00300032.pt",
+          "ckpt_sha256": "369a25490a3b758f0cc4d323cef9dc2a4076bd736de3fdc5a9caa3a60c09882c",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s2/ckpt/commits/000000300032-e836ae19175c46d9bff12cbe9ac0ecad.json",
+          "commit_manifest_sha256": "3fed7d805d77fd71bec441ee423efa04d157a6c04bcd25276f0e957986cade91",
+          "env_steps": 300032,
+          "generation": "000000300032-e836ae19175c46d9bff12cbe9ac0ecad",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1002,
+      "in_holm_family": false,
+      "job_id": "D_s2",
+      "role": "part1_descriptive_and_part2_C6",
+      "run_dir_rel": "runs/study4/gate2/D_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "ef7512f61bd51382a3b18285e4a3445b10ea7ba1d968edd5f2d15cb8509ba8f7",
+        "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+        "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+        "ref_id": "S1_s2"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/D_s2/config.yaml",
+      "training_config_sha256": "2d86e03127ba8e4d451d45676a2ff69ec91e25731451d43026913404ebda11c8",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "D",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s3/ckpt/step_00200192.pt",
+          "ckpt_sha256": "02aa300b6db9cfbbf2dae0dd94a0c75c53a4c3c4968e1514b319b2ca56fe18e1",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s3/ckpt/commits/000000200192-e05cda7704c748f6b28b7df2d6a38467.json",
+          "commit_manifest_sha256": "1de97253a4f24765278c029dc9a592a50f968386cc2a832f3bd50fe45c4fa4c1",
+          "env_steps": 200192,
+          "generation": "000000200192-e05cda7704c748f6b28b7df2d6a38467",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s3/ckpt/step_00250112.pt",
+          "ckpt_sha256": "1892ac8c56405ccdadebfb95a83aaf09266f3093a13fa6d17b712ddf7907a028",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s3/ckpt/commits/000000250112-2d2aa1a616dc4f4fb351e6e7d3a605a8.json",
+          "commit_manifest_sha256": "65756013667f60a1c9a7a8f5b30136f905d7f165dd23e714d832d9c9ba4807d0",
+          "env_steps": 250112,
+          "generation": "000000250112-2d2aa1a616dc4f4fb351e6e7d3a605a8",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/D_s3/ckpt/step_00300032.pt",
+          "ckpt_sha256": "3e7cd4c98c33d9cbbd034fb7c85eaadebf3e3c6c4ba2f7c4ae6bc493016c4580",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study4/gate2/D_s3/ckpt/commits/000000300032-a652d393661644c0b7d917e62b90685a.json",
+          "commit_manifest_sha256": "e1bd874cd7f6855d00fcdb424b560278ac119be8def1b5c430617572e11dd4ac",
+          "env_steps": 300032,
+          "generation": "000000300032-a652d393661644c0b7d917e62b90685a",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1003,
+      "in_holm_family": false,
+      "job_id": "D_s3",
+      "role": "part1_descriptive_and_part2_C6",
+      "run_dir_rel": "runs/study4/gate2/D_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "919a5162b76853442991185f3cb33d9efebfd4251fcb2094dab1475e4ba108c1",
+        "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+        "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+        "ref_id": "S1_s3"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study4/gate2/D_s3/config.yaml",
+      "training_config_sha256": "5d133ff6d43432c37325b6d373f32647b272ee0af2ff644a64222e20d6469716",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "D",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/D_s4/ckpt/step_00200192.pt",
+          "ckpt_sha256": "efe161c6f1e0badb5e77486a605aaeaa0ba05a6e323b3f62f1f45f44471ced95",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/D_s4/ckpt/commits/000000200192-daff8251e92941ce98662ed26262cc10.json",
+          "commit_manifest_sha256": "7b77be8e4a1cb4d12b5549f480e51d3e191b9722930f8d4b792569123862d648",
+          "env_steps": 200192,
+          "generation": "000000200192-daff8251e92941ce98662ed26262cc10",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/D_s4/ckpt/step_00250112.pt",
+          "ckpt_sha256": "a0aa750415ed384b43aeb3b98c633bb4923b65d5fa8719f1c15ffeba2e524700",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/D_s4/ckpt/commits/000000250112-4e1d6e6fae93466f8b411cd45b8f0639.json",
+          "commit_manifest_sha256": "320253dd32a0fbcffeaaaf3120f486e6354052bb45a327f782ce6bde0323e925",
+          "env_steps": 250112,
+          "generation": "000000250112-4e1d6e6fae93466f8b411cd45b8f0639",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/D_s4/ckpt/step_00300032.pt",
+          "ckpt_sha256": "36641adb2a6e709a81a8408f1b347b2c8846059da0668309723be76ea9009f68",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/D_s4/ckpt/commits/000000300032-183306cba8594c51840d17a9ffbdc788.json",
+          "commit_manifest_sha256": "f074b214a0413d8d55c46863bc6966fbdaa8be82395a101d4d4efee31fcb546c",
+          "env_steps": 300032,
+          "generation": "000000300032-183306cba8594c51840d17a9ffbdc788",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1004,
+      "in_holm_family": false,
+      "job_id": "D_s4",
+      "role": "part1_descriptive_and_part2_C6",
+      "run_dir_rel": "runs/study5/phase2_train/D_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "80cf50b2b98c292acc609fbaaf336d78b98fa7f5d8faaf810300dbaadfc57a8c",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+        "generation": "000000300032-e24673623ef84baa8330754327116c31",
+        "ref_id": "S1_s4"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/D_s4/config.yaml",
+      "training_config_sha256": "c8de6270bed6efe37b14ad9975419bbdf563ebefa3ef3e9cef5c33107d3e2cad",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "D",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/D_s5/ckpt/step_00200192.pt",
+          "ckpt_sha256": "d18fbf6901f3ce98209fe31c21d31ae0580e6329661fd387f77abbcf86f82707",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/D_s5/ckpt/commits/000000200192-aea3217ed9b748c686ec0822f6b847a3.json",
+          "commit_manifest_sha256": "7d36efd39b3ae7edba12dcaac4d8d7bfced98202f497a1866a3568a79d3b1291",
+          "env_steps": 200192,
+          "generation": "000000200192-aea3217ed9b748c686ec0822f6b847a3",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/D_s5/ckpt/step_00250112.pt",
+          "ckpt_sha256": "4f0dec22ab73149bac5c57dc43f3ef727e8cd888500cc93889c5a7ce6bc375e0",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/D_s5/ckpt/commits/000000250112-de4cf0dfdaad43c78ab9781680eb7a34.json",
+          "commit_manifest_sha256": "2419212492ca6c3d14ef6a94c2467e598ae2283856e5aa6ef3c6446406d9f0a9",
+          "env_steps": 250112,
+          "generation": "000000250112-de4cf0dfdaad43c78ab9781680eb7a34",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/D_s5/ckpt/step_00300032.pt",
+          "ckpt_sha256": "51c5240a3fb9fc50f5bcfe5d6c6ff3ba6a1d6e02e545afaf750bf73feab18ae7",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/D_s5/ckpt/commits/000000300032-9852fa2dda274e5bb8f7cfd3f0024d9f.json",
+          "commit_manifest_sha256": "b85d5b81690b6295a63c140357f1f4e657c8a0c4705113948149d956e40a8886",
+          "env_steps": 300032,
+          "generation": "000000300032-9852fa2dda274e5bb8f7cfd3f0024d9f",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1005,
+      "in_holm_family": false,
+      "job_id": "D_s5",
+      "role": "part1_descriptive_and_part2_C6",
+      "run_dir_rel": "runs/study5/phase2_train/D_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "68c71286d39769648e38cdcb2ae75b150451f3494bd2f5fa3a0bc2407ea9fc31",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+        "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+        "ref_id": "S1_s5"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/D_s5/config.yaml",
+      "training_config_sha256": "dcfd2304ebc36c31ffefb7a33e97a4284784ed1525e535fe368439ce490c0e87",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "Dlcb05",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s1/ckpt/step_00200192.pt",
+          "ckpt_sha256": "b131ae941d2ee51e7b29b5d2457829d395c56e15df99570989cce4e08d37f367",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s1/ckpt/commits/000000200192-85eb28c6de9d4bf2ac007e2ed369fc47.json",
+          "commit_manifest_sha256": "3800396ccdbb857ecc7cea07ab52bc8f52a8ae091846c476262fb0d6dddafb35",
+          "env_steps": 200192,
+          "generation": "000000200192-85eb28c6de9d4bf2ac007e2ed369fc47",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s1/ckpt/step_00250112.pt",
+          "ckpt_sha256": "de0e3fa0a5f6844652923fbfc40ebe6a1426ca2539e536ab1f7fda63dbcb0e1e",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s1/ckpt/commits/000000250112-55b2bca1984449689fefd22ceb247898.json",
+          "commit_manifest_sha256": "0ddb28dc74c8d0ed6d3532bd4b8e316888b22921da32ef86011738a1f601c2a2",
+          "env_steps": 250112,
+          "generation": "000000250112-55b2bca1984449689fefd22ceb247898",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s1/ckpt/step_00300032.pt",
+          "ckpt_sha256": "a90e496d5a54a8482d91b31e0af37c0687c3fc8ab3047c6b3e06633d1cfb8e88",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s1/ckpt/commits/000000300032-65f4bc51703d45428f44bd3dacdabb5a.json",
+          "commit_manifest_sha256": "c4828125747cb6f05c83121a3783295ab78c4a40d6233c07bd6a3906d04b91eb",
+          "env_steps": 300032,
+          "generation": "000000300032-65f4bc51703d45428f44bd3dacdabb5a",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1001,
+      "in_holm_family": false,
+      "job_id": "Dlcb05_s1",
+      "role": "exploratory_optionB_excluded_from_holm",
+      "run_dir_rel": "runs/study5/phase2_train/Dlcb05_s1",
+      "seed": 1,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "8f2e7ecbeac8649618e0c9c9b97d54fb961faac9543591e92113a6979404fcaa",
+        "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+        "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+        "ref_id": "S1_s1"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/Dlcb05_s1/config.yaml",
+      "training_config_sha256": "7c095e28ef9492f8dd50401d093bdf4e8bc7a768793b85a4e4a687012ab569b5",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "Dlcb05",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s2/ckpt/step_00200192.pt",
+          "ckpt_sha256": "b886d0e991529735ea2f251f69af37ab06aaf0caa30c3b2f9f788f9157bf98f1",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s2/ckpt/commits/000000200192-1b1ca2c742bf4443bb0aef333096dff6.json",
+          "commit_manifest_sha256": "f9e57af4b0fd2a9250d7fc945bb8844322b5934f2a3c41a431cfe2d030185171",
+          "env_steps": 200192,
+          "generation": "000000200192-1b1ca2c742bf4443bb0aef333096dff6",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s2/ckpt/step_00250112.pt",
+          "ckpt_sha256": "bc1760f182d870c3af52e3b281510f083659ea2e82e32f79f8dd217bdd3be7ee",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s2/ckpt/commits/000000250112-6d35502c86044993916a027b066b86a1.json",
+          "commit_manifest_sha256": "5f3f83afc6a4e72ece705672c793a495d9395837391408da9e48aa2f902e8d22",
+          "env_steps": 250112,
+          "generation": "000000250112-6d35502c86044993916a027b066b86a1",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s2/ckpt/step_00300032.pt",
+          "ckpt_sha256": "20d7452f469b44b81859ffee5be6ac0bd8487ec38d1e7ef9540c13185696dd2a",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s2/ckpt/commits/000000300032-6701e28ee70943028f53a46203e68003.json",
+          "commit_manifest_sha256": "118874fcc9981b7eedd160f437d0ed846afede90b46c00b4817749e9d54c304f",
+          "env_steps": 300032,
+          "generation": "000000300032-6701e28ee70943028f53a46203e68003",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1002,
+      "in_holm_family": false,
+      "job_id": "Dlcb05_s2",
+      "role": "exploratory_optionB_excluded_from_holm",
+      "run_dir_rel": "runs/study5/phase2_train/Dlcb05_s2",
+      "seed": 2,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "ef7512f61bd51382a3b18285e4a3445b10ea7ba1d968edd5f2d15cb8509ba8f7",
+        "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+        "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+        "ref_id": "S1_s2"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/Dlcb05_s2/config.yaml",
+      "training_config_sha256": "3b2a79cb8870527d70378f0447d5b77aeed926f1659bdc00624c00a1026381ea",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "Dlcb05",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s3/ckpt/step_00200192.pt",
+          "ckpt_sha256": "666a77996420c7ecdfd63a05c9f0f944e9447f8d00fae6b22b46728de58ec08c",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s3/ckpt/commits/000000200192-653e039d79d04b73b2eada0a2a7544ae.json",
+          "commit_manifest_sha256": "908fb1be11d6f2e07f0b302ef7e4a5cdfb7b3b2bb189928547a2f1bd492d33fa",
+          "env_steps": 200192,
+          "generation": "000000200192-653e039d79d04b73b2eada0a2a7544ae",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s3/ckpt/step_00250112.pt",
+          "ckpt_sha256": "c07caa7ce56df2e8efd73c0d5a9a0c44bb7c96733953ba5f54a69e37d36958d6",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s3/ckpt/commits/000000250112-f6213cddcd3742e69ce22191cc0cca12.json",
+          "commit_manifest_sha256": "250ad19025c353ebe895c7fc50ca0b6df0cfcb2be6cd22d6fb5be066f356acbe",
+          "env_steps": 250112,
+          "generation": "000000250112-f6213cddcd3742e69ce22191cc0cca12",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s3/ckpt/step_00300032.pt",
+          "ckpt_sha256": "c5be51a7558d0f04c8b8646cf8d074d35fc4896907791adca158a98c3d6768b4",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s3/ckpt/commits/000000300032-3a587e6d36fc4db6852f6ffb8e35f39a.json",
+          "commit_manifest_sha256": "8bfe11203fb8aeedc66cb032680439372e1980a935a264096372b7716f920d33",
+          "env_steps": 300032,
+          "generation": "000000300032-3a587e6d36fc4db6852f6ffb8e35f39a",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1003,
+      "in_holm_family": false,
+      "job_id": "Dlcb05_s3",
+      "role": "exploratory_optionB_excluded_from_holm",
+      "run_dir_rel": "runs/study5/phase2_train/Dlcb05_s3",
+      "seed": 3,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "919a5162b76853442991185f3cb33d9efebfd4251fcb2094dab1475e4ba108c1",
+        "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+        "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+        "ref_id": "S1_s3"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/Dlcb05_s3/config.yaml",
+      "training_config_sha256": "50433247433e726fa337e33d9e4df2d1bd603b30e428b5c03c175213a782e0fc",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "Dlcb05",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s4/ckpt/step_00200192.pt",
+          "ckpt_sha256": "ea6e3bb6b7da8fc465f64c415e4a5b8e4b03214071bbb85c872a28f4351e071e",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s4/ckpt/commits/000000200192-df68be5db61a43bd8d9582014b27554b.json",
+          "commit_manifest_sha256": "4e6ce2d9a8650f1e1f90d1c022a59cae847e6060c1cd6ab1a1a433fd3aa38955",
+          "env_steps": 200192,
+          "generation": "000000200192-df68be5db61a43bd8d9582014b27554b",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s4/ckpt/step_00250112.pt",
+          "ckpt_sha256": "bbb4ae1cfc61e7073e4b2100e893a8d53e9373886d69aacc6e938f3d30e74545",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s4/ckpt/commits/000000250112-08e24912d24040f29e8825c1f93c1edd.json",
+          "commit_manifest_sha256": "65c29641b082aeadbc81342ac70731555b6333916d2861b9aa9aaceaac2487b5",
+          "env_steps": 250112,
+          "generation": "000000250112-08e24912d24040f29e8825c1f93c1edd",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s4/ckpt/step_00300032.pt",
+          "ckpt_sha256": "dd74282af3ba100712f27a44180a0238208526e038bb09ac9272f5f0f169c391",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s4/ckpt/commits/000000300032-d808cbc78c0d4ab699782e3b541b0545.json",
+          "commit_manifest_sha256": "db93e92975d05791896919b78f6c7e492a24ce3362bc07c9c39190fe9c7115a9",
+          "env_steps": 300032,
+          "generation": "000000300032-d808cbc78c0d4ab699782e3b541b0545",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1004,
+      "in_holm_family": false,
+      "job_id": "Dlcb05_s4",
+      "role": "exploratory_optionB_excluded_from_holm",
+      "run_dir_rel": "runs/study5/phase2_train/Dlcb05_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "80cf50b2b98c292acc609fbaaf336d78b98fa7f5d8faaf810300dbaadfc57a8c",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+        "generation": "000000300032-e24673623ef84baa8330754327116c31",
+        "ref_id": "S1_s4"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/Dlcb05_s4/config.yaml",
+      "training_config_sha256": "771b309563337265e75f943f0d14c0284e71ab193c2e3b3fd0a0072fd93eceed",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "Dlcb05",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s5/ckpt/step_00200192.pt",
+          "ckpt_sha256": "de927f4d6bd2d833fd84cb71418c4644bc88b1813f46f1d1cebc188740617fb7",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s5/ckpt/commits/000000200192-0ca9a8a34a4e4bbd8e7f4a105dfb7f31.json",
+          "commit_manifest_sha256": "690873c41c396222709b5afed662a348ee72de8cd79449c75af29bea83b6a1b3",
+          "env_steps": 200192,
+          "generation": "000000200192-0ca9a8a34a4e4bbd8e7f4a105dfb7f31",
+          "manifest_verified": true,
+          "nominal_step": 200000,
+          "tag": "p200k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s5/ckpt/step_00250112.pt",
+          "ckpt_sha256": "2afcf28d75cc3a5680be8d20ae4f7fc196b505330b14bead3c8ec02a7531ba34",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s5/ckpt/commits/000000250112-817e8dee78884847bee80e8076990037.json",
+          "commit_manifest_sha256": "eabd2501fed8c51da4149434d8b9e8cb92fe8bc637a6a0a789434287639071d6",
+          "env_steps": 250112,
+          "generation": "000000250112-817e8dee78884847bee80e8076990037",
+          "manifest_verified": true,
+          "nominal_step": 250000,
+          "tag": "p250k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/Dlcb05_s5/ckpt/step_00300032.pt",
+          "ckpt_sha256": "7c75badf34ee59a4e429745781953f35883581aaa8f2b4e4e892406a484b5e0c",
+          "ckpt_size_bytes": 80508992,
+          "commit_manifest_rel": "runs/study5/phase2_train/Dlcb05_s5/ckpt/commits/000000300032-e0734efaffa04743b67e02fccf11065e.json",
+          "commit_manifest_sha256": "6ccd9ab6d72e6515776013f7cd1c2eff319564e0b97c4e91a91f8f15589d9e4c",
+          "env_steps": 300032,
+          "generation": "000000300032-e0734efaffa04743b67e02fccf11065e",
+          "manifest_verified": true,
+          "nominal_step": 300000,
+          "tag": "p300k"
+        }
+      ],
+      "env_seed": 1005,
+      "in_holm_family": false,
+      "job_id": "Dlcb05_s5",
+      "role": "exploratory_optionB_excluded_from_holm",
+      "run_dir_rel": "runs/study5/phase2_train/Dlcb05_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "68c71286d39769648e38cdcb2ae75b150451f3494bd2f5fa3a0bc2407ea9fc31",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+        "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+        "ref_id": "S1_s5"
+      },
+      "total_steps": 300000,
+      "training_config_rel": "runs/study5/phase2_train/Dlcb05_s5/config.yaml",
+      "training_config_sha256": "7e4eebbd923918a0cd7b24536d340466495fc4be0b1f8194b3d005dd6e2e26bd",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "A",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s1/ckpt/step_00500224.pt",
+          "ckpt_sha256": "598f6e5e029c6b922813def136209fbafbf272c7e8be80ed9caa0754ff4abe85",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s1/ckpt/commits/000000500224-7fae9dc2975747b59c74faa9db25cc0b.json",
+          "commit_manifest_sha256": "9ea4e3d88eeaea5f1539444b1b0ea44ff1c6c6eb71bfba7d607e4d77409bcf68",
+          "env_steps": 500224,
+          "generation": "000000500224-7fae9dc2975747b59c74faa9db25cc0b",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s1/ckpt/step_00550144.pt",
+          "ckpt_sha256": "d15c6e783fee1baf7e0f478b2f8a28933899b54cce615552c40ffa8134ac7c8d",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s1/ckpt/commits/000000550144-846a2bcc004f421dbf77368e63efeade.json",
+          "commit_manifest_sha256": "96c6f0174465002a606c5e383290bcf6818f02257d1e5e66b9f0250a89cd6610",
+          "env_steps": 550144,
+          "generation": "000000550144-846a2bcc004f421dbf77368e63efeade",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s1/ckpt/step_00600064.pt",
+          "ckpt_sha256": "2d6f4dddb84a38e2491f281ab245c1fcedcf5960f761fe2484cf156b63ca850f",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s1/ckpt/commits/000000600064-ad2c739eaf634181888e8e8d58de8486.json",
+          "commit_manifest_sha256": "127db259b96dfde0a9417324b92f6de71beace85906e0df1527128743f85df0c",
+          "env_steps": 600064,
+          "generation": "000000600064-ad2c739eaf634181888e8e8d58de8486",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 1,
+      "in_holm_family": true,
+      "job_id": "A_s1",
+      "role": "confirmatory_C1_C2_C3_C4_C5",
+      "run_dir_rel": "runs/study4/gate2/A_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study4/gate2/A_s1/config.yaml",
+      "training_config_sha256": "0b1f9f228f1e6295fd5170d819fb32cdd65d4ff6fd5e60fa77bce3ca8e0487ac",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "A",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s2/ckpt/step_00500224.pt",
+          "ckpt_sha256": "8df9c3f92e7174bf4096a2dd6f7585c64902efbda9d012db4ee47cec86016acd",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s2/ckpt/commits/000000500224-c7e93b2f1ec347fdb076b42ea2c18674.json",
+          "commit_manifest_sha256": "209753d44d6e840a5f6f7edfb5c3c6a48c8a231141ab221265650ebd85f58a53",
+          "env_steps": 500224,
+          "generation": "000000500224-c7e93b2f1ec347fdb076b42ea2c18674",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s2/ckpt/step_00550144.pt",
+          "ckpt_sha256": "6c534f38ddfbf2cd261429c4f1f87d3a775531d04f0f758e0394124ab2aba839",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s2/ckpt/commits/000000550144-27af3c4d2c3b48c88a034b3e7d5a5dc1.json",
+          "commit_manifest_sha256": "422f469f805f8bb1de9cd5bf2867c948f0048e523ef2ab32dc0465c540a8d6fb",
+          "env_steps": 550144,
+          "generation": "000000550144-27af3c4d2c3b48c88a034b3e7d5a5dc1",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s2/ckpt/step_00600064.pt",
+          "ckpt_sha256": "7653691904a30b2cfb83a59637c0eb6bf5ad2395adc3fb00ea890f0d32bffbdb",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s2/ckpt/commits/000000600064-aa13b68f652b476b9be3c5f5eac3e309.json",
+          "commit_manifest_sha256": "9c50dc6352b9255ea6c6a8153a608f366b553bbe1d8c619b023ac248d732979f",
+          "env_steps": 600064,
+          "generation": "000000600064-aa13b68f652b476b9be3c5f5eac3e309",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 2,
+      "in_holm_family": true,
+      "job_id": "A_s2",
+      "role": "confirmatory_C1_C2_C3_C4_C5",
+      "run_dir_rel": "runs/study4/gate2/A_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study4/gate2/A_s2/config.yaml",
+      "training_config_sha256": "ef58ee917fa8c50e16034f2916e5fee1a042c226a709234a36d4d9bbfc55e6a0",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "A",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s3/ckpt/step_00500224.pt",
+          "ckpt_sha256": "db3b3a5c96ec4079659c9d8f0f9bfe1e465fbe5fa3eccb25d4661a5d2e348ab7",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s3/ckpt/commits/000000500224-e03833b5e349469480d0a53d63214476.json",
+          "commit_manifest_sha256": "9ea7e362b86a41144346eb4c5a099c35d8335868f29e9639c4036561262d6163",
+          "env_steps": 500224,
+          "generation": "000000500224-e03833b5e349469480d0a53d63214476",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s3/ckpt/step_00550144.pt",
+          "ckpt_sha256": "63ba475d97f89d85d25ef6cd1f8bb9c81b07d87005164474127b6f8b324beb0e",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s3/ckpt/commits/000000550144-883b55556f8948c18b28ec3b3902cb11.json",
+          "commit_manifest_sha256": "ca33ca81d27008584b167ea96cf336ba97a206ca09d0a850fce67c54b66f37f5",
+          "env_steps": 550144,
+          "generation": "000000550144-883b55556f8948c18b28ec3b3902cb11",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/A_s3/ckpt/step_00600064.pt",
+          "ckpt_sha256": "460fbafb9899764dd655410302447b2d9774870c020fd1c83d7e8ea296f7a230",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study4/gate2/A_s3/ckpt/commits/000000600064-b1e0b503308547639ed443d4640bb2a0.json",
+          "commit_manifest_sha256": "eea0345a0adc4d641ea532961caaac09e4c6a82131761d5083dbccc4e62d3e28",
+          "env_steps": 600064,
+          "generation": "000000600064-b1e0b503308547639ed443d4640bb2a0",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 3,
+      "in_holm_family": true,
+      "job_id": "A_s3",
+      "role": "confirmatory_C1_C2_C3_C4_C5",
+      "run_dir_rel": "runs/study4/gate2/A_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study4/gate2/A_s3/config.yaml",
+      "training_config_sha256": "683da11778056b4690da2f95fd91037924de59709e03cb79869febbe2030495a",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "A",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/A_s4/ckpt/step_00500224.pt",
+          "ckpt_sha256": "7e320efdb0d17d215b7974a5f8ffe17e59b266885b81629d10139aaed9c114de",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study5/phase2_train/A_s4/ckpt/commits/000000500224-83b2d4b4e8ad4e86b78f8de6fcaaf4b3.json",
+          "commit_manifest_sha256": "76c0e60d5db04f6cf1ac8770af697d15bf5ddf3ee1bf171e46efe3c3d833507f",
+          "env_steps": 500224,
+          "generation": "000000500224-83b2d4b4e8ad4e86b78f8de6fcaaf4b3",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/A_s4/ckpt/step_00550144.pt",
+          "ckpt_sha256": "e8e351e36749ee79ca59289460c8043bd2bde5d49f00bab396e1d15c5ba6ed15",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study5/phase2_train/A_s4/ckpt/commits/000000550144-beb65a06461b4dfe9de10af6eab666df.json",
+          "commit_manifest_sha256": "bacb6a293f8e06c7734a5638dabf1776019b84d8f5ca427ac8f8867ed5ccd9d8",
+          "env_steps": 550144,
+          "generation": "000000550144-beb65a06461b4dfe9de10af6eab666df",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/A_s4/ckpt/step_00600064.pt",
+          "ckpt_sha256": "ada29149e95181cde787292fd078339f0b44d00c357e1ca83ef4c78b8a101de1",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study5/phase2_train/A_s4/ckpt/commits/000000600064-4e996faca53c452db018aeffd4f4fab6.json",
+          "commit_manifest_sha256": "718fe1a78798621b867d959f566be7b74ad0bf5388dcad9de2dbc9ed8c452442",
+          "env_steps": 600064,
+          "generation": "000000600064-4e996faca53c452db018aeffd4f4fab6",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 4,
+      "in_holm_family": true,
+      "job_id": "A_s4",
+      "role": "confirmatory_C1_C2_C3_C4_C5",
+      "run_dir_rel": "runs/study5/phase2_train/A_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/A_s4/config.yaml",
+      "training_config_sha256": "0e8a7b0210de55ba23bfb6accc213c2d94fe09e9150a2fecf31729cfd3b20d14",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "A",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/A_s5/ckpt/step_00500224.pt",
+          "ckpt_sha256": "b5af1513d911d77b133782af38ae35f2dfd75ef15581c6696a3348e83314bc00",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study5/phase2_train/A_s5/ckpt/commits/000000500224-49e260e967374200b817d041bbf037a2.json",
+          "commit_manifest_sha256": "5dd6882a23419a64d82417e5a6e542947ad62fee541841a92aad23ea53c6182d",
+          "env_steps": 500224,
+          "generation": "000000500224-49e260e967374200b817d041bbf037a2",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/A_s5/ckpt/step_00550144.pt",
+          "ckpt_sha256": "1af385d303c33acf58b92c86de148da6cac70f3b8384ab1dfb571b352b740fd7",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study5/phase2_train/A_s5/ckpt/commits/000000550144-f257a389d2a54a279c1795c541804309.json",
+          "commit_manifest_sha256": "63e08fb2a4993ae995c0bca2a324516611f752bcf62090b9e1d8c96cf8453825",
+          "env_steps": 550144,
+          "generation": "000000550144-f257a389d2a54a279c1795c541804309",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/A_s5/ckpt/step_00600064.pt",
+          "ckpt_sha256": "e4146d7b1ad636df00f88e1dbeea9caf2cfa17b39cfb164088fc0b42f207eb83",
+          "ckpt_size_bytes": 83524352,
+          "commit_manifest_rel": "runs/study5/phase2_train/A_s5/ckpt/commits/000000600064-85f9f65d54c0482597a8a042e22796eb.json",
+          "commit_manifest_sha256": "c0fab5a66c15efd81b82f78a804da89d8ea5bd61bbf5c989e34d1e00df5b9abb",
+          "env_steps": 600064,
+          "generation": "000000600064-85f9f65d54c0482597a8a042e22796eb",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 5,
+      "in_holm_family": true,
+      "job_id": "A_s5",
+      "role": "confirmatory_C1_C2_C3_C4_C5",
+      "run_dir_rel": "runs/study5/phase2_train/A_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/A_s5/config.yaml",
+      "training_config_sha256": "6a2951ad44587c14b28ec7cc9359ee89cb0470163d5beb3bff84b5c9b7e37aa5",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "E",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s1/ckpt/step_00500224.pt",
+          "ckpt_sha256": "15b098e7276b889b84f1ca77ff67c6d3b0e5522d9cd3b791fae546a108f4529a",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s1/ckpt/commits/000000500224-479b9c2286c347bda45dc6abfff7fdc4.json",
+          "commit_manifest_sha256": "a38ed5ade7e999fb278a4f248abfce05f9bfb52ec49daecaa5e19b60a9b7da27",
+          "env_steps": 500224,
+          "generation": "000000500224-479b9c2286c347bda45dc6abfff7fdc4",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s1/ckpt/step_00550144.pt",
+          "ckpt_sha256": "eef3df658997ed49d1893ba9d4462473f18fd9047a1f41df15409f88bc175f8a",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s1/ckpt/commits/000000550144-21eb10067aed4182bcc85bb21e8a7a2a.json",
+          "commit_manifest_sha256": "2cfcf4534aa2599ce36cbaa0911cc3679a2feea46e0ddabd9819a87ab33ddfb2",
+          "env_steps": 550144,
+          "generation": "000000550144-21eb10067aed4182bcc85bb21e8a7a2a",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s1/ckpt/step_00600064.pt",
+          "ckpt_sha256": "b87c9ac89a53cdb2df0e056969f984711e1b9e6603b3fe2fd0fc949031283ba9",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s1/ckpt/commits/000000600064-e2adcd9236dc468380e6eff0783a765e.json",
+          "commit_manifest_sha256": "35a809b3eb7eda823804f9611389e5c14b70cbec1d14a773dd5a82add3498146",
+          "env_steps": 600064,
+          "generation": "000000600064-e2adcd9236dc468380e6eff0783a765e",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 1,
+      "in_holm_family": true,
+      "job_id": "E_s1",
+      "role": "confirmatory_C5",
+      "run_dir_rel": "runs/study4/gate2/E_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study4/gate2/E_s1/config.yaml",
+      "training_config_sha256": "460bdd89c38183d078a8c13b6b7277df20c02b97e69304231b2911b85c0fdcfe",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "E",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s2/ckpt/step_00500224.pt",
+          "ckpt_sha256": "63415292b904278fd1085cbc61d36f4b2064a4b5745b5cdb3a02be697ec436fd",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s2/ckpt/commits/000000500224-4e803ff87eb04bc894138662f49b4ae0.json",
+          "commit_manifest_sha256": "48a97341fc70f166cc496d5d0e2963e4e434baa862dada130c2ff6cde5d86d1a",
+          "env_steps": 500224,
+          "generation": "000000500224-4e803ff87eb04bc894138662f49b4ae0",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s2/ckpt/step_00550144.pt",
+          "ckpt_sha256": "88b26e5a6a9ba932e4155e88f7bee2a7a0d4b2a365cabe6a769bfa88417e0a8a",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s2/ckpt/commits/000000550144-15b03975a06940bcab126cebb30bb217.json",
+          "commit_manifest_sha256": "2576731b5bbb431a7a096849b807c26eed8019782a7b9cda51a04685a5c7e118",
+          "env_steps": 550144,
+          "generation": "000000550144-15b03975a06940bcab126cebb30bb217",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s2/ckpt/step_00600064.pt",
+          "ckpt_sha256": "3d8610fa5f9068b8c3b20be4f6fd01a5604da1f4786ae8ff22c3cc2c5f3e106f",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s2/ckpt/commits/000000600064-5e2edb79ba4b48ee90cfa71fae595e08.json",
+          "commit_manifest_sha256": "ed84e2881ea85a50b48dc519f3f709ab728880f272d195952dbb84dec7e64735",
+          "env_steps": 600064,
+          "generation": "000000600064-5e2edb79ba4b48ee90cfa71fae595e08",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 2,
+      "in_holm_family": true,
+      "job_id": "E_s2",
+      "role": "confirmatory_C5",
+      "run_dir_rel": "runs/study4/gate2/E_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study4/gate2/E_s2/config.yaml",
+      "training_config_sha256": "6084d07c54d331f6933fb8f7d579900085c47fa94e4a7a4095bb5cae001f5c64",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "E",
+      "check_file": "check_s4g2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s3/ckpt/step_00500224.pt",
+          "ckpt_sha256": "4f467eb6e45d412a0e96a5f82a933bad30792472f385222c68fd1d01f1f6daf9",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s3/ckpt/commits/000000500224-82630ffe09894914b30fb54ff3074f5a.json",
+          "commit_manifest_sha256": "86b0a947784746a0aab766f5f7efc67b101d843a4a73cbc54923e87da467b968",
+          "env_steps": 500224,
+          "generation": "000000500224-82630ffe09894914b30fb54ff3074f5a",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s3/ckpt/step_00550144.pt",
+          "ckpt_sha256": "9d5979fde0d37c34985a87d1365aa5feb89b889c593b081573be7ebbe659a028",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s3/ckpt/commits/000000550144-03fd435355344895b5d4cae7c3b84287.json",
+          "commit_manifest_sha256": "bd3c9f7528eeb463ee83d20adeec923eb06e0c25d26f4aeed6ec1d35fe1e24d0",
+          "env_steps": 550144,
+          "generation": "000000550144-03fd435355344895b5d4cae7c3b84287",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study4/gate2/E_s3/ckpt/step_00600064.pt",
+          "ckpt_sha256": "78e16bf910a56bd011592226a4e0459768a48735be47dec560872f9270011fca",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study4/gate2/E_s3/ckpt/commits/000000600064-5ee93c846fbf45cab3d05e0378132099.json",
+          "commit_manifest_sha256": "77019d6b01e476be8e2cdb73f8d18fb0081cf45784238886a2f363c0727ccb6c",
+          "env_steps": 600064,
+          "generation": "000000600064-5ee93c846fbf45cab3d05e0378132099",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 3,
+      "in_holm_family": true,
+      "job_id": "E_s3",
+      "role": "confirmatory_C5",
+      "run_dir_rel": "runs/study4/gate2/E_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study4/gate2/E_s3/config.yaml",
+      "training_config_sha256": "284646ab7ce2990c62f38e7b7387ecf022a16ac9891badc2ab1104d0e2043620",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "E",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/E_s4/ckpt/step_00500224.pt",
+          "ckpt_sha256": "09c6cd8e0004cf1e8338e9ed3107b1c165ff51487b059525117d79874792bf2c",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/E_s4/ckpt/commits/000000500224-ecc4b55d9be64c3d8b8237e5f6c5725f.json",
+          "commit_manifest_sha256": "8ca99afda75c6be812666011c45422cfb3c58444d57897087a3c76517fcd734c",
+          "env_steps": 500224,
+          "generation": "000000500224-ecc4b55d9be64c3d8b8237e5f6c5725f",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/E_s4/ckpt/step_00550144.pt",
+          "ckpt_sha256": "e12264f56dd7106e4c8408fddd921f96cde95af0aac04e330fa3c40dbc76f28d",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/E_s4/ckpt/commits/000000550144-3fc5ae4a6aca4ef999c240601c0838c6.json",
+          "commit_manifest_sha256": "cfd731063ad6a0794f74cbc804a91bbd2f67345b6ac11b8fd8e12b7af7669c5d",
+          "env_steps": 550144,
+          "generation": "000000550144-3fc5ae4a6aca4ef999c240601c0838c6",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/E_s4/ckpt/step_00600064.pt",
+          "ckpt_sha256": "a738fcca34a40c4302f01aa22b213abdba7960eb3b490f95ce9a7ee93230f300",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/E_s4/ckpt/commits/000000600064-bd07021d830f42c7a1e72b97de58387f.json",
+          "commit_manifest_sha256": "a6d7d16a910ac4d94be7832d4c02d6a51d3d90302efdeebff3ce90518e22e716",
+          "env_steps": 600064,
+          "generation": "000000600064-bd07021d830f42c7a1e72b97de58387f",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 4,
+      "in_holm_family": true,
+      "job_id": "E_s4",
+      "role": "confirmatory_C5",
+      "run_dir_rel": "runs/study5/phase2_train/E_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/E_s4/config.yaml",
+      "training_config_sha256": "4a36368fe567881d8e54edc63e3aa8d23a5d3e39ccc18edeef5fa7909684605d",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "E",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/E_s5/ckpt/step_00500224.pt",
+          "ckpt_sha256": "173ffc96ef8c1dbacce7ebe220ddd146bddf62a45ad3f48255dfd84c65ef55cb",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/E_s5/ckpt/commits/000000500224-a7be4430ebb5468d8474c6f96c694a09.json",
+          "commit_manifest_sha256": "81eda8610ef4c14a3efcdf03067a0b9eacfa560fa8812a7076dbbc6f3b34667f",
+          "env_steps": 500224,
+          "generation": "000000500224-a7be4430ebb5468d8474c6f96c694a09",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/E_s5/ckpt/step_00550144.pt",
+          "ckpt_sha256": "36200bafc21439854105cbde228d1243a57968534de0b1d9daf86b2056da1af6",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/E_s5/ckpt/commits/000000550144-f9133fb13b5041ce935b2cd663c4a542.json",
+          "commit_manifest_sha256": "74a69105c376122513f554c3959b45940713e5798726b318dc0b3272ddc46295",
+          "env_steps": 550144,
+          "generation": "000000550144-f9133fb13b5041ce935b2cd663c4a542",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/E_s5/ckpt/step_00600064.pt",
+          "ckpt_sha256": "ab8fd1705a83c59abd12feb1c882a58286da3b56b2d48b88a6d89ca312893f4e",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/E_s5/ckpt/commits/000000600064-4499609f991d406cb56e32b1b08a9503.json",
+          "commit_manifest_sha256": "1be71c418d46638fe42a24e15146ba655795f473e8f7b9331d42793c132e64c8",
+          "env_steps": 600064,
+          "generation": "000000600064-4499609f991d406cb56e32b1b08a9503",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 5,
+      "in_holm_family": true,
+      "job_id": "E_s5",
+      "role": "confirmatory_C5",
+      "run_dir_rel": "runs/study5/phase2_train/E_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": null,
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/E_s5/config.yaml",
+      "training_config_sha256": "9e514cf40b66864d19505b9de6a1ec6a401c175ec812b6f5926ce842d257fa71",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B600",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s1/ckpt/step_00500224.pt",
+          "ckpt_sha256": "af028c79315cbf2054f603653a63bfec595afcb629b10a6ef81a7066be29b06b",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s1/ckpt/commits/000000500224-4cb146bc916d43b3aca3a55bc3763c77.json",
+          "commit_manifest_sha256": "0781accde530f1155139391dd88c7c1ebfa39cace8accdbf4abfa9eda4efd604",
+          "env_steps": 500224,
+          "generation": "000000500224-4cb146bc916d43b3aca3a55bc3763c77",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s1/ckpt/step_00550144.pt",
+          "ckpt_sha256": "9d64b2a0663c7ec4dd5e8094d1f09a413849715622177b88e96fa6309663a621",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s1/ckpt/commits/000000550144-b5e30c83868b465dbab761bfeee2f254.json",
+          "commit_manifest_sha256": "63d91ca1d36b796e6df429ea97c16681a1f34350b36efd3cbba0e402649060d0",
+          "env_steps": 550144,
+          "generation": "000000550144-b5e30c83868b465dbab761bfeee2f254",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s1/ckpt/step_00600064.pt",
+          "ckpt_sha256": "15e903ba0d966fe98955cd1b97b652a4ac1107337e8d628fc5a113d91b7f2361",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s1/ckpt/commits/000000600064-ce33b9a138914ea79f08ecdad3072a47.json",
+          "commit_manifest_sha256": "cba43f46e85775daa543465d96d5785678497834d7b26c581cb0904044a30b29",
+          "env_steps": 600064,
+          "generation": "000000600064-ce33b9a138914ea79f08ecdad3072a47",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 1,
+      "in_holm_family": true,
+      "job_id": "B600_s1",
+      "role": "confirmatory_C1_C2_C3",
+      "run_dir_rel": "runs/study5/phase2_train/B600_s1",
+      "seed": 1,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "8f2e7ecbeac8649618e0c9c9b97d54fb961faac9543591e92113a6979404fcaa",
+        "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+        "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+        "ref_id": "S1_s1"
+      },
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/B600_s1/config.yaml",
+      "training_config_sha256": "36642fdb589d5ddf238b171fd87dc01274231396ed762d336c985d08c8e5bbb8",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B600",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s2/ckpt/step_00500224.pt",
+          "ckpt_sha256": "846fc359dc42a6329a636d85f492276e6328d3b2dba97b55d4630893a172e0b5",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s2/ckpt/commits/000000500224-2610ac8cce624181be1f08cf30df9f5b.json",
+          "commit_manifest_sha256": "9edd37e2da509425802836df25101292b070246a20b0c54cef84663e46c266f8",
+          "env_steps": 500224,
+          "generation": "000000500224-2610ac8cce624181be1f08cf30df9f5b",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s2/ckpt/step_00550144.pt",
+          "ckpt_sha256": "869808912441ea4c12d35962ed940d23dabaad08314f97bd2f3de6b878ef782e",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s2/ckpt/commits/000000550144-3d439604498c46a796f1796e82751623.json",
+          "commit_manifest_sha256": "abbe29cc1d199093e7e6de1fa452f17a3edf27180162d69cd1e08e243c504b3f",
+          "env_steps": 550144,
+          "generation": "000000550144-3d439604498c46a796f1796e82751623",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s2/ckpt/step_00600064.pt",
+          "ckpt_sha256": "8532a8f7b4922bd969fe598c4bd23112c44d0396d0b05eb97d3b90477251a2be",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s2/ckpt/commits/000000600064-0034e596379e4bbe98fd9e235cc8c2a6.json",
+          "commit_manifest_sha256": "a7e3b2b87540bffb2814ca50ca613cc0e2667253f6c078b3232f24f1ccc3a260",
+          "env_steps": 600064,
+          "generation": "000000600064-0034e596379e4bbe98fd9e235cc8c2a6",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 2,
+      "in_holm_family": true,
+      "job_id": "B600_s2",
+      "role": "confirmatory_C1_C2_C3",
+      "run_dir_rel": "runs/study5/phase2_train/B600_s2",
+      "seed": 2,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "ef7512f61bd51382a3b18285e4a3445b10ea7ba1d968edd5f2d15cb8509ba8f7",
+        "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+        "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+        "ref_id": "S1_s2"
+      },
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/B600_s2/config.yaml",
+      "training_config_sha256": "aedbc52e8ed3faa85e323e5dad6e1b1a69d3d7c544306946f5b0d5129705d8cc",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B600",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s3/ckpt/step_00500224.pt",
+          "ckpt_sha256": "a1df242831baa6b8d5729ddd96f242b6b0f784a65d7b9cc4fd72d5d6a46c2461",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s3/ckpt/commits/000000500224-2a589e64c0d041e59a0cf195147b70dc.json",
+          "commit_manifest_sha256": "fa7e8b357bdac9087a13abc91d15d40324bb9bd7fda7cc55a3b4893d3906dc1c",
+          "env_steps": 500224,
+          "generation": "000000500224-2a589e64c0d041e59a0cf195147b70dc",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s3/ckpt/step_00550144.pt",
+          "ckpt_sha256": "10416a9f06de41829e27dd49644c2b480653dc92a735f0d6cc0bb41643915e95",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s3/ckpt/commits/000000550144-10bb496c17b341059bbde787da5887f9.json",
+          "commit_manifest_sha256": "4b33901fe80422c41105730a30ad0c5fefd633f1bbb52943292efa7cae8853c9",
+          "env_steps": 550144,
+          "generation": "000000550144-10bb496c17b341059bbde787da5887f9",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s3/ckpt/step_00600064.pt",
+          "ckpt_sha256": "28787c30e830104139bf98c82d5d1be159cf021867ea1f0b249d81ea253e396e",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s3/ckpt/commits/000000600064-33a682541b79462d997503f5133326c9.json",
+          "commit_manifest_sha256": "13f5713ddd3fcd9fba1dcd443a73bc459bc6a439d243fe4499912c4ce86a0091",
+          "env_steps": 600064,
+          "generation": "000000600064-33a682541b79462d997503f5133326c9",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 3,
+      "in_holm_family": true,
+      "job_id": "B600_s3",
+      "role": "confirmatory_C1_C2_C3",
+      "run_dir_rel": "runs/study5/phase2_train/B600_s3",
+      "seed": 3,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "919a5162b76853442991185f3cb33d9efebfd4251fcb2094dab1475e4ba108c1",
+        "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+        "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+        "ref_id": "S1_s3"
+      },
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/B600_s3/config.yaml",
+      "training_config_sha256": "32d2773ae519b2a5539da0e020803210794323c18f8faf4e1996fc2907a5c424",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B600",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s4/ckpt/step_00500224.pt",
+          "ckpt_sha256": "f1b5f2a573d3ff2f2866aa305ab70bcc79c6bd47f31951659c7f84344e9a55b0",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s4/ckpt/commits/000000500224-3b9d050079d94a49bd808a4825dcde97.json",
+          "commit_manifest_sha256": "0a8cf1a7290444218b62d3a1d9a9b09e64aee12af9abdfca320a42e2a74502a8",
+          "env_steps": 500224,
+          "generation": "000000500224-3b9d050079d94a49bd808a4825dcde97",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s4/ckpt/step_00550144.pt",
+          "ckpt_sha256": "4535935279896d6983b92ec4dde6fe8cca31f0f8aa422b516e3f8761fab203f9",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s4/ckpt/commits/000000550144-e40d9dc876bf447da09a65f506e7a630.json",
+          "commit_manifest_sha256": "a8885d459f3960dba41476331d1aeb95ed365e5026bf2c1b5e908591042cb081",
+          "env_steps": 550144,
+          "generation": "000000550144-e40d9dc876bf447da09a65f506e7a630",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s4/ckpt/step_00600064.pt",
+          "ckpt_sha256": "242044bf7d5b98f9b92e77d6c5fbbe2eb404e611d733fb5ad0a891165fb7b74f",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s4/ckpt/commits/000000600064-84d7abee5fa0485892a284ed56ecf981.json",
+          "commit_manifest_sha256": "596a03e1b1eb9cff7200f0f954d98b99822c9b5d3726664d9cd1483d98dec724",
+          "env_steps": 600064,
+          "generation": "000000600064-84d7abee5fa0485892a284ed56ecf981",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 4,
+      "in_holm_family": true,
+      "job_id": "B600_s4",
+      "role": "confirmatory_C1_C2_C3",
+      "run_dir_rel": "runs/study5/phase2_train/B600_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "80cf50b2b98c292acc609fbaaf336d78b98fa7f5d8faaf810300dbaadfc57a8c",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+        "generation": "000000300032-e24673623ef84baa8330754327116c31",
+        "ref_id": "S1_s4"
+      },
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/B600_s4/config.yaml",
+      "training_config_sha256": "b31fdbd8baf7a0cf0a1737dfeec07f61315bf74e5d4f3c160b301c56279d1278",
+      "variant": "RES_a020"
+    },
+    {
+      "arm": "B600",
+      "check_file": "check_s5p2.json",
+      "checkpoints": [
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s5/ckpt/step_00500224.pt",
+          "ckpt_sha256": "9f50b1ead3406f1cf83f56b83a53884e6e52b0d5e50a71df331b902bdb1dad8f",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s5/ckpt/commits/000000500224-c08798b7d08b469fa4c72134ccd879c2.json",
+          "commit_manifest_sha256": "f92d082ed9efff89d835f50e57579c629fda2011adcb6e9515ac84c21a5fb0b6",
+          "env_steps": 500224,
+          "generation": "000000500224-c08798b7d08b469fa4c72134ccd879c2",
+          "manifest_verified": true,
+          "nominal_step": 500000,
+          "tag": "p500k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s5/ckpt/step_00550144.pt",
+          "ckpt_sha256": "dc2933773d7ebbde9aa651e64a29e79bc56614e34d30e45c714920d95f7bf42a",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s5/ckpt/commits/000000550144-007860f21a7a46839f2419c80deeeafc.json",
+          "commit_manifest_sha256": "a46f4f7abf2daf24519801484789d43fbc08a9b6e7797bf569febe0c8dc12b5f",
+          "env_steps": 550144,
+          "generation": "000000550144-007860f21a7a46839f2419c80deeeafc",
+          "manifest_verified": true,
+          "nominal_step": 550000,
+          "tag": "p550k"
+        },
+        {
+          "ckpt_rel": "runs/study5/phase2_train/B600_s5/ckpt/step_00600064.pt",
+          "ckpt_sha256": "b75a16c9fcd988ff5332be9d02727f50905f3d6e72a19b37b087aa38297b0c9e",
+          "ckpt_size_bytes": 80508928,
+          "commit_manifest_rel": "runs/study5/phase2_train/B600_s5/ckpt/commits/000000600064-1b1f9e270441416f948ed4c42e854f6a.json",
+          "commit_manifest_sha256": "7be63cb69da2c610eb2ca7857bd5d7b82d901d62f28579b25105018a87bad09a",
+          "env_steps": 600064,
+          "generation": "000000600064-1b1f9e270441416f948ed4c42e854f6a",
+          "manifest_verified": true,
+          "nominal_step": 600000,
+          "tag": "p600k"
+        }
+      ],
+      "env_seed": 5,
+      "in_holm_family": true,
+      "job_id": "B600_s5",
+      "role": "confirmatory_C1_C2_C3",
+      "run_dir_rel": "runs/study5/phase2_train/B600_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "68c71286d39769648e38cdcb2ae75b150451f3494bd2f5fa3a0bc2407ea9fc31",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+        "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+        "ref_id": "S1_s5"
+      },
+      "total_steps": 600000,
+      "training_config_rel": "runs/study5/phase2_train/B600_s5/config.yaml",
+      "training_config_sha256": "518fa134badbe4af0b1ed83e7efe200f847c015e32367bd73957285843cda78b",
+      "variant": "RES_a020"
+    }
+  ],
+  "part2_jobs": [
+    {
+      "arm": "D",
+      "checkpoint": {
+        "ckpt_rel": "runs/study4/gate2/D_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "1d71fff89f20a6cbb362fe9a4d5d5599e5dad4749d80164a70c3ab81843f3b05",
+        "ckpt_size_bytes": 80508992,
+        "commit_manifest_rel": "runs/study4/gate2/D_s1/ckpt/commits/000000300032-3043e93c38e84e1aa7afe0e9a39161b2.json",
+        "commit_manifest_sha256": "d019e16db5f210e2655b1029c99c680ee014bad5454550912efbb277e8dbf178",
+        "env_steps": 300032,
+        "generation": "000000300032-3043e93c38e84e1aa7afe0e9a39161b2",
+        "manifest_verified": true,
+        "nominal_step": 300000,
+        "tag": "p300k"
+      },
+      "confirmatory_pair": [
+        "stoch:D_lcb05",
+        "stoch:always_on"
+      ],
+      "descriptive_modes": [
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "env_seed": 1001,
+      "job_id": "D_s1_p300k_gate",
+      "modes": [
+        "stoch:always_on",
+        "stoch:D_lcb05",
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "run_dir_rel": "runs/study4/gate2/D_s1",
+      "seed": 1,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "8f2e7ecbeac8649618e0c9c9b97d54fb961faac9543591e92113a6979404fcaa",
+        "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+        "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+        "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+        "ref_id": "S1_s1"
+      },
+      "training_config_rel": "runs/study4/gate2/D_s1/config.yaml",
+      "training_config_sha256": "b9adf05433c145fdec477dd5b0274aa85108f7c9c03c2800d686410325179399"
+    },
+    {
+      "arm": "D",
+      "checkpoint": {
+        "ckpt_rel": "runs/study4/gate2/D_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "369a25490a3b758f0cc4d323cef9dc2a4076bd736de3fdc5a9caa3a60c09882c",
+        "ckpt_size_bytes": 80508992,
+        "commit_manifest_rel": "runs/study4/gate2/D_s2/ckpt/commits/000000300032-e836ae19175c46d9bff12cbe9ac0ecad.json",
+        "commit_manifest_sha256": "3fed7d805d77fd71bec441ee423efa04d157a6c04bcd25276f0e957986cade91",
+        "env_steps": 300032,
+        "generation": "000000300032-e836ae19175c46d9bff12cbe9ac0ecad",
+        "manifest_verified": true,
+        "nominal_step": 300000,
+        "tag": "p300k"
+      },
+      "confirmatory_pair": [
+        "stoch:D_lcb05",
+        "stoch:always_on"
+      ],
+      "descriptive_modes": [
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "env_seed": 1002,
+      "job_id": "D_s2_p300k_gate",
+      "modes": [
+        "stoch:always_on",
+        "stoch:D_lcb05",
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "run_dir_rel": "runs/study4/gate2/D_s2",
+      "seed": 2,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "ef7512f61bd51382a3b18285e4a3445b10ea7ba1d968edd5f2d15cb8509ba8f7",
+        "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+        "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+        "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+        "ref_id": "S1_s2"
+      },
+      "training_config_rel": "runs/study4/gate2/D_s2/config.yaml",
+      "training_config_sha256": "2d86e03127ba8e4d451d45676a2ff69ec91e25731451d43026913404ebda11c8"
+    },
+    {
+      "arm": "D",
+      "checkpoint": {
+        "ckpt_rel": "runs/study4/gate2/D_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "3e7cd4c98c33d9cbbd034fb7c85eaadebf3e3c6c4ba2f7c4ae6bc493016c4580",
+        "ckpt_size_bytes": 80508992,
+        "commit_manifest_rel": "runs/study4/gate2/D_s3/ckpt/commits/000000300032-a652d393661644c0b7d917e62b90685a.json",
+        "commit_manifest_sha256": "e1bd874cd7f6855d00fcdb424b560278ac119be8def1b5c430617572e11dd4ac",
+        "env_steps": 300032,
+        "generation": "000000300032-a652d393661644c0b7d917e62b90685a",
+        "manifest_verified": true,
+        "nominal_step": 300000,
+        "tag": "p300k"
+      },
+      "confirmatory_pair": [
+        "stoch:D_lcb05",
+        "stoch:always_on"
+      ],
+      "descriptive_modes": [
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "env_seed": 1003,
+      "job_id": "D_s3_p300k_gate",
+      "modes": [
+        "stoch:always_on",
+        "stoch:D_lcb05",
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "run_dir_rel": "runs/study4/gate2/D_s3",
+      "seed": 3,
+      "source": "study4_gate2",
+      "stage1": {
+        "actor_state_sha256": "919a5162b76853442991185f3cb33d9efebfd4251fcb2094dab1475e4ba108c1",
+        "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+        "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+        "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+        "ref_id": "S1_s3"
+      },
+      "training_config_rel": "runs/study4/gate2/D_s3/config.yaml",
+      "training_config_sha256": "5d133ff6d43432c37325b6d373f32647b272ee0af2ff644a64222e20d6469716"
+    },
+    {
+      "arm": "D",
+      "checkpoint": {
+        "ckpt_rel": "runs/study5/phase2_train/D_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "36641adb2a6e709a81a8408f1b347b2c8846059da0668309723be76ea9009f68",
+        "ckpt_size_bytes": 80508992,
+        "commit_manifest_rel": "runs/study5/phase2_train/D_s4/ckpt/commits/000000300032-183306cba8594c51840d17a9ffbdc788.json",
+        "commit_manifest_sha256": "f074b214a0413d8d55c46863bc6966fbdaa8be82395a101d4d4efee31fcb546c",
+        "env_steps": 300032,
+        "generation": "000000300032-183306cba8594c51840d17a9ffbdc788",
+        "manifest_verified": true,
+        "nominal_step": 300000,
+        "tag": "p300k"
+      },
+      "confirmatory_pair": [
+        "stoch:D_lcb05",
+        "stoch:always_on"
+      ],
+      "descriptive_modes": [
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "env_seed": 1004,
+      "job_id": "D_s4_p300k_gate",
+      "modes": [
+        "stoch:always_on",
+        "stoch:D_lcb05",
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "run_dir_rel": "runs/study5/phase2_train/D_s4",
+      "seed": 4,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "80cf50b2b98c292acc609fbaaf336d78b98fa7f5d8faaf810300dbaadfc57a8c",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+        "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+        "generation": "000000300032-e24673623ef84baa8330754327116c31",
+        "ref_id": "S1_s4"
+      },
+      "training_config_rel": "runs/study5/phase2_train/D_s4/config.yaml",
+      "training_config_sha256": "c8de6270bed6efe37b14ad9975419bbdf563ebefa3ef3e9cef5c33107d3e2cad"
+    },
+    {
+      "arm": "D",
+      "checkpoint": {
+        "ckpt_rel": "runs/study5/phase2_train/D_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "51c5240a3fb9fc50f5bcfe5d6c6ff3ba6a1d6e02e545afaf750bf73feab18ae7",
+        "ckpt_size_bytes": 80508992,
+        "commit_manifest_rel": "runs/study5/phase2_train/D_s5/ckpt/commits/000000300032-9852fa2dda274e5bb8f7cfd3f0024d9f.json",
+        "commit_manifest_sha256": "b85d5b81690b6295a63c140357f1f4e657c8a0c4705113948149d956e40a8886",
+        "env_steps": 300032,
+        "generation": "000000300032-9852fa2dda274e5bb8f7cfd3f0024d9f",
+        "manifest_verified": true,
+        "nominal_step": 300000,
+        "tag": "p300k"
+      },
+      "confirmatory_pair": [
+        "stoch:D_lcb05",
+        "stoch:always_on"
+      ],
+      "descriptive_modes": [
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "env_seed": 1005,
+      "job_id": "D_s5_p300k_gate",
+      "modes": [
+        "stoch:always_on",
+        "stoch:D_lcb05",
+        "det:always_on",
+        "det:D_lcb05",
+        "det:oracle_inner_off"
+      ],
+      "run_dir_rel": "runs/study5/phase2_train/D_s5",
+      "seed": 5,
+      "source": "study5_phase2_train",
+      "stage1": {
+        "actor_state_sha256": "68c71286d39769648e38cdcb2ae75b150451f3494bd2f5fa3a0bc2407ea9fc31",
+        "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+        "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+        "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+        "ref_id": "S1_s5"
+      },
+      "training_config_rel": "runs/study5/phase2_train/D_s5/config.yaml",
+      "training_config_sha256": "dcfd2304ebc36c31ffefb7a33e97a4284784ed1525e535fe368439ce490c0e87"
+    }
+  ],
+  "sft_locked": {
+    "model_rel": "checkpoints/sft_locked/model.safetensors",
+    "model_sha256": "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd"
+  },
+  "stage1_refs": {
+    "S1_s1": {
+      "ckpt_rel": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+      "ckpt_sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+      "commit_manifest_rel": "runs/study4/gate2/S1_s1/ckpt/commits/000000300032-72c4355e4dbd46bfb607061446a4f5f4.json",
+      "env_steps": 300032,
+      "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+      "run_dir_rel": "runs/study4/gate2/S1_s1",
+      "seed": 1,
+      "source": "study4_gate2"
+    },
+    "S1_s2": {
+      "ckpt_rel": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+      "ckpt_sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+      "commit_manifest_rel": "runs/study4/gate2/S1_s2/ckpt/commits/000000300032-fab441197653406e9eba99c42d5a2c4d.json",
+      "env_steps": 300032,
+      "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+      "run_dir_rel": "runs/study4/gate2/S1_s2",
+      "seed": 2,
+      "source": "study4_gate2"
+    },
+    "S1_s3": {
+      "ckpt_rel": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+      "ckpt_sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+      "commit_manifest_rel": "runs/study4/gate2/S1_s3/ckpt/commits/000000300032-2b520389a2a14831bf34e15be55fb515.json",
+      "env_steps": 300032,
+      "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+      "run_dir_rel": "runs/study4/gate2/S1_s3",
+      "seed": 3,
+      "source": "study4_gate2"
+    },
+    "S1_s4": {
+      "ckpt_rel": "runs/study5/phase2_train/S1_s4/ckpt/step_00300032.pt",
+      "ckpt_sha256": "47edb9367abb190ae41eff285bf4b75468d7661cbc7b0f57a505bc222a9876f4",
+      "commit_manifest_rel": "runs/study5/phase2_train/S1_s4/ckpt/commits/000000300032-e24673623ef84baa8330754327116c31.json",
+      "env_steps": 300032,
+      "generation": "000000300032-e24673623ef84baa8330754327116c31",
+      "run_dir_rel": "runs/study5/phase2_train/S1_s4",
+      "seed": 4,
+      "source": "study5_phase2_train"
+    },
+    "S1_s5": {
+      "ckpt_rel": "runs/study5/phase2_train/S1_s5/ckpt/step_00300032.pt",
+      "ckpt_sha256": "21a672570bdf4adbad467902a1236cf2b342d6e18c50a3895171800012bd6a9e",
+      "commit_manifest_rel": "runs/study5/phase2_train/S1_s5/ckpt/commits/000000300032-1c2e0f1e43fd49c698ee531941501d5d.json",
+      "env_steps": 300032,
+      "generation": "000000300032-1c2e0f1e43fd49c698ee531941501d5d",
+      "run_dir_rel": "runs/study5/phase2_train/S1_s5",
+      "seed": 5,
+      "source": "study5_phase2_train"
+    }
+  },
+  "verification_method": "direct .pt sha256 vs each run's ckpt/commits/*.json manifest + status.json==complete + check_s4g2/check_s5p2 pass==true",
+  "what": "Study 5 Phase 2B locked checkpoint inventory (zero reads of f5b_test2_n240, f5b_test_n240, or s4test)"
+}

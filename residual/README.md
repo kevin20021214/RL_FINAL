@@ -290,3 +290,26 @@ The initial copy changed two machine-specific lines. This workspace also bundles
 | `results/study3/m1_screen/screen_m1.py` | 44 | `MAIN` is computed from the file location (the repo root) instead of an absolute path. |
 
 The file `results/study4/gate1b_v3/f5b_env.py` has a shorter module docstring. The docstring of the research repo refers to files that are not in this folder. The code below the docstring is the same.
+
+## Study 6 s6rq (branch `study6-rlood-h10`)
+
+This branch adds the s6rq experiment (10 cm wall, RL on far cups only) and the study 4-6 code that it imports.
+The files are copies of the research repo at commit `30a621ba9`, in the same layout.
+The steps for the teammate are in `results/study6/rlood_cup_h10/README_teammate.md` (in Chinese).
+
+Changes from the research repo on this branch:
+
+| File | Change |
+|---|---|
+| `src/t1rl/frozen.py` | The repo root can be `MAIN/residual` (the same change as on the `When-gate` branch). |
+| `scripts/env_sim.sh` | `T1RL_HF_HOME` sets `HF_HOME` (the same change as on the `When-gate` branch). |
+| The three `run_s6rq_*.sh` drivers | The repo root comes from the driver location. `PY` and `CONDA_BIN` come from the environment. |
+| `results/study3/m1_screen/run_gpu.py` | `MAIN` is the repo root, computed from the file location. |
+| `results/study6/common/urdf_s6.py`, `results/study5/phase2_test/eval_s5t.py` | The URDF path comes from `SO101_URDF`. |
+| `results/study6/common/s6_guard.py`, `results/study5/common/s5_guard.py` | The exempt library folders are the folders of the running Python. |
+| Other files | Absolute paths of the lab machine in comments, docstrings and test outputs are replaced by placeholders. |
+| `assets`, `fixtures` | Symlinks to the folders at the root of RL_FINAL. |
+| `run_state/gpu.lock` | An empty lock file. The launcher opens it read-only. |
+
+The settings of the training and of the evaluation do not change.
+

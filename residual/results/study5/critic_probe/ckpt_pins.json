@@ -1,0 +1,65 @@
+{
+ "W_s1": {
+  "path": "runs/study4/gate2/W_s1/ckpt/step_00050176.pt",
+  "step": 50176,
+  "generation": "000000050176-ad96aa4901244853b318770b2bccc2a2",
+  "sha256": "377c5300dfe120aa2cebc924535e56737aff58b013ffa8c690f54f49c654e9eb",
+  "study4_record": "runs/study4/gate2/D_s1/status.json:fork.model_sha256"
+ },
+ "W_s2": {
+  "path": "runs/study4/gate2/W_s2/ckpt/step_00050176.pt",
+  "step": 50176,
+  "generation": "000000050176-2b335a10b8e34d67bfe23e96c1743ebc",
+  "sha256": "0dd6d358afe2641cc8eb1034b0ca00eac277a737157f45239bcd3ecd0fca8336",
+  "study4_record": "runs/study4/gate2/D_s2/status.json:fork.model_sha256"
+ },
+ "W_s3": {
+  "path": "runs/study4/gate2/W_s3/ckpt/step_00050176.pt",
+  "step": 50176,
+  "generation": "000000050176-cb37d3431f504c19ac7fa2c16c6b15d4",
+  "sha256": "683427a33f987e24e25430a4f82e1787b70ec0558da95d4004a2c7a7419e4ffe",
+  "study4_record": "runs/study4/gate2/D_s3/status.json:fork.model_sha256"
+ },
+ "D_s1": {
+  "path": "runs/study4/gate2/D_s1/ckpt/step_00300032.pt",
+  "step": 300032,
+  "generation": "000000300032-3043e93c38e84e1aa7afe0e9a39161b2",
+  "sha256": "1d71fff89f20a6cbb362fe9a4d5d5599e5dad4749d80164a70c3ab81843f3b05",
+  "study4_record": "runs/study4/gate2/D_s1/ckpt/commits/000000300032-3043e93c38e84e1aa7afe0e9a39161b2.json"
+ },
+ "D_s2": {
+  "path": "runs/study4/gate2/D_s2/ckpt/step_00300032.pt",
+  "step": 300032,
+  "generation": "000000300032-e836ae19175c46d9bff12cbe9ac0ecad",
+  "sha256": "369a25490a3b758f0cc4d323cef9dc2a4076bd736de3fdc5a9caa3a60c09882c",
+  "study4_record": "runs/study4/gate2/D_s2/ckpt/commits/000000300032-e836ae19175c46d9bff12cbe9ac0ecad.json"
+ },
+ "D_s3": {
+  "path": "runs/study4/gate2/D_s3/ckpt/step_00300032.pt",
+  "step": 300032,
+  "generation": "000000300032-a652d393661644c0b7d917e62b90685a",
+  "sha256": "3e7cd4c98c33d9cbbd034fb7c85eaadebf3e3c6c4ba2f7c4ae6bc493016c4580",
+  "study4_record": "runs/study4/gate2/D_s3/ckpt/commits/000000300032-a652d393661644c0b7d917e62b90685a.json"
+ },
+ "S1_s1": {
+  "path": "runs/study4/gate2/S1_s1/ckpt/step_00300032.pt",
+  "step": 300032,
+  "generation": "000000300032-72c4355e4dbd46bfb607061446a4f5f4",
+  "sha256": "b2dbaf06b01208e29741ef8d90a88b76f761a78c40df6c59757a29f14948a2fd",
+  "study4_record": "runs/study4/gate2/D_s1/status.json:stage1.model_sha256"
+ },
+ "S1_s2": {
+  "path": "runs/study4/gate2/S1_s2/ckpt/step_00300032.pt",
+  "step": 300032,
+  "generation": "000000300032-fab441197653406e9eba99c42d5a2c4d",
+  "sha256": "e459ad00b1eac38e88b821ad3ee4d5f6a9ca3e3e6f9dc7282a9e5ec5e229c3ff",
+  "study4_record": "runs/study4/gate2/D_s2/status.json:stage1.model_sha256"
+ },
+ "S1_s3": {
+  "path": "runs/study4/gate2/S1_s3/ckpt/step_00300032.pt",
+  "step": 300032,
+  "generation": "000000300032-2b520389a2a14831bf34e15be55fb515",
+  "sha256": "6949b0f50b2795cb2a67f06b8e119d2c42968a3ddaac42668c6f60502666e7d1",
+  "study4_record": "runs/study4/gate2/D_s3/status.json:stage1.model_sha256"
+ }
+}
