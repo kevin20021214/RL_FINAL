@@ -1,0 +1,13 @@
+[eval_s6rq] Aq1000h_s3 p1000k runs/study6/rlood_cup_h10/train/Aq1000h_s3/ckpt/step_01000192.pt sha256=Aq30000000000000000000000000000000000000000000000000000000000000 rep=1 env_seed=3 modes=always_on,res_off,lcb05 native_arm=None conds=results/study6/fixed_wall/conds/calib_dev_h160.json sha256=3706c772f5c7afc94c8957e1c5aad593a8c919aaec459149c7e579db0b9a1b9b n=16 out=<repo>/residual/runs/study6/rlood_cup_h10/eval_smoke/Aq1000h_s3_r1
+[eval_s6rq] AFq1000h_s4 p1000k runs/study6/rlood_cup_h10/train/AFq1000h_s4/ckpt/step_01000192.pt sha256=AFq4000000000000000000000000000000000000000000000000000000000000 rep=2 env_seed=104 modes=always_on,res_off,lcb05,native native_arm=F conds=results/study6/rlood_cup_h10/conds/x.json sha256=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff n=1 out=<repo>/residual/runs/study6/rlood_cup_h10/eval/AFq1000h_s4_r2
+usage: test_s6rq_amend3.py [-h] --group {base,Aq,ALq,AFq} --seed {1,2,3,4,5}
+                           --rep {1,2} [--smoke] --kit KIT
+test_s6rq_amend3.py: error: --smoke: seed 1, repeat 1 only
+usage: test_s6rq_amend3.py [-h] --group {base,Aq,ALq,AFq} --seed {1,2,3,4,5}
+                           --rep {1,2} [--smoke] --kit KIT
+test_s6rq_amend3.py: error: --smoke: seed 1, repeat 1 only
+[eval_s6rq] Aq1000h_s1 p1000k runs/study6/rlood_cup_h10/train/Aq1000h_s1/ckpt/step_01000192.pt sha256=Aq10000000000000000000000000000000000000000000000000000000000000 rep=1 env_seed=1 modes=always_on,res_off,lcb05 native_arm=None conds=results/study6/fixed_wall/conds/calib_dev_h160.json sha256=3706c772f5c7afc94c8957e1c5aad593a8c919aaec459149c7e579db0b9a1b9b n=16 out=<repo>/residual/runs/study6/rlood_cup_h10/eval_smoke/Aq1000h_s1_r1
+a wrapper ok: --smoke-seed 3: smoke of Aq s3 r1 -> eval_smoke/Aq1000h_s3_r1, env seed 3, pin of s3 (pins s3-5 only); smoke of s4 or r2 refused (run and CLI); real shard AFq s4 r2 unchanged; default 1 = frozen checks (s3 smoke refused, s1 smoke ok); smoke structure check reads base_r1 + Aq/ALq/AFq s3 shards (frozen analyze_s6rq.smoke untouched, reads only s1); a wrong env seed in the s3 shard fails
+b driver ok: bash -n; only smoke-seed / file-name lines differ from run_s6rq_eval_one.sh (others, shard_done, nmodes, gpu_run identical apart from the entry point); dry runs with pins s3-5: Aq smoke seed 3 (1 shard), Aq seeds 3,4,5 refused until eval_smoke/Aq1000h_s3_r1 is complete, then 6 shards; ALq smoke seed 4; default seed 1 (s1 smoke needed, s1 not pinned refused); base smoke plan == run_s6rq_eval_one.sh; bad arguments refused
+c frozen ok: 27 existing files of this folder sha256 unchanged, git diff HEAD empty, only the new files untracked, nothing written under runs/study6/rlood_cup_h10, no blind-set names
+ALL OK

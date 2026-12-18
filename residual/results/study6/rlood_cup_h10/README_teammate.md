@@ -27,6 +27,7 @@
 - `DESIGN_rlood_cup_h10_20261218.md`（設計、讀結果的規則，第 5 節）
 - `AMENDMENT_1_order_20261218.md`（順序：訓練一個模型，評估它，再訓練下一個）
 - `AMENDMENT_2_split_20261218.md`（兩台電腦怎麼分工）
+- `AMENDMENT_3_smoke_seed_20261218.md`（你的電腦上，評估 smoke 用 seed 3 的模型）
 
 ## 2. 分工
 
@@ -77,7 +78,33 @@ Note：桌子跟杯子的 USD 在 RL_FINAL 根目錄的 `assets/`。`residual/as
    cd residual
    ```
 
-3. 把 SFT checkpoint 放到 `checkpoints/sft_locked/`。
+3. 把我們傳給你的壓縮檔解壓縮到 `residual/`。
+
+   壓縮檔是 `s6rq_sft_locked_and_urdf.tar.gz`（約 690 MB），裡面有兩樣東西：
+
+   | 壓縮檔裡的路徑 | 是什麼 | 解壓縮後的位置 |
+   | :-- | :-- | :-- |
+   | `checkpoints/sft_locked/`（9 個檔案 + `SHA256SUMS`） | SmolVLA 的 SFT checkpoint | `residual/checkpoints/sft_locked/` |
+   | `so101_new_calib.urdf` | SO-101 的 URDF | `residual/so101_new_calib.urdf` |
+
+   先檢查壓縮檔沒有傳壞。
+
+   ```bash
+   sha256sum s6rq_sft_locked_and_urdf.tar.gz
+   ```
+
+   結果：`9d5731a3b5da099f9f80a4e1e468bba21d542bb071a1f11de341c74cbe3c5c07`。
+
+   在 `residual/` 裡解壓縮。
+
+   ```bash
+   tar -xzf <壓縮檔的路徑>/s6rq_sft_locked_and_urdf.tar.gz
+   ls checkpoints/sft_locked so101_new_calib.urdf
+   ```
+
+   結果：`checkpoints/sft_locked/` 有 `model.safetensors` 等檔案，`so101_new_calib.urdf` 在 `residual/` 底下。
+
+   Note：第 7 步的 `SO101_URDF` 請設成這個檔案的絕對路徑：`export SO101_URDF=$(pwd)/so101_new_calib.urdf`（在 `residual/` 裡執行）。
 
 4. 檢查 SFT checkpoint 的 sha256。
 
@@ -214,14 +241,23 @@ arm、group 跟模型名稱的對應：
 
 4. 如果這是這一組的第一個模型（Aq s3、ALq s3、AFq s3），先跑這一組的評估 smoke。
 
-   > **TODO（我們這邊要先改程式）**：現在的評估 smoke 固定用 seed 1 的模型（`run_s6rq_eval_one.sh` 的 smoke 跟它的前置檢查，以及 `eval_s6rq.py`、`analyze_s6rq.py` 的 smoke）。你的電腦沒有 seed 1 的模型，所以這一步跟第 5 步現在會被拒絕。我們改好以後會更新這個 branch，並告訴你指令。在那之前，先做第 1-3 步，再繼續訓練下一個模型。之後再補評估。
+   ```bash
+   setsid nohup bash results/study6/rlood_cup_h10/run_s6rq_eval_tm.sh --group Aq --smoke --smoke-seed 3 \
+       >> runs/study6/rlood_cup_h10/eval_smoke/run_s6rq_eval_one_smoke.log 2>&1 < /dev/null &
+   ```
 
-5. 評估這個模型：2 個 repeat，這一組的全部模式。
+   結果：log 最後一行是 `S6RQ eval-one smoke complete: ...`。
+
+   Note：模型的評估請用 `run_s6rq_eval_tm.sh`，不要用 `run_s6rq_eval_one.sh`。你的電腦沒有 seed 1 的模型，所以 smoke 改用你這一組的第一個模型（seed 3）。說明在 `AMENDMENT_3_smoke_seed_20261218.md`。base 的評估（5.1 節）照舊用 `run_s6rq_eval_one.sh`。
+
+5. 評估這個模型：2 個 repeat，這一組的全部模式。每次都要加 `--smoke-seed 3`。
 
    ```bash
-   setsid nohup bash results/study6/rlood_cup_h10/run_s6rq_eval_one.sh --group Aq --seeds 3 \
+   setsid nohup bash results/study6/rlood_cup_h10/run_s6rq_eval_tm.sh --group Aq --seeds 3 --smoke-seed 3 \
        >> runs/study6/rlood_cup_h10/eval/run_s6rq_eval_one.log 2>&1 < /dev/null &
    ```
+
+   Note：沒有加 `--smoke-seed 3` 時，driver 會找 seed 1 的 smoke，然後拒絕執行。
 
    結果：log 最後一行是 `S6RQ eval-one complete: group Aq, seeds 3 (...); analysis waits (N of 32 shards missing)`。在你的電腦上分析一定會等。這是正常的。
 
