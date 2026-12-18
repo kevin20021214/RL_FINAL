@@ -145,3 +145,10 @@ Strict success out of 100 conditions:
 
 Caution: Before you use this layout for results, run one short job (`--total 50000`). We did not run this layout on a GPU yet.
 The CPU tests check the agent interface. We loaded the two shipped checkpoints offline to check the SmolVLA side.
+
+## Study 6 s6rq: 10 cm wall, RL on far cups only (branch `study6-rlood-h10`)
+
+This branch adds the code and the evaluation items of the s6rq experiment under `residual/`.
+The teammate trains and evaluates seeds 3-5 of the three arms on his computer.
+Read [residual/results/study6/rlood_cup_h10/README_teammate.md](residual/results/study6/rlood_cup_h10/README_teammate.md) first (in Chinese).
+

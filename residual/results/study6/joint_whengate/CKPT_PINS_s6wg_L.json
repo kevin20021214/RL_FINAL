@@ -1,0 +1,67 @@
+{
+ "ckpts": {
+  "AL1000h_s1": [
+   {
+    "ckpt_rel": "runs/study6/joint_whengate/train/AL1000h_s1/ckpt/step_01000192.pt",
+    "ckpt_sha256": "83b3d797d5357c0a911e1764f38462591d5cc7564095d010f4ece225d48edc8a",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "AL1000h_s2": [
+   {
+    "ckpt_rel": "runs/study6/joint_whengate/train/AL1000h_s2/ckpt/step_01000192.pt",
+    "ckpt_sha256": "25a273c3de0842449de71e56e93291a4266dd90a8d1d2bd73a6bdbdf52778834",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "AL1000h_s3": [
+   {
+    "ckpt_rel": "runs/study6/joint_whengate/train/AL1000h_s3/ckpt/step_01000192.pt",
+    "ckpt_sha256": "1ced3d89ebb1b31d8990fce17fdc602909b8f53978f3ec83d532330d07aeca8f",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "AL1000h_s4": [
+   {
+    "ckpt_rel": "runs/study6/joint_whengate/train/AL1000h_s4/ckpt/step_01000192.pt",
+    "ckpt_sha256": "ba7cdcc38189ea281ca060ec9e20a2baa385ad8b2f0993fc5d991f6a2bfa381a",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "AL1000h_s5": [
+   {
+    "ckpt_rel": "runs/study6/joint_whengate/train/AL1000h_s5/ckpt/step_01000192.pt",
+    "ckpt_sha256": "58856c1490788d72dbaba9b5f9a5f967d9ff3504ccf72de25eae8f281945e179",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ]
+ },
+ "runs": {
+  "AL1000h_s1": {
+   "check_s6wg_train_sha256": "44375edceec4b4fcc2956d8f03349073319894dcda8e772f438010f3c06b0a9c"
+  },
+  "AL1000h_s2": {
+   "check_s6wg_train_sha256": "db7a4a5438c195c4070b214d1765abcda1642be6d6520a79348dc1d50614930a"
+  },
+  "AL1000h_s3": {
+   "check_s6wg_train_sha256": "b3c54fe1b0157baad1f6903e06b2ee7edf5f508647d20d2909f14da9d1038942"
+  },
+  "AL1000h_s4": {
+   "check_s6wg_train_sha256": "3d13d57fe4a30e0e28430009ded6c74e2c7f4f353cef2357606b9f0d203bc939"
+  },
+  "AL1000h_s5": {
+   "check_s6wg_train_sha256": "a10203767ca58e57cecb35343813d090c7202f119361f9729c4184601f6ef7e8"
+  }
+ },
+ "what": "S6 joint model with training gate L, checkpoint pins (DESIGN_joint_whengate_20261215.md section 3)"
+}

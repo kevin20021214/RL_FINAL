@@ -1,0 +1,219 @@
+{
+ "what": "S6 RL-unseen cup positions: item freeze summary (no rows)",
+ "seed": 47004,
+ "counts": {
+  "0": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 28
+  },
+  "1": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 11
+  },
+  "2": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 2
+  },
+  "3": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "4": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "5": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "6": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "7": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "8": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "9": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  }
+ },
+ "per_cell": {
+  "0": 40,
+  "1": 40,
+  "2": 40,
+  "3": 18,
+  "4": 17,
+  "5": 17,
+  "6": 17,
+  "7": 17,
+  "8": 17,
+  "9": 17
+ },
+ "zones": {
+  "inner": 120,
+  "outer": 120
+ },
+ "wall_height_minmax": [
+  0.1,
+  0.1
+ ],
+ "replaced": 0,
+ "overlap": {
+  "pairs": {
+   "rlood_h10~f5b_calib_n100": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.005335816570916127,
+    "min_linf_full": 0.027137138662443563,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~f5b_dev_n120": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0026118489227226482,
+    "min_linf_full": 0.027248017980657457,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~f5b_dev2_inner_n120": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0028999458298891306,
+    "min_linf_full": 0.028205528681202796,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~f5b_probe_n240": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0033084502592370113,
+    "min_linf_full": 0.02517777810222252,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~calib_dev_h140": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.04000000000000001,
+    "min_linf_full": 0.04000000000000001,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~calib_dev_h160": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.06,
+    "min_linf_full": 0.06,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~calib_dev_h180": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.07999999999999999,
+    "min_linf_full": 0.07999999999999999,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~calib_dev_h200": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.1,
+    "min_linf_full": 0.1,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~fixwall_test_h180_n240": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.07999999999999999,
+    "min_linf_full": 0.07999999999999999,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_h10~rlood_cup_n240": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0029700006676372237,
+    "min_linf_full": 0.027063038326005595,
+    "near_full": 0,
+    "near_geometry": 0
+   }
+  },
+  "within": {
+   "rlood_h10": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_full": 0.016213753572751788,
+    "min_linf_geometry": 0.001021846067697424,
+    "near_full": 0,
+    "near_geometry": 0
+   }
+  },
+  "zero_overlap": true,
+  "zero_exact": true,
+  "zero_near_full": true,
+  "zero_near_geometry": true,
+  "tol": 0.001,
+  "stop_rule": "zero_exact and zero_near_full (near_geometry recorded, not a stop)"
+ },
+ "old_sha256": {
+  "f5b_calib_n100": "1f42968aabcd23c2623f3f69136de7d9b7e03bd0cde5a00be64b733fe19d312e",
+  "f5b_dev_n120": "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718",
+  "f5b_dev2_inner_n120": "bf5688a94cdf0fac225feab3cd8938a1ef09c5fe8d6845159d3969a05e248af0",
+  "f5b_probe_n240": "bba209fbf81a543c26a2bb8b3df4848545257e14044df3c3ad2fd3b5e99dfafd",
+  "calib_dev_h140": "9e998cfc4f1701acaa628d69562b65f9950e8b401eb4dac885f79b0f11952d3c",
+  "calib_dev_h160": "3706c772f5c7afc94c8957e1c5aad593a8c919aaec459149c7e579db0b9a1b9b",
+  "calib_dev_h180": "48d55415cfa5d127fb3a66b69c582d728c85e4ba4d3be21b1e41922079bdfca0",
+  "calib_dev_h200": "9ec22d60de4d9517434d8ade6b0bebf93328b69ba3fb15dc12f165fba1cc58c8",
+  "fixwall_test_h180_n240": "bd5467f600c28780afa7656fc93b83380271a99e046b05c4262221b14fca057a",
+  "rlood_cup_n240": "1d0443ca54f6f1f9c3a4d89fc5e356e03d763c8e7b319845a1ac3817bb71d851"
+ },
+ "sources": {
+  "results/study6/rlood_cup_h10/conds/candidates/f5b_rlood_h10_candidates.json": "63e07088e9a864ca1758e90a02179fdceba1cee724a570aacee8594a361e9ce2",
+  "results/study6/rlood_cup_h10/conds/candidates/f5b_rlood_h10_reach.json": "9a288d97ecfc4e34988b428b87253ddef911e7852775dd47b06e4b603b4c3d77",
+  "runs/study6/rlood_cup_h10/items/settle/f5b_rlood_h10.json": "ddeee48154e26e5f062eb0957467f70b3b007e6f73f9559cd465d4d73a71f432",
+  "runs/study6/rlood_cup_h10/items/settle/f5b_rlood_h10_check.json": "9c6d28506933d5a1f14d16717c6e412c6942c4349ff7213e88604f5320c41ca6"
+ },
+ "output": {
+  "rlood_h10_n240.json": "03955fd6b94a530c097143cc1264a305b60a967b1583e5c77a9af8e8ebc4bc70"
+ }
+}

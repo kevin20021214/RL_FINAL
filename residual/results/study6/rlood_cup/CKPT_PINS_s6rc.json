@@ -1,0 +1,127 @@
+{
+ "ckpts": {
+  "ALo1000h_s1": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/ALo1000h_s1/ckpt/step_01000192.pt",
+    "ckpt_sha256": "f4a466f17d57c0161de0ffd18c583d256f97e9c170916b9715ad3e243a24a9e2",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "ALo1000h_s2": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/ALo1000h_s2/ckpt/step_01000192.pt",
+    "ckpt_sha256": "9625e6a314b6d105ce2b9d4b34c97bd4ea9fea0cd600b4b88cb7f52dda14099b",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "ALo1000h_s3": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/ALo1000h_s3/ckpt/step_01000192.pt",
+    "ckpt_sha256": "f625efe573c2fd6c34c1b9be9cfc92da03b6cf630236e3452ab2fbbca896e33b",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "ALo1000h_s4": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/ALo1000h_s4/ckpt/step_01000192.pt",
+    "ckpt_sha256": "484a15f8bcf1ee8da9b1d28923180c5a143814ada14579e10680da04e6861881",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "ALo1000h_s5": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/ALo1000h_s5/ckpt/step_01000192.pt",
+    "ckpt_sha256": "4488608ef816523c553d5b3deb5261a52335658362d20366ca851a0a943e5623",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "Ao1000h_s1": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/Ao1000h_s1/ckpt/step_01000192.pt",
+    "ckpt_sha256": "85caf25c11446f79a4e59132567de86c1a04d800c2c5fe17fc71dfba32da02cf",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "Ao1000h_s2": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/Ao1000h_s2/ckpt/step_01000192.pt",
+    "ckpt_sha256": "0178e2bf2bcd74e520a9ff623bea284796d62466573de42a2ea7ac90c8246357",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "Ao1000h_s3": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/Ao1000h_s3/ckpt/step_01000192.pt",
+    "ckpt_sha256": "9206755a933da4257ee375b86eeeee5f7bac2e14fd6dc13d8bc2e0143c2f450c",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "Ao1000h_s4": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/Ao1000h_s4/ckpt/step_01000192.pt",
+    "ckpt_sha256": "bc6141eee7b68990722ec7abd129541857e8f1cd0c7cb368c75fbdbabe4f845c",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
+  "Ao1000h_s5": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup/train/Ao1000h_s5/ckpt/step_01000192.pt",
+    "ckpt_sha256": "3e1d87c40e7051e546a3d320db5976d9e2550e17dfef6df31927e97bfee14cff",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ]
+ },
+ "runs": {
+  "ALo1000h_s1": {
+   "check_s6rc_train_sha256": "915d1d7033e019329e2f7631f606c3d2d056cdcf72e85f1f000829367cc452b1"
+  },
+  "ALo1000h_s2": {
+   "check_s6rc_train_sha256": "3e5796ce6d41c04239261e9d90005ca6ba5a60e99609c0b707910dab4e3df475"
+  },
+  "ALo1000h_s3": {
+   "check_s6rc_train_sha256": "4052fc8f0d9dc0e8ae5555e35690cba3b83a4161feeda7e6f8499e174441374b"
+  },
+  "ALo1000h_s4": {
+   "check_s6rc_train_sha256": "333f4aabdb21d62091d7afd6f60076e648fe191dfd3a5e50d2ff970e41021fd6"
+  },
+  "ALo1000h_s5": {
+   "check_s6rc_train_sha256": "72eeb20dd1954c9c454acc37cf360022a211a52aa5bb0e82b5a6af1ee12f721c"
+  },
+  "Ao1000h_s1": {
+   "check_s6rc_train_sha256": "381e22c1eadf3592f7471caca6e6b429067ea9eb375ab8a7d879e901ba022f28"
+  },
+  "Ao1000h_s2": {
+   "check_s6rc_train_sha256": "c18f2fb280b3495e3eb148337cf76875c18ad66101c82dc57edffd81b55cdee8"
+  },
+  "Ao1000h_s3": {
+   "check_s6rc_train_sha256": "97234c80f1d06b1f8f20ac30ac33209091cec83f3a48ea993ba8018ea14d8aaa"
+  },
+  "Ao1000h_s4": {
+   "check_s6rc_train_sha256": "fbed522a88349d717898fb5b2472ad6266eb120caebd967462b343411cfc70d8"
+  },
+  "Ao1000h_s5": {
+   "check_s6rc_train_sha256": "9ec258df12cae1bbadaab88ab3a7e1784b73ed7e95a7cc96b19ff4ca364960a7"
+  }
+ },
+ "what": "S6 RL-unseen cup positions, checkpoint pins of the new models (DESIGN_rlood_cup_20261217.md section 4)"
+}

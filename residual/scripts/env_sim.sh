@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # worktree（ROOT/worktrees/*）的快取也指向主工作樹的 cache/
 MAIN="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")"
 export PYTHONPATH="$ROOT/src:${PYTHONPATH:-}"
-export HF_HOME="$MAIN/cache/hf"
+export HF_HOME="${T1RL_HF_HOME:-$MAIN/cache/hf}"
 export HF_LEROBOT_HOME="$MAIN/cache/lerobot"
 export TORCH_HOME="$MAIN/cache/torch"
 # 只用本機快取，不連 Hugging Face Hub（研究二 11/14 審查決定；smoke_eval_r3 曾連網改了 SmolVLM2 的 refs/main）
