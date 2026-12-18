@@ -26,7 +26,8 @@ LEDGER = MAIN / "results/study3/gpu_ledger.jsonl"
 def gpu_busy():
     apps = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,process_name", "--format=csv,noheader"],
                           capture_output=True, text=True).stdout.strip()
-    fd = os.open(GPU_LOCK, os.O_RDONLY)
+    # NFS requires a write-capable descriptor for an exclusive flock.
+    fd = os.open(GPU_LOCK, os.O_RDWR)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         locked = ""
