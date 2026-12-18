@@ -107,6 +107,18 @@ def outcome(success: torch.Tensor, fall: torch.Tensor, timeout: torch.Tensor) ->
     return torch.where(success, 1, o)
 
 
+def step_outcome(success: torch.Tensor, fall: torch.Tensor, terminated: torch.Tensor,
+                 truncated: torch.Tensor) -> torch.Tensor:
+    """Build the current step's reason without consulting Isaac Lab's cached term history.
+
+    Isaac Lab 2.2 keeps the last non-zero value returned by ``get_term()`` across
+    resets.  The values saved by ``StrictSuccessTerm`` are from the current
+    pre-reset step, while Gymnasium's terminated/truncated outputs say whether
+    that step actually ended the episode.
+    """
+    return outcome(success & terminated, fall & terminated, truncated)
+
+
 DEBOUNCED = ("lift", "over_wall", "in_tray")
 STRICT = ("strict_in_tray", "strict_upright", "strict_open", "strict_released", "strict_still")
 

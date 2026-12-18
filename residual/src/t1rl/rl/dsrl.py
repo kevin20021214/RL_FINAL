@@ -28,7 +28,7 @@ import t1rl.envs.t1_env_cfg as envcfg
 from t1rl.analysis.stats import wilson
 from t1rl.app import ROOT, hard_exit, heartbeat
 from t1rl.data import conditions as C
-from t1rl.envs.stages import OUTCOMES, PRIV, PRIV_DIM, StageCfg, StageMachine, outcome
+from t1rl.envs.stages import OUTCOMES, PRIV, PRIV_DIM, StageCfg, StageMachine, outcome, step_outcome
 from t1rl.rl import reward as R
 from t1rl.rl.budget import BudgetStopRequested, boundary as budget_boundary, finish_stop
 from t1rl.rl.eval_metrics import legacy_from_priv
@@ -209,11 +209,10 @@ class DSRL:
         return feat, w, torch.from_numpy(chunk).to(self.dev)
 
     def _step(self, act):
-        obs, *_ = self.env.step(act)
+        obs, _, terminated, truncated, _ = self.env.step(act)
         self.last_target = act
         self.priv = obs["critic_priv"].clone()
-        g = self.tm.get_term
-        reason = outcome(g("strict_success"), g("cup_fell"), g("time_out"))
+        reason = step_outcome(self.term.last_success, self.term.last_fall, terminated, truncated)
         return obs, reason
 
     # ---------- SAC ----------

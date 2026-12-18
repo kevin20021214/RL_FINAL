@@ -41,6 +41,8 @@ class StrictSuccessTerm(ManagerTermBase):
     def __init__(self, cfg, env):
         super().__init__(cfg, env)
         self.machine = StageMachine(env.num_envs, StageCfg(**cfg.params["stage_cfg"]), device=env.device)
+        self.last_success = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+        self.last_fall = torch.zeros_like(self.last_success)
 
     def reset(self, env_ids=None):
         self.machine.reset(env_ids)
@@ -51,7 +53,11 @@ class StrictSuccessTerm(ManagerTermBase):
         m.step(self.last_priv)
         self.last_stage = m.stage.clone()
         self.last_new = m.first_entry == m.t[:, None]  # [N, 5]；階段 0 的 first_entry 是 0，t ≥ 1，不會標
-        return m.success.clone()
+        # Isaac auto-reset clears the stage machine before env.step() returns.
+        # Keep this step's terminal predicates alongside last_priv/last_stage.
+        self.last_success = m.success.clone()
+        self.last_fall = m.fall.clone()
+        return self.last_success
 
 
 def cup_fell(env) -> torch.Tensor:
