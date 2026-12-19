@@ -17,6 +17,15 @@
     "nominal_step": 1000000,
     "tag": "p1000k"
    }
+  ],
+  "Aq1000h_s5": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup_h10/train/Aq1000h_s5/ckpt/step_01000192.pt",
+    "ckpt_sha256": "096e684d2a96072d208e9148d5ebf3f9470400cac3ead30de178837e84936462",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
   ]
  },
  "runs": {
@@ -25,6 +34,9 @@
   },
   "Aq1000h_s4": {
    "check_s6rq_train_sha256": "0b74ab8978fc8865d78be94fa05ddd182473f54fa8bb8fcd97140d7ce43d13ef"
+  },
+  "Aq1000h_s5": {
+   "check_s6rq_train_sha256": "fd679ff627937620487957963ab397b8639cf01a6d82358fef4c378b77c1d099"
   }
  },
  "what": "S6 far-cup training on 10 cm walls, checkpoint pins of the new models (DESIGN_rlood_cup_h10_20261218.md section 4)"
