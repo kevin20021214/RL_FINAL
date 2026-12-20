@@ -18,6 +18,15 @@
     "tag": "p1000k"
    }
   ],
+  "ALq1000h_s5": [
+   {
+    "ckpt_rel": "runs/study6/rlood_cup_h10/train/ALq1000h_s5/ckpt/step_01000192.pt",
+    "ckpt_sha256": "9c3d9b62f955f5a33ef8eb5b924188ac07c865b485e5ecc3108d2208dec5497c",
+    "env_steps": 1000192,
+    "nominal_step": 1000000,
+    "tag": "p1000k"
+   }
+  ],
   "Aq1000h_s3": [
    {
     "ckpt_rel": "runs/study6/rlood_cup_h10/train/Aq1000h_s3/ckpt/step_01000192.pt",
@@ -52,6 +61,9 @@
   },
   "ALq1000h_s4": {
    "check_s6rq_train_sha256": "254d337961af52f0eb2b071e2c8e673a36af3183fb26c57e70a3e5a76d3dcaca"
+  },
+  "ALq1000h_s5": {
+   "check_s6rq_train_sha256": "1504439dbd60be3cef187b30072e58799460e95bdd20529036b53b7e73596f82"
   },
   "Aq1000h_s3": {
    "check_s6rq_train_sha256": "e29332c8e947aab91ccb98bfc5bc87fcc3ac7990c7d653704825cff6cb0c0b4c"
