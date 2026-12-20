@@ -1,0 +1,528 @@
+diff --git a/source/so101_bench/so101_bench/__init__.py b/source/so101_bench/so101_bench/__init__.py
+index 6705ede..ab50461 100644
+--- a/source/so101_bench/so101_bench/__init__.py
++++ b/source/so101_bench/so101_bench/__init__.py
+@@ -10,5 +10,4 @@ Python module serving as a project/extension template.
+ # Register Gym environments.
+ from .tasks import *
+ 
+-# Register UI extensions.
+-from .ui_extension_example import *
++# The UI example extension is not needed (and not importable) in a headless Isaac Sim 6.2 app.
+diff --git a/source/so101_bench/so101_bench/assets/so101.py b/source/so101_bench/so101_bench/assets/so101.py
+index e27d8f3..e9e9a33 100644
+--- a/source/so101_bench/so101_bench/assets/so101.py
++++ b/source/so101_bench/so101_bench/assets/so101.py
+@@ -13,9 +13,9 @@ from scipy.spatial.transform import Rotation
+ 
+ import isaaclab.sim as sim_utils
+ from isaaclab.actuators import ImplicitActuatorCfg
+-from isaacsim.core.utils.rotations import euler_angles_to_quat
+ from isaaclab.assets.articulation import ArticulationCfg
+ 
++from so101_bench.lab_compat import lab_quat
+ from so101_bench.utils.lerobot_calibration import (
+     LEROBOT_INITIAL_JOINT_POS,
+     lerobot_pose_to_sim_joint_pos,
+@@ -37,7 +37,7 @@ SO101_VELOCITY_LIMITS_SIM = {
+ 
+ def euler_angles_to_quat(euler_angles: np.ndarray, degrees: bool = False) -> np.ndarray:
+     quat_xyzw = Rotation.from_euler("xyz", euler_angles, degrees=degrees).as_quat()
+-    return quat_xyzw[[3, 0, 1, 2]]
++    return lab_quat(quat_xyzw[[3, 0, 1, 2]])
+ 
+ SO101_CFG = ArticulationCfg(
+     spawn=sim_utils.UsdFileCfg(
+diff --git a/source/so101_bench/so101_bench/contact_sensor_compat.py b/source/so101_bench/so101_bench/contact_sensor_compat.py
+new file mode 100644
+index 0000000..5ec7a68
+--- /dev/null
++++ b/source/so101_bench/so101_bench/contact_sensor_compat.py
+@@ -0,0 +1,53 @@
++"""Isaac Sim 6.2 / Isaac Lab 3.0 only: a filtered ContactSensor that builds its PhysX contact view per env.
++
++On Isaac Sim 6.2 the filtered rigid-contact view checks a wildcard filter pattern against the number of
++collision *shapes* of the sensor bodies. The study's gripper link has two collision meshes, so the
++study's sensor (gripper link, filtered by the cup) fails to build: "expected 32, found 16".
++A filter pattern that matches a single prim is exempt from that check (documented single-prim
++exception of ``create_rigid_contact_view``), so this sensor passes one sensor pattern per env
++(``.../env_i/Robot/gripper``) with that env's own filter (``.../env_i/Cup``). Sensor, filter and the
++forces it reports are the same as in the study; only how the PhysX view is addressed changes.
++
++Imported lazily (after the app is launched) from ``t1_env_cfg`` when running on Isaac Lab 3.x.
++"""
++from __future__ import annotations
++
++import re
++
++from isaaclab_physx.physics import PhysxManager
++from isaaclab_physx.sensors.contact_sensor import ContactSensor
++
++_ENV_SEGMENT = re.compile(r"/env_\*/")
++
++
++class PerEnvContactSensor(ContactSensor):
++    def _initialize_impl(self):
++        view = PhysxManager.get_physics_sim_view()
++        create = view.create_rigid_contact_view
++        num_envs = self._num_envs if hasattr(self, "_num_envs") else None
++
++        def per_env(pattern, filter_patterns=[], max_contact_data_count=0):
++            patterns = pattern if isinstance(pattern, list) else [pattern]
++            if not filter_patterns or not all(_ENV_SEGMENT.search(p) for p in patterns):
++                return create(pattern, filter_patterns, max_contact_data_count)
++            filters = filter_patterns if isinstance(pattern, list) else [filter_patterns]
++            n = num_envs if num_envs is not None else self._num_envs
++            sensors, sensor_filters = [], []
++            # Isaac Lab orders a list-of-patterns view body-major: view_id = body_id * num_envs + env_id
++            for p, fs in zip(patterns, filters):
++                for i in range(n):
++                    sensors.append(_ENV_SEGMENT.sub(f"/env_{i}/", p, count=1))
++                    sensor_filters.append([_ENV_SEGMENT.sub(f"/env_{i}/", f, count=1) for f in fs])
++            return create(sensors, sensor_filters, max_contact_data_count)
++
++        view.create_rigid_contact_view = per_env
++        try:
++            super()._initialize_impl()
++        finally:
++            del view.create_rigid_contact_view  # back to the class method
++        # the forces are read per env from the contact view; the body view must list the envs in the same order
++        paths = list(self.body_physx_view.prim_paths)
++        env_ids = [int(m.group(1)) for m in (re.search(r"/env_(\d+)/", p) for p in paths)]
++        n = self._num_envs
++        if env_ids != [i for _ in range(len(paths) // n) for i in range(n)]:
++            raise RuntimeError(f"PerEnvContactSensor: body view env order {env_ids} is not 0..{n - 1} per body")
+diff --git a/source/so101_bench/so101_bench/lab_compat.py b/source/so101_bench/so101_bench/lab_compat.py
+new file mode 100644
+index 0000000..d388b35
+--- /dev/null
++++ b/source/so101_bench/so101_bench/lab_compat.py
+@@ -0,0 +1,39 @@
++"""Isaac Lab 2.3 (the benchmark's stack) <-> Isaac Lab 3.0 / Isaac Sim 6.2 differences used by this port.
++
++Quaternions: Isaac Lab 2.x uses (w, x, y, z), 3.0 uses (x, y, z, w) in configs, data buffers and math utils. The port
++keeps every quaternion in the order of the installed Isaac Lab, and only the few places that unpack components by hand
++go through this module.
++"""
++from importlib.metadata import version
++
++import torch
++
++XYZW = int(version("isaaclab").split(".")[0]) >= 3
++
++
++def lab_quat(wxyz):
++    """(w, x, y, z) sequence -> a tuple in the installed Isaac Lab's order (for ``rot=`` in configs)."""
++    w, x, y, z = (float(v) for v in wxyz)
++    return (x, y, z, w) if XYZW else (w, x, y, z)
++
++
++def unbind_wxyz(quat):
++    """Installed-order quaternion tensor [..., 4] -> w, x, y, z components."""
++    q = as_torch(quat)
++    if XYZW:
++        x, y, z, w = q.unbind(dim=-1)
++        return w, x, y, z
++    return q.unbind(dim=-1)
++
++
++def as_torch(value):
++    """Isaac Lab 3.0 ProxyArray (or a torch tensor) -> torch tensor."""
++    return value if isinstance(value, torch.Tensor) else value.torch if hasattr(value, "warp") else torch.as_tensor(value)
++
++
++def contact_force_matrix(data):
++    """2.x ``force_matrix_w`` is the normal force; 3.0 made it normal + friction and added ``normal_force_matrix_w``."""
++    if XYZW:
++        matrix = data.normal_force_matrix_w
++        return None if matrix is None else as_torch(matrix)
++    return data.force_matrix_w
+diff --git a/source/so101_bench/so101_bench/mdp/observations.py b/source/so101_bench/so101_bench/mdp/observations.py
+index 99cc033..ecdfc3b 100644
+--- a/source/so101_bench/so101_bench/mdp/observations.py
++++ b/source/so101_bench/so101_bench/mdp/observations.py
+@@ -10,6 +10,8 @@ from isaaclab.envs import ManagerBasedEnv, ManagerBasedRLEnv
+ from isaaclab.managers import SceneEntityCfg
+ from isaaclab.sensors import FrameTransformer
+ 
++from so101_bench.lab_compat import as_torch
++
+ 
+ def ee_frame_state(
+     env: ManagerBasedRLEnv,
+@@ -19,11 +21,11 @@ def ee_frame_state(
+     """Return the end-effector frame pose in the robot root frame."""
+ 
+     robot = env.scene[robot_cfg.name]
+-    robot_root_pos = robot.data.root_pos_w
+-    robot_root_quat = robot.data.root_quat_w
++    robot_root_pos = as_torch(robot.data.root_pos_w)
++    robot_root_quat = as_torch(robot.data.root_quat_w)
+     ee_frame: FrameTransformer = env.scene[ee_frame_cfg.name]
+-    ee_frame_pos = ee_frame.data.target_pos_w[:, 0, :]
+-    ee_frame_quat = ee_frame.data.target_quat_w[:, 0, :]
++    ee_frame_pos = as_torch(ee_frame.data.target_pos_w)[:, 0, :]
++    ee_frame_quat = as_torch(ee_frame.data.target_quat_w)[:, 0, :]
+     ee_frame_pos_robot, ee_frame_quat_robot = math_utils.subtract_frame_transforms(
+         robot_root_pos, robot_root_quat, ee_frame_pos, ee_frame_quat
+     )
+@@ -38,7 +40,7 @@ def image_raw(
+     """Return a camera tensor without normalization or reshaping."""
+ 
+     sensor = env.scene[sensor_cfg.name]
+-    return sensor.data.output[data_type].clone()
++    return as_torch(sensor.data.output[data_type]).clone()
+ 
+ 
+ def _gaussian_blur_rgb(images: torch.Tensor, sigma_px: float) -> torch.Tensor:
+@@ -145,7 +147,7 @@ def visual_randomized_image(
+     """Return a camera image with the current episode's visual settings."""
+ 
+     sensor = env.scene[sensor_cfg.name]
+-    images = sensor.data.output[data_type]
++    images = as_torch(sensor.data.output[data_type])
+     if data_type != "rgb":
+         return images.clone()
+     images = apply_visual_camera_postprocessing(env, images, sensor_cfg.name)
+diff --git a/source/so101_bench/so101_bench/mdp/resets.py b/source/so101_bench/so101_bench/mdp/resets.py
+index 13bb33a..43db1b3 100644
+--- a/source/so101_bench/so101_bench/mdp/resets.py
++++ b/source/so101_bench/so101_bench/mdp/resets.py
+@@ -10,7 +10,6 @@ from pathlib import Path
+ import carb
+ import torch
+ 
+-from isaacsim.core.simulation_manager import SimulationManager
+ from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics
+ 
+ import isaaclab.sim as sim_utils
+@@ -21,6 +20,7 @@ from isaaclab.sim import get_current_stage
+ from isaaclab.sim.views import XformPrimView
+ 
+ from so101_bench import assets
++from so101_bench.lab_compat import XYZW, as_torch, unbind_wxyz
+ from so101_bench.robust_visuals import ROBUST_ROBOT_COLORS
+ from so101_bench.benchmark import (
+     DIRECTIONS,
+@@ -97,8 +97,8 @@ def _episode_age_s(env) -> torch.Tensor:
+ 
+ 
+ def _env_ids_tensor(env, env_ids: torch.Tensor | None) -> torch.Tensor:
+-    if env_ids is None:
+-        return torch.arange(env.num_envs, dtype=torch.long, device=env.device)
++    if env_ids is None or isinstance(env_ids, slice):
++        return torch.arange(env.num_envs, dtype=torch.long, device=env.device)[env_ids or slice(None)]
+ 
+     env_ids = env_ids.to(device=env.device)
+     if env_ids.dtype == torch.bool:
+@@ -175,7 +175,7 @@ def benchmark_object_positions(env, object_asset_names: list[str]) -> torch.Tens
+             else:
+                 positions.append(asset.get_world_poses()[0])
+         else:
+-            positions.append(asset.data.root_pos_w)
++            positions.append(as_torch(asset.data.root_pos_w))
+     return torch.stack(positions, dim=1)
+ 
+ 
+@@ -256,8 +256,8 @@ def benchmark_object_quats(env, object_asset_names: list[str]) -> torch.Tensor:
+     return torch.stack(quats, dim=1)
+ 
+ 
+-def _quat_yaw(quat_wxyz: torch.Tensor) -> torch.Tensor:
+-    w, x, y, z = quat_wxyz.unbind(dim=-1)
++def _quat_yaw(quat: torch.Tensor) -> torch.Tensor:
++    w, x, y, z = unbind_wxyz(quat)
+     return torch.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+ 
+ 
+@@ -447,7 +447,7 @@ def _ensure_multi_rigid_body_views(
+     info: dict[str, list[dict]] = {}
+     stage = get_current_stage()
+     xform_cache = UsdGeom.XformCache(Usd.TimeCode.Default())
+-    physics_sim_view = SimulationManager.get_physics_sim_view()
++    physics_sim_view = None
+ 
+     for asset_id, asset_name in enumerate(object_asset_names):
+         asset = env.scene[asset_name]
+@@ -511,6 +511,10 @@ def _ensure_multi_rigid_body_views(
+         for record in sub_records:
+             pattern = asset_cfg.prim_path + record["rel_path"]
+             physx_pattern = pattern.replace(".*", "*")
++            if physics_sim_view is None:
++                from isaacsim.core.simulation_manager import SimulationManager
++
++                physics_sim_view = SimulationManager.get_physics_sim_view()
+             view = physics_sim_view.create_rigid_body_view(physx_pattern)
+             views.append(
+                 {
+@@ -712,7 +716,7 @@ def mark_benchmark_robot_start(
+         env._so101_failure_object_pos_w[baseline_env_ids] = benchmark_object_positions(env, object_asset_names)[
+             baseline_env_ids
+         ]
+-        env._so101_failure_bin_pos_w[baseline_env_ids] = env.scene[bin_name].data.root_pos_w[baseline_env_ids]
++        env._so101_failure_bin_pos_w[baseline_env_ids] = as_torch(env.scene[bin_name].data.root_pos_w)[baseline_env_ids]
+         env._so101_failure_baseline_recorded[baseline_env_ids] = True
+ 
+     _ensure_robot_start_buffers(env)
+@@ -1105,22 +1109,31 @@ def apply_domain_randomization(
+     for env_id in env_ids.tolist():
+         env_id = int(env_id)
+         _replace_background_reference(env, env_id, int(settings.background_mesh_index))
+-        _set_camera_domain_randomization(
+-            env,
+-            env_id,
+-            settings,
+-            camera_name="camera_overhead",
+-            field_prefix="overhead",
+-            horizontal_aperture=OVERHEAD_CAMERA_HORIZONTAL_APERTURE,
+-        )
+-        _set_camera_domain_randomization(
+-            env,
+-            env_id,
+-            settings,
+-            camera_name="camera_wrist",
+-            field_prefix="wrist",
+-            horizontal_aperture=WRIST_CAMERA_HORIZONTAL_APERTURE,
++        # 3.0 cannot render per-env intrinsics; the spawn cfg already holds the defaults, so skip unchanged cameras.
++        camera_defaults = XYZW and all(
++            getattr(settings, name) == getattr(DomainRandomizationSpec(), name)
++            for name in DomainRandomizationSpec.__dataclass_fields__
++            if "_camera_" in name
+         )
++        if XYZW and not camera_defaults:
++            raise NotImplementedError("Per-episode camera poses / FOV are not ported to Isaac Lab 3.0.")
++        if not camera_defaults:
++            _set_camera_domain_randomization(
++                env,
++                env_id,
++                settings,
++                camera_name="camera_overhead",
++                field_prefix="overhead",
++                horizontal_aperture=OVERHEAD_CAMERA_HORIZONTAL_APERTURE,
++            )
++            _set_camera_domain_randomization(
++                env,
++                env_id,
++                settings,
++                camera_name="camera_wrist",
++                field_prefix="wrist",
++                horizontal_aperture=WRIST_CAMERA_HORIZONTAL_APERTURE,
++            )
+         _set_robot_domain_randomization(env, env_id, settings)
+         stored_settings[env_id] = settings.to_json()
+ 
+@@ -1142,7 +1155,9 @@ def _quat_mul(q1: torch.Tensor, q2: torch.Tensor) -> torch.Tensor:
+ 
+ 
+ def _bin_quat(yaw: float, root_rotation: tuple[float, float, float], device: str) -> torch.Tensor:
+-    return _quat_mul(_yaw_quat(yaw, device), _rpy_quat(root_rotation, device))
++    return math_utils.quat_mul(
++        _yaw_quat(yaw, device).unsqueeze(0), _rpy_quat(root_rotation, device).unsqueeze(0)
++    )[0]  # in the installed Isaac Lab's component order
+ 
+ 
+ def _write_pose(
+@@ -1179,8 +1194,13 @@ def _write_pose(
+     root_pose = torch.zeros((1, 7), device=asset.device)
+     root_pose[:, :3] = root_pos_w
+     root_pose[:, 3:7] = quat.to(asset.device).unsqueeze(0)
+-    asset.write_root_pose_to_sim(root_pose, env_ids=env_ids)
+-    asset.write_root_velocity_to_sim(torch.zeros((1, 6), device=asset.device), env_ids=env_ids)
++    zeros = torch.zeros((1, 6), device=asset.device)
++    if XYZW:
++        asset.write_root_pose_to_sim_index(root_pose=root_pose, env_ids=env_ids)
++        asset.write_root_velocity_to_sim_index(root_velocity=zeros, env_ids=env_ids)
++    else:
++        asset.write_root_pose_to_sim(root_pose, env_ids=env_ids)
++        asset.write_root_velocity_to_sim(zeros, env_ids=env_ids)
+     return root_pose[0, :3]
+ 
+ 
+@@ -1234,6 +1254,8 @@ def _default_root_z(asset: BenchmarkObject, env_id: int) -> float:
+         return float(asset.get_world_poses(indices=[env_id])[0][0, 2].item())
+     if isinstance(asset, DeformableObject):
+         return float(asset.cfg.init_state.pos[2])
++    if XYZW:
++        return float(as_torch(asset.data.default_root_pose)[env_id, 2].item())
+     return float(asset.data.default_root_state[env_id, 2].item())
+ 
+ 
+@@ -1356,6 +1378,7 @@ def reset_benchmark_scene(
+     if bin_z is None:
+         bin_z = table_top_z
+ 
++    env_ids = _env_ids_tensor(env, env_ids)  # Isaac Lab 3.0 passes slice(None) for a full reset
+     num_envs = env.num_envs
+     num_objects = len(object_asset_names)
+     device = env.device
+diff --git a/source/so101_bench/so101_bench/mdp/terminations.py b/source/so101_bench/so101_bench/mdp/terminations.py
+index c6fcc5a..2499a17 100644
+--- a/source/so101_bench/so101_bench/mdp/terminations.py
++++ b/source/so101_bench/so101_bench/mdp/terminations.py
+@@ -37,6 +37,8 @@ from so101_bench.benchmark import (
+     TASK_NEXT_TO,
+     episode_length_s,
+ )
++from so101_bench.lab_compat import as_torch, contact_force_matrix
++
+ from .resets import (
+     benchmark_object_positions,
+     benchmark_object_yaws,
+@@ -364,7 +366,7 @@ def _filtered_contact_mask(
+         if live_slots is not None and not live_slots[object_id]:
+             continue
+         for sensor in sensors:
+-            force_matrix_w = sensor.data.force_matrix_w
++            force_matrix_w = contact_force_matrix(sensor.data)
+             if force_matrix_w is None:
+                 continue
+             force_magnitudes = torch.linalg.vector_norm(force_matrix_w, dim=-1)
+@@ -714,8 +716,8 @@ def bin_success(
+     object_pos_w = step_state.positions
+     active = _active_mask(env, object_asset_names)
+     bin_asset: RigidObject = env.scene[bin_name]
+-    bin_pos_w = bin_asset.data.root_pos_w
+-    bin_quat_inv = math_utils.quat_inv(bin_asset.data.root_quat_w)
++    bin_pos_w = as_torch(bin_asset.data.root_pos_w)
++    bin_quat_inv = math_utils.quat_inv(as_torch(bin_asset.data.root_quat_w))
+ 
+     rel = object_pos_w - bin_pos_w.unsqueeze(1)
+     rel_local = _rotate_into_bin_frame(bin_quat_inv, rel)
+@@ -1596,8 +1598,8 @@ def log_episode_task_metrics(
+     if manager is None or not diagnostics:
+         return
+     logged = getattr(env, "_so101_logged_terminal_diagnostics", [None] * env.num_envs)
+-    if env_ids is None:
+-        indices = range(env.num_envs)
++    if env_ids is None or isinstance(env_ids, slice):
++        indices = range(env.num_envs)[env_ids or slice(None)]
+     else:
+         indices = env_ids.tolist() if isinstance(env_ids, torch.Tensor) else env_ids
+     for env_id in indices:
+@@ -1679,8 +1681,8 @@ def _bin_task_diagnostic(
+ ) -> TaskConditionDiagnostic:
+     active = _active_mask(env, object_asset_names)
+     bin_asset: RigidObject = env.scene[bin_name]
+-    bin_quat_inv = math_utils.quat_inv(bin_asset.data.root_quat_w)
+-    rel = step_state.positions - bin_asset.data.root_pos_w.unsqueeze(1)
++    bin_quat_inv = math_utils.quat_inv(as_torch(bin_asset.data.root_quat_w))
++    rel = step_state.positions - as_torch(bin_asset.data.root_pos_w).unsqueeze(1)
+     rel_local = _rotate_into_bin_frame(bin_quat_inv, rel)
+     footprint_half_extents = _bin_footprint_half_extents(env)
+     footprint_center_offsets = _bin_footprint_center_offsets(env)
+@@ -2001,9 +2003,9 @@ def _update_grasp_attempts(
+         jaw_ids, _ = robot.find_joints(jaw_joint_name)
+         env._so101_jaw_joint_id = jaw_ids[0]
+ 
+-    jaw_pos = robot.data.joint_pos[:, env._so101_jaw_joint_id]
++    jaw_pos = as_torch(robot.data.joint_pos)[:, env._so101_jaw_joint_id]
+     ee_frame = env.scene[ee_frame_cfg.name]
+-    ee_pos_w = ee_frame.data.target_pos_w[:, 0, :]
++    ee_pos_w = as_torch(ee_frame.data.target_pos_w)[:, 0, :]
+ 
+     if not hasattr(env, "_so101_grasp_attempt_counts"):
+         env._so101_grasp_attempt_counts = torch.zeros(
+@@ -2016,7 +2018,7 @@ def _update_grasp_attempts(
+     if getattr(env, "_so101_grasp_arm_jaw_pos", None) is None:
+         env._so101_grasp_arm_jaw_pos = jaw_pos.clone()
+ 
+-    jaw_limits = robot.data.joint_pos_limits[:, env._so101_jaw_joint_id]
++    jaw_limits = as_torch(robot.data.joint_pos_limits)[:, env._so101_jaw_joint_id]
+     jaw_lower = torch.minimum(jaw_limits[:, 0], jaw_limits[:, 1])
+     jaw_upper = torch.maximum(jaw_limits[:, 0], jaw_limits[:, 1])
+     jaw_open_threshold = jaw_lower + jaw_open_fraction * (jaw_upper - jaw_lower)
+@@ -2275,8 +2277,8 @@ def _postmortem_goal_step(
+ 
+     if families & {TASK_BIN, TASK_NAMED_BIN}:
+         bin_asset: RigidObject = env.scene[bin_name]
+-        rel = positions - bin_asset.data.root_pos_w.unsqueeze(1)
+-        bin_quat_inv = math_utils.quat_inv(bin_asset.data.root_quat_w)
++        rel = positions - as_torch(bin_asset.data.root_pos_w).unsqueeze(1)
++        bin_quat_inv = math_utils.quat_inv(as_torch(bin_asset.data.root_quat_w))
+         rel_local = _rotate_into_bin_frame(bin_quat_inv, rel)
+         rel_footprint = rel_local[..., :2] - _bin_footprint_center_offsets(env).unsqueeze(1)
+         inside_bin = torch.all(
+@@ -3584,7 +3586,7 @@ def benchmark_failure(
+     # above the table and the bin spawns ~0.02m above it, so a Z component would record
+     # a phantom displacement at episode start before anything has been touched.
+     bin_displacement = torch.linalg.vector_norm(
+-        bin_asset.data.root_pos_w[..., :2] - env._so101_failure_bin_pos_w[..., :2], dim=1
++        as_torch(bin_asset.data.root_pos_w)[..., :2] - env._so101_failure_bin_pos_w[..., :2], dim=1
+     )
+     instant_bin_failure = bin_displacement > bin_displacement_limit
+     bin_failure = _held_failure(
+@@ -3826,7 +3828,7 @@ def _failure_diagnostics(
+ 
+     bin_asset: RigidObject = env.scene[bin_name]
+     bin_displacement = torch.linalg.vector_norm(
+-        bin_asset.data.root_pos_w[..., :2] - env._so101_failure_bin_pos_w[..., :2],
++        as_torch(bin_asset.data.root_pos_w)[..., :2] - env._so101_failure_bin_pos_w[..., :2],
+         dim=1,
+     )
+     conditions.append(
+diff --git a/source/so101_bench/so101_bench/tasks/direct/so101_bench/so101_bench_env_cfg.py b/source/so101_bench/so101_bench/tasks/direct/so101_bench/so101_bench_env_cfg.py
+index d85189c..9726d87 100644
+--- a/source/so101_bench/so101_bench/tasks/direct/so101_bench/so101_bench_env_cfg.py
++++ b/source/so101_bench/so101_bench/tasks/direct/so101_bench/so101_bench_env_cfg.py
+@@ -6,7 +6,6 @@ import math
+ import os
+ import re
+ 
+-from isaacsim.core.utils.rotations import euler_angles_to_quat
+ 
+ import numpy as np
+ from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdLux, UsdPhysics
+@@ -24,7 +23,8 @@ from isaaclab.sensors import ContactSensorCfg, FrameTransformerCfg, TiledCameraC
+ from isaaclab.utils import configclass
+ 
+ from so101_bench import assets, mdp
+-from so101_bench.assets.so101 import SO101_CFG
++from so101_bench.assets.so101 import SO101_CFG, euler_angles_to_quat
++from so101_bench.lab_compat import XYZW, lab_quat
+ from so101_bench.benchmark import (
+     BenchmarkEpisodeSpec,
+     DomainRandomizationSpec,
+@@ -668,6 +668,11 @@ def _object_contact_sensor_cfgs(object_names: list[str] | tuple[str, ...]) -> di
+                 update_period=0.0,
+                 filter_prim_paths_expr=list(SO101_RIGID_BODY_PRIM_PATHS),
+             )
++    if XYZW:  # Isaac Sim 6.2 rejects wildcard filters when bodies have several collision shapes
++        from so101_bench.contact_sensor_compat import PerEnvContactSensor
++
++        for sensor_cfg in sensor_cfgs.values():
++            sensor_cfg.class_type = PerEnvContactSensor
+     return sensor_cfgs
+ 
+ 
+@@ -717,7 +722,7 @@ class So101BenchSceneCfg(InteractiveSceneCfg):
+         ),
+         init_state=AssetBaseCfg.InitialStateCfg(
+             pos=(0.0, 0.0, 0.0),
+-            rot=(1.0, 0.0, 0.0, 0.0),
++            rot=lab_quat((1.0, 0.0, 0.0, 0.0)),
+         ),
+     )
+ 
+@@ -1150,10 +1155,19 @@ class So101BenchEnvCfg(ManagerBasedRLEnvCfg):
+         self.episode_length_s = FOUR_OBJECT_BIN_EPISODE_LENGTH_S
+         self.scene.num_envs = 1
+         self.sim.dt = PHYSICS_DT
+-        self.sim.physx.enable_ccd = True
+-        self.sim.physx.solve_articulation_contact_last = True
++        if XYZW:  # Isaac Lab 3.0: PhysX settings live in sim.physics; the quality preset is applied through Kit args
++            from isaaclab_physx.physics import PhysxCfg
++
++            self.sim.physics = PhysxCfg(
++                enable_ccd=True,
++                solve_articulation_contact_last=True,
++                enable_external_forces_every_iteration=False,  # the Isaac Lab 2.3 default
++            )
++        else:
++            self.sim.physx.enable_ccd = True
++            self.sim.physx.solve_articulation_contact_last = True
++            self.sim.render.rendering_mode = "quality"
+         self.sim.render_interval = self.decimation
+-        self.sim.render.rendering_mode = "quality"
+         if os.environ.get(UI_CPU_PHYSICS_ENV_VAR, "").lower() in {"1", "true", "yes", "on"}:
+             print("------- CPU SIM ENABLED")
+             self.sim.device = "cpu"

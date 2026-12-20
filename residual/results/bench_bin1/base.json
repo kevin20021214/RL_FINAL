@@ -1,0 +1,12 @@
+{
+ "checkpoint": "/tmp2/b11902073/RL_FINAL/worktrees/so101-bench/residual/runs/bench_bin1/bc/checkpoints/030000/pretrained_model",
+ "model_sha256": "34a57d985d214239aa8ab837de4a4eef67d22af4f0be08c48e82ede102b2e94f",
+ "step": 30000,
+ "reason": "final checkpoint inside 15-40 %",
+ "dev": [
+  [
+   30000,
+   0.25
+  ]
+ ]
+}

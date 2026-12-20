@@ -10,6 +10,8 @@ from __future__ import annotations
 import torch
 from typing import TYPE_CHECKING
 
+from ..isaaclab_compat import quat_wxyz
+
 from isaaclab.assets import Articulation, RigidObject
 from isaaclab.managers import SceneEntityCfg
 
@@ -40,7 +42,7 @@ def ee_frame_quat(
     """End-effector orientation (w, x, y, z) in the env-local frame (robot base has identity rotation)."""
     robot: Articulation = env.scene[robot_cfg.name]
     body_idx = _ee_body_index(robot, body_name)
-    return robot.data.body_quat_w[:, body_idx]
+    return quat_wxyz(robot.data.body_quat_w)[:, body_idx]
 
 
 def object_approached(

@@ -10,6 +10,8 @@ import json
 
 import numpy as np
 
+from t1rl.envs.isaaclab_compat import to_isaaclab
+
 NARROW = {
     "wall_y": (-0.195, -0.185),
     "wall_height": (0.08, 0.10),
@@ -58,7 +60,7 @@ def state_arrays(c: dict) -> dict:
     q = np.array(c["joint_offset"], np.float32)
     q[5] = np.clip(q[5], *GRIPPER_LIMITS)
     z6 = np.zeros(6, np.float32)
-    pose = lambda p: np.array([*p, *IDENT], np.float32)  # noqa: E731
+    pose = lambda p: np.array([*p, *to_isaaclab(IDENT)], np.float32)  # noqa: E731  (Isaac Lab 3.x: XYZW)
     return {
         "articulation": {"robot": {"joint_position": q, "joint_velocity": z6, "root_pose": pose(ROBOT_BASE),
                                    "root_velocity": z6}},

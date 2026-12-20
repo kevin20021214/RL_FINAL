@@ -5,6 +5,7 @@ import torch
 from isaaclab.managers import ManagerTermBase, SceneEntityCfg
 
 from . import mdp
+from .isaaclab_compat import contact_force_on_link, quat_wxyz
 from .stages import PRIV_DIM, StageCfg, StageMachine
 
 
@@ -16,9 +17,9 @@ def critic_priv(env, ee_body: str = "gripper", jaw_body: str = "moving_jaw_so101
     ee = robot.data.body_pos_w[:, bi.index(ee_body)] - o
     jaw = robot.data.body_pos_w[:, bi.index(jaw_body)] - o
     cup_pos = cup.data.root_pos_w - o
-    q = cup.data.root_quat_w  # (w, x, y, z)
-    fg = env.scene["contact_gripper"].data.force_matrix_w[:, 0, 0]
-    fj = env.scene["contact_jaw"].data.force_matrix_w[:, 0, 0]
+    q = quat_wxyz(cup.data.root_quat_w)  # (w, x, y, z)
+    fg = contact_force_on_link(env.scene["contact_gripper"])
+    fj = contact_force_on_link(env.scene["contact_jaw"])
     # reset 後、下一個 physics 步之前，ContactSensor 讀到的是 reset 前最後一步的接觸（舊值）。
     # 所有 reset 狀態夾爪都張開、沒碰杯子，所以 episode 第 0 步的接觸力設為 0。
     fresh = (env.episode_length_buf == 0)[:, None]

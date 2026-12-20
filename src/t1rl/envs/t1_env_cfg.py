@@ -21,6 +21,7 @@ from isaaclab.sensors import TiledCameraCfg
 from isaaclab.utils import configclass
 
 from . import mdp
+from .isaaclab_compat import ISAACLAB_XYZW, from_isaaclab, to_isaaclab
 
 ##
 # Pre-defined configs
@@ -277,11 +278,11 @@ def apply_camera_perturbation(
             target[2] + radius * math.cos(tilt),
         )
         env_cfg.scene.table_camera.offset = env_cfg.scene.table_camera.offset.replace(
-            pos=eye, rot=_ros_look_at(eye, target), convention="ros"
+            pos=eye, rot=to_isaaclab(_ros_look_at(eye, target)), convention="ros"
         )
     if wrist_offset_m is not None or wrist_rot_deg is not None:
         offset = env_cfg.scene.wrist_camera.offset
-        rot = offset.rot
+        rot = from_isaaclab(offset.rot)
         pos = offset.pos
         if wrist_offset_m is not None:
             # Rotate the camera-frame translation into the gripper frame: p += R(rot) * d.
@@ -291,7 +292,7 @@ def apply_camera_perturbation(
             pos = tuple(p + m for p, m in zip(pos, moved[1:]))
         if wrist_rot_deg is not None:
             rot = _quat_mul(rot, _quat_from_euler_deg(*wrist_rot_deg))
-        env_cfg.scene.wrist_camera.offset = offset.replace(pos=pos, rot=rot)
+        env_cfg.scene.wrist_camera.offset = offset.replace(pos=pos, rot=to_isaaclab(rot))
 
 
 def apply_init_joint_noise(env_cfg, position_range_rad: float | None) -> None:
@@ -372,7 +373,7 @@ def apply_light_perturbation(
         env_cfg.scene.sun_light = AssetBaseCfg(
             prim_path="/World/SunLight",
             spawn=sim_utils.DistantLightCfg(intensity=intensity, angle=0.5, color=(1.0, 0.97, 0.92)),
-            init_state=AssetBaseCfg.InitialStateCfg(rot=_quat_from_matrix(rows)),
+            init_state=AssetBaseCfg.InitialStateCfg(rot=to_isaaclab(_quat_from_matrix(rows))),
         )
 
 
@@ -421,7 +422,7 @@ class So101IsaaclabSceneCfg(InteractiveSceneCfg):
             pos=(0.04, 0.055, 0.06),
             # Look toward the jaw tips and work surface from the wide side. Camera X
             # stays aligned with gripper X so both jaws appear side-by-side in-frame.
-            rot=(0.190569, 0.960176, -0.039776, -0.200410),
+            rot=to_isaaclab((0.190569, 0.960176, -0.039776, -0.200410)),  # (w, x, y, z)
             convention="ros",
         ),
     )
@@ -533,7 +534,7 @@ class So101IsaaclabSceneCfg(InteractiveSceneCfg):
         ),
         offset=TiledCameraCfg.OffsetCfg(
             pos=(TABLE_CENTER[0], TABLE_CENTER[1], 2.4),
-            rot=(0.0, 0.0, 1.0, 0.0),
+            rot=to_isaaclab((0.0, 0.0, 1.0, 0.0)),  # (w, x, y, z)
             convention="ros",
         ),
     )
@@ -629,12 +630,13 @@ class ObservationsCfg:
     class RGBCameraCfg(ObsGroup):
         """Parallel RGB observations from the wrist and overhead tiled cameras."""
 
+        # Isaac Lab 3.0 renamed mdp.image to mdp.image_rgb (the RL loop drops this group; chunk_env reads the cameras).
         wrist = ObsTerm(
-            func=mdp.image,
+            func=mdp.image if hasattr(mdp, "image") else mdp.image_rgb,
             params={"sensor_cfg": SceneEntityCfg("wrist_camera"), "data_type": "rgb", "normalize": False},
         )
         table = ObsTerm(
-            func=mdp.image,
+            func=mdp.image if hasattr(mdp, "image") else mdp.image_rgb,
             params={"sensor_cfg": SceneEntityCfg("table_camera"), "data_type": "rgb", "normalize": False},
         )
 
@@ -802,7 +804,12 @@ class So101IsaaclabEnvCfg(ManagerBasedRLEnvCfg):
         # Keep one camera frame per 60 Hz control step so video frames align with recorded actions.
         self.sim.render_interval = self.decimation
         # enable continuous collision detection so fast finger/cup contacts are not missed (tunneling)
-        self.sim.physx.enable_ccd = True
+        if hasattr(self.sim, "physx"):  # Isaac Lab 2.x
+            self.sim.physx.enable_ccd = True
+        else:  # Isaac Lab 3.0 moved PhysX settings to sim.physics; keep the 2.x default for external forces
+            from isaaclab_physx.physics import PhysxCfg
+
+            self.sim.physics = PhysxCfg(enable_ccd=True, enable_external_forces_every_iteration=False)
         # Joint-policy inference must use the same arm dynamics as Hybrid-IK SkillGen replay.  A
         # low-gain joint environment made identical joint targets sag and lag far behind the
         # demonstrations, creating a large train/deploy dynamics mismatch.
@@ -948,6 +955,10 @@ class T1EnvCfg(So101IsaaclabEnvCfg):
                 prim_path=f"{{ENV_REGEX_NS}}/Robot/{body}",
                 filter_prim_paths_expr=["{ENV_REGEX_NS}/Cup"],
             ))
+        if ISAACLAB_XYZW:  # Isaac Lab 3.x / Isaac Sim 6.2: same sensors, PhysX view built per env
+            from .contact_sensor_compat import PerEnvContactSensor
+            for name in ("contact_gripper", "contact_jaw"):
+                getattr(self.scene, name).class_type = PerEnvContactSensor
         self.terminations.strict_success.params["stage_cfg"] = stage_cfg_from_yaml(y)
         apply_cup_color(self, y["cup_color"])
         set_action_mode(self, y["action_mode"])

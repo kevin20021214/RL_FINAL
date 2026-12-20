@@ -52,6 +52,8 @@ def reset_divided_workspace(
 
     wall: RigidObject = env.scene[wall_cfg.name]
     cup: RigidObject = env.scene[cup_cfg.name]
+    if isinstance(env_ids, slice):  # Isaac Lab 3.0 passes slice(None) when every env resets
+        env_ids = torch.arange(env.num_envs, device=env.device)[env_ids]
     num_envs = len(env_ids)
     device = wall.device
     origins = env.scene.env_origins[env_ids]

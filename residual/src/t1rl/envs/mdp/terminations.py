@@ -10,6 +10,8 @@ from __future__ import annotations
 import torch
 from typing import TYPE_CHECKING
 
+from ..isaaclab_compat import quat_wxyz
+
 from isaaclab.assets import Articulation, RigidObject
 from isaaclab.managers import SceneEntityCfg
 
@@ -73,7 +75,7 @@ def object_stably_placed_in_tray(
 
     # For a wxyz quaternion, this is the world-Z component of the cup's local
     # +Z axis. It equals one when upright.
-    quat = obj.data.root_quat_w
+    quat = quat_wxyz(obj.data.root_quat_w)
     upright_cosine = 1.0 - 2.0 * (quat[:, 1].square() + quat[:, 2].square())
     upright = upright_cosine >= min_upright_cosine
 
@@ -109,7 +111,7 @@ def object_stably_released_across_wall(
     angular_speed = torch.linalg.vector_norm(obj.data.root_ang_vel_w, dim=1)
     settled = (linear_speed <= max_linear_speed) & (angular_speed <= max_angular_speed)
 
-    quat = obj.data.root_quat_w
+    quat = quat_wxyz(obj.data.root_quat_w)
     upright_cosine = 1.0 - 2.0 * (quat[:, 1].square() + quat[:, 2].square())
     upright = upright_cosine >= min_upright_cosine
 

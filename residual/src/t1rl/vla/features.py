@@ -42,4 +42,6 @@ def features_v1(server_feats: np.ndarray) -> np.ndarray:
     logits = ((tok - mu) / sd) @ q / np.sqrt(D)
     w = np.exp(logits - logits.max(1, keepdims=True))
     w /= w.sum(1, keepdims=True)
-    return (w[..., None] * tok).sum(1)
+    # NumPy 2 (NEP 50) promotes float32 / np.sqrt(D) (a float64 scalar) to float64; NumPy 1.x (the study's env) kept
+    # float32. Cast back so the documented float32 contract holds on both (a no-op on NumPy 1.x).
+    return (w[..., None] * tok).sum(1).astype(np.float32, copy=False)

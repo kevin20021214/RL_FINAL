@@ -42,7 +42,10 @@ sys.path.insert(0, HERE)
 from ik3 import ITERS, LAM, TCP  # noqa: E402
 
 MAIN = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))  # RL_FINAL copy: repo root (was an absolute path)
-GPU_LOCK = f"{MAIN}/run_state/gpu.lock"
+# meow2 (4 GPUs): one lock per visible GPU, so one job per GPU instead of one per machine
+# (scripts/gpu_isolate.sh exposes one GPU as CUDA device 0 and names the physical one in T1RL_PHYSICAL_GPU)
+_GPU_TAG = (os.environ.get("T1RL_PHYSICAL_GPU") or os.environ.get("CUDA_VISIBLE_DEVICES", "")).replace(",", "_")
+GPU_LOCK = f"{MAIN}/run_state/gpu{_GPU_TAG}.lock" if _GPU_TAG else f"{MAIN}/run_state/gpu.lock"
 KIT_ROOT = f"{MAIN}/cache/kit_s3m1"  # fresh copy of cache/kit's cache/ and data/ only (Kit rewrites logs at launch)
 N_ENV, GRIP = 16, 5
 
@@ -54,14 +57,15 @@ def sha(path):
 
 def gpu_lock_readonly(what):
     """The pilot's read-only flock on the shared GPU lock (its holder record is never rewritten)."""
-    # Some Linux/filesystem combinations reject LOCK_EX on an O_RDONLY fd
-    # with EBADF. Open read/write for flock portability, but never write it.
-    fd = os.open(GPU_LOCK, os.O_RDWR)
+    # Some Linux/filesystem combinations reject LOCK_EX on an O_RDONLY fd with EBADF (When-gate branch fix);
+    # O_CREAT so a fresh checkout / a new GPU has its lock file. The file is never written.
+    os.makedirs(os.path.dirname(GPU_LOCK), exist_ok=True)
+    fd = os.open(GPU_LOCK, os.O_RDWR | os.O_CREAT, 0o644)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         sys.exit(f"GPU lock {GPU_LOCK} is held by another job; refusing to run {what}")
-    Path(MAIN, "run_state/s3m1_gpu_lock_holder.txt").write_text(f"pid {os.getpid()} cmd {what}\n")
+    Path(GPU_LOCK + ".holder.txt").write_text(f"pid {os.getpid()} cmd {what}\n")
     gpu_lock_readonly.fd = fd  # held until the process exits
 
 
