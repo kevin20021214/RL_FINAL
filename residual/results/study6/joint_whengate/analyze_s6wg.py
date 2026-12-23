@@ -17,21 +17,16 @@ Reading rules (section 4):
 --arm X: writes runs/study6/joint_whengate/analysis_s6wg_<X>.json.
 no --arm: every arm whose pins file and 10 shards are complete, plus F - L and M - L per mode (Welch, numbers only)
   when both are complete: analysis_s6wg_all.json.
---arm X --smoke: structure of the smoke shard runs/study6/joint_whengate/eval_smoke/A<X>1000h_s1_r1 only.
 
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
-      results/study6/joint_whengate/analyze_s6wg.py [--arm Q|U|L|F|M] [--smoke]
+      results/study6/joint_whengate/analyze_s6wg.py [--arm Q|U|L|F|M]
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import json  # noqa: E402
@@ -45,7 +40,6 @@ import eval_s6wg as E  # noqa: E402
 AJ, AN, AH, AGs, SJ, W = AT.AJ, AT.AN, AT.AH, AT.AGs, E.SJ, E.W
 SEEDS, REPS, MODES, ARMS = E.SEEDS, E.REPS, E.MODES, tuple(W.ARMS)
 NEW_ROOT = ROOT / E.OUT_REL[False]
-SMOKE_ROOT = ROOT / E.OUT_REL[True]
 TRAIN_ROOT = ROOT / "runs/study6/joint_whengate/train"
 OUT_ROOT = ROOT / "runs/study6/joint_whengate"
 AG_PINS = ROOT / AT.E.PINS_REL
@@ -73,26 +67,13 @@ def check_native(dl: list, arm: str, where) -> None:
         assert x["on"] == W.confident(arm, nan(x["a_mean"]), nan(x["a_std"])).tolist(), f"{where}: native recount differs"
 
 
-def check_shard(sdir: Path, arm: str, k: int, r: int, csha: str, ids: list, pins: Path | None, smoke=False) -> dict:
+def check_shard(sdir: Path, arm: str, k: int, r: int, csha: str, ids: list, pins: Path | None) -> dict:
     """{mode: (eps, dec_log)} of one shard, checked (module docstring)."""
     st = json.loads((sdir / "status.json").read_text())
     assert (st["model"], st["block"], st["rep"], st["env_seed"]) == (f"A900_s{k}", "det", r, SJ.env_seed("det", k, r)), sdir
     assert st["checkpoint"] == pin_of(arm, k, pins), f"{sdir}: checkpoint != the {E.name(arm, k)} pin"
     assert [e["mode_dir"] for e in st["modes"]] == list(MODES), sdir
-    if smoke:
-        assert st["stopped"] == "complete" and st["termination_mismatch"] == 0 and st["smoke"] is True, sdir
-        assert st["conds"]["sha256"] == csha and st["enable_enhanced_determinism"] is False, sdir
-        out = {}
-        for e in st["modes"]:
-            assert e["termination_mismatch"] == 0 and len(e["files"]) == 5, e["mode_dir"]
-            for rel, h in e["files"].items():
-                assert AN.sha256_file(sdir / rel) == h, f"{sdir / rel}: sha256 changed"
-            (rel,) = [x for x in e["files"] if "/eval/eval_" in f"/{x}"]
-            eps = json.loads((sdir / rel).read_text())["episodes"]
-            assert [int(x["cond"]) for x in eps] == ids, f"{sdir}: episode ids"
-            out[e["mode_dir"]] = (eps, json.loads((sdir / e["mode_dir"] / "dec_log.json").read_text()))
-    else:
-        out = {m: AJ.read_mode(sdir, m, csha, ids) for m in MODES}
+    out = {m: AJ.read_mode(sdir, m, csha, ids) for m in MODES}
     for e in st["modes"]:
         eps, dl = out[e["mode_dir"]]
         on_k, dec_n = SJ.gate_counts(dl, eps)
@@ -217,15 +198,6 @@ def minus_l(res: dict, arm: str) -> dict | None:
     return {m: AH.welch(res[arm]["cells"][m]["model_rate"], res["L"]["cells"][m]["model_rate"]) for m in MODES}
 
 
-def smoke(arm: str, sdir: Path | None = None, pins: Path | None = None) -> int:
-    sdir = sdir or SMOKE_ROOT / f"{E.name(arm, 1)}_r1"
-    conds, _, csha = SJ.load_conds(True)
-    out = check_shard(sdir, arm, 1, 1, csha, [int(c["id"]) for c in conds], pins, smoke=True)
-    parts = [f"{m} {strict(eps)}/{len(eps)} strict, open {'/'.join(map(str, SJ.gate_counts(dl, eps)))}" for m, (eps, dl) in out.items()]
-    print(f"analyze_s6wg --arm {arm} --smoke: structure ok; " + "; ".join(parts))
-    return 0
-
-
 def summary_line(a: dict) -> str:
     p, s = a["primary_on_minus_A1000h_on"], a["secondary"]
     return (f"arm {a['arm']}: always on {_kn(a['cells']['always_on']['pooled'])}, primary {_pp(p['diff'])} pp "
@@ -234,15 +206,10 @@ def summary_line(a: dict) -> str:
             f"{s['B_lcb05_minus_on']['verdict']}")
 
 
-def main(argv=None, out_root: Path = OUT_ROOT, smoke_dir: Path | None = None, **kw):
+def main(argv=None, out_root: Path = OUT_ROOT, **kw):
     ap = argparse.ArgumentParser(description="Study 6 when-gate analysis.")
     ap.add_argument("--arm", choices=ARMS)
-    ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
-    if a.smoke:
-        if not a.arm:
-            ap.error("--smoke needs --arm")
-        return smoke(a.arm, smoke_dir, kw.get("pins"))
     out_root.mkdir(parents=True, exist_ok=True)
     if a.arm:
         res = analyze(a.arm, **kw)

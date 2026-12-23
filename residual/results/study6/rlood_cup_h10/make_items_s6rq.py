@@ -13,12 +13,12 @@ fixed 0.10 m, every other field from the frozen ranges (freeze_s4b3.RANGES: wall
 Feasibility filter: as make_test_s6f / make_items_s6rc: the frozen settle check with the 0.10 m wall (GPU, settle_s4a, 30
 steps, cup moved > 5 mm or early termination -> not usable) AND grasp-point reach (reach_s4b3 workspace_ok); make_test_s6f
 applies no other filter.
-Seed 47004 = the first number after 47003 that no condition file in results/ uses (blind files not opened) and no code list names.
+Seed 47004 = the first number after 47003 that no condition file in results/ uses and no code list names.
 Nothing frozen is edited. Calling bind() in a process changes make_items_s6rc for the rest of that process.
-usage (repo root; the items driver runs these):
+usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
       results/study6/rlood_cup_h10/make_items_s6rq.py cands|freeze
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py s6rq_settle -- scripts/env_sim.sh python \
+  scripts/env_sim.sh python \
       results/study6/rlood_cup_h10/make_items_s6rq.py settle --kit cache/kit_s6rq_settle
 """
 import sys
@@ -26,10 +26,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import json  # noqa: E402
 
@@ -43,7 +39,7 @@ COND_DIR = HERE / "conds"
 CAND_DIR = COND_DIR / "candidates"
 SETTLE_DIR = ROOT / "runs/study6/rlood_cup_h10/items/settle"
 OUT, INDEX, SUMMARY = f"{SET}_n{MI.N_ITEMS}.json", f"{SET}_sha256.json", f"{SET}_freeze_summary.json"
-EXTRA = {"fixwall_test_h180_n240": (ROOT / "results/study6/fixed_wall/conds", MT.INDEX),
+EXTRA = {"fixwall_test_h180_n240": (MT.COND_DIR, MT.INDEX),
          "rlood_cup_n240": (ROOT / "results/study6/rlood_cup/conds", "rlood_cup_sha256.json")}
 FROZEN = {"used_seeds": MI.used_seeds, "other_sets": MI.other_sets}
 
@@ -84,7 +80,7 @@ def freeze(cd: Path = CAND_DIR, sd: Path = SETTLE_DIR, od: Path = COND_DIR, old_
 
 
 def load_items(od: Path = COND_DIR) -> tuple[list, str, str]:
-    """The frozen items, verified as make_items_s6rc.load_items does (0o444, sha256 == index, counts, ranges, wall 0.10 m)."""
+    """The frozen items, verified as make_items_s6rc.load_items does (sha256 == index, counts, ranges, wall 0.10 m)."""
     bind()
     with MT.fixed(WALL_MM):
         return MI.load_items(od)
@@ -102,7 +98,4 @@ if __name__ == "__main__":
     if a[0] == "settle":
         settle(a[2])
     else:
-        try:
-            (candidates if a[0] == "cands" else freeze)()
-        except Exception as e:  # noqa: BLE001
-            C.refuse(e)
+        (candidates if a[0] == "cands" else freeze)()

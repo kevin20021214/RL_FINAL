@@ -1,4 +1,4 @@
-"""Study 5 Phase 2A: one training run (Isaac process, one GPU job; ZERO access to held-out blind evaluation sets).
+"""Study 5 Phase 2A: one training run (one Isaac process).
 Wraps frozen results/study4/gate2/run_s4g2.py and dsrl_g2.py unchanged; adds dsrl_s5p2.py for Dlcb05 and Eent185.
 
 Formal 27 runs (all written under runs/study5/phase2_train/<NAME>; --smoke uses seed 0 under runs/study5/phase2_train_smoke/):
@@ -17,8 +17,7 @@ Formal 27 runs (all written under runs/study5/phase2_train/<NAME>; --smoke uses 
 Sources: s1..s3 read frozen Study 4 S1/W from runs/study4/gate2/; s4..s5 read from runs/study5/phase2_train/ (read-only,
 re-hashed at end). Evaluation set: results/study4/conds/f5b_dev_n120.json (via run_s4g2.eval_conds).
 --config_only <path>: writes the exact config.yaml the run would emit without launching Isaac or creating run_dir.
-usage (repo root): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5p2_<NAME> -- \
-    scripts/env_sim.sh python results/study5/phase2_train/run_s5p2.py --name <NAME> \
+usage (repo root): scripts/env_sim.sh python results/study5/phase2_train/run_s5p2.py --name <NAME> \
     --run_dir runs/study5/phase2_train/<NAME> --kit cache/kit_s5_p2_<NAME> [--stage1_run <dir>] [--fork_run <dir>]
 """
 import sys
@@ -26,10 +25,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-s5_guard.install()
 
 import argparse  # noqa: E402
 import json  # noqa: E402
@@ -80,7 +75,7 @@ WAVES = (
     ("Eent185_s1", "Eent185_s2", "Eent185_s3"),
 )
 
-CODE = G2R.CODE + ["results/study5/common/s5_guard.py", "results/study5/common/run_gpu_s5.py",
+CODE = G2R.CODE + [
                    f"{D_REL}/dsrl_s5p2.py", f"{D_REL}/run_s5p2.py"]
 
 

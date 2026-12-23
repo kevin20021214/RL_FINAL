@@ -18,8 +18,8 @@
 Nothing on disk outside the output dir is written; the frozen modules' CODE_TO_HASH tuples get this add-on's files appended
 in memory (as eval_s6f.py does). The status.json field "inventory_sha256" holds the job's sha256.
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/fixed_wall/eval_s6f_test.py --eval --h 0.16 --group CD --seed 1 --kit cache/kit_s6ft_h160_CD_s1
 """
 import sys
@@ -28,9 +28,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
@@ -48,7 +45,7 @@ OUT_REL = "runs/study6/fixed_wall/test"
 SMOKE_REL = "runs/study6/fixed_wall/test_smoke"
 S5_INV_REL = "results/study5/phase2_test/ckpt_inventory_s5t.json"
 S5_INV_SHA = "1ff57b884f2f9941af505c0c5e589d5f390a9f1a2a6740237437a945ed19da8c"
-GROUPS = ("A900", "A", "D", "CD", "E", "B600")  # driver order
+GROUPS = ("A900", "A", "D", "CD", "E", "B600")
 SMOKE_GROUPS = ("A", "B600", "E", "D", "CD")  # one shard per distinct path; A900 = calibration's own path
 SEEDS = (1, 2, 3, 4, 5)
 SFT0 = {"tag": "sft0", "window": "baseline", "nominal_step": 0, "env_steps": 0, "ckpt_rel": None, "ckpt_sha256": None}
@@ -99,11 +96,6 @@ def job(group: str, k: int, s5: dict | None = None) -> dict:
             "models": [{**m, "modes": [list(x) for x in m["modes"]]} for m in models]}
 
 
-def all_jobs() -> list:
-    s5 = s5_jobs()
-    return [job(g, k, s5) for g in GROUPS for k in SEEDS]
-
-
 def run(group: str, k: int, conds: list, cpath: str, csha: str, out: Path, kit: str, smoke: bool):
     j = job(group, k)
     jsha = hashlib.sha256(json.dumps(j, sort_keys=True).encode()).hexdigest()
@@ -114,7 +106,7 @@ def run(group: str, k: int, conds: list, cpath: str, csha: str, out: Path, kit: 
         T.run_part6a(j, conds, cpath, csha, out, kit, jsha, smoke)
     elif group == "E":
         sys.path.insert(0, str(ROOT / "results/study5/phase2_test"))
-        import eval_s5t as S5  # installs s5_guard as well (no allow list)
+        import eval_s5t as S5
 
         S5.CODE_TO_HASH = S5.CODE_TO_HASH + OWN_CODE
         S5.run_part1(j, conds, cpath, csha, out, kit, jsha, smoke)

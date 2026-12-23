@@ -26,7 +26,7 @@ None here: F5-BRIDGE draws no extra stream).
 status.json / config.yaml layout = run_s4b's ("s4b" block kept so the layout matches 1B-v1).
 --smoke: --total <= 10,240 (640 steps per env > the 592-step episode limit, so every env ends an episode before the
 last evaluation); warm-up 64; eval_every = ckpt_every = --total. Never a result.
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4b3_<dsrl|res>_s0 -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study4/gate1b_v3/run_s4b3.py --name <NAME> --run_dir runs/study4/gate1b_v3/<NAME> --kit cache/kit_s4b3_<lower NAME>
 """
 import argparse

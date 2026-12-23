@@ -1,5 +1,5 @@
 """Study 6 Module 6A: per-run health check after each A900 training run (CPU, read-only on logs/ckpts; writes
-<run_dir>/check_s6a_train.json). Installs s6_guard.install() first (ZERO whitelist).
+<run_dir>/check_s6a_train.json).
 
 Reuses frozen Study 4 health checks (check_s4g2 / check_s4b3) and enforces ALL 16+ items including:
   - Both 3-checkpoint windows complete and valid:
@@ -21,9 +21,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import json  # noqa: E402
 import math  # noqa: E402

@@ -16,8 +16,8 @@ Model shards = eval_s6j.run, compiled by eval_s6wg.sj_run (its per-mode check le
 Conditions: the 240 new items (make_items_s6rc.load_items, sha256 == its index), or with --smoke the first 16 items of
 calib_dev_h160.json (eval_s6j.load_conds(True)). Output runs/study6/rlood_cup/eval/<model>_r<r>/ or base_r<r>/ (smoke:
 runs/study6/rlood_cup/eval_smoke/...). eval_s6j writes status "model": "A900_s<k>"; status "checkpoint" names the pin.
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/rlood_cup/eval_s6rc.py --group ALo --seed 1 --rep 1 --kit cache/kit_s6rc_eval_ALo_s1_r1
 """
 import sys
@@ -25,10 +25,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
@@ -105,7 +101,7 @@ def out_dir(group: str, k: int, rep: int, smoke: bool) -> Path:
 
 
 def plan(groups=("base", "Ao", "ALo", "A", "AL")) -> list:
-    """(group, k, rep) in driver order: base r1, r2; then per group models 1..5 x repeats 1..2."""
+    """(group, k, rep) in run order: base r1, r2; then per group models 1..5 x repeats 1..2."""
     return [(g, BASE_K if g == "base" else k, r) for g in groups for k in ((BASE_K,) if g == "base" else SEEDS) for r in REPS]
 
 

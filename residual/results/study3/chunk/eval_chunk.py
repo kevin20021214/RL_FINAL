@@ -5,7 +5,7 @@ with the CHUNK names and runner:
   2. right after M.launch, dsrl_m6.DSRLM6 = dsrl_chunk.DSRLChunk in the loaded module (E.main passes variant = the mode).
   3. R5.CODE gets dsrl_ronly.py, dsrl_chunk.py, chunk_map.py and this file.
   4. before M.shutdown, status.json's runner_class -> "dsrl_chunk.DSRLChunk", wrapper = this file.
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py <ledger name> -- scripts/env_sim.sh \
+usage (repo root): scripts/env_sim.sh \
     python results/study3/chunk/eval_chunk.py --run_dir <training run> --name <NAME> --out <out dir> \
     --kit <fresh Kit copy> --steps <steps> --sets dev=<conds json> --env_seed 0
 """

@@ -4,7 +4,7 @@ What: one conditions file per wall height H = the 120 dev conditions of results/
 pinned) with every field unchanged except wall_height = H. Top level: name, set and ranges.wall_height change, keys
 derived_from + wall_height_m are added, everything else (cells, seed, counts, sources ...) is copied as is.
 Why: the same 120 items at every H, so heights are paired and differ only in the wall height (used to pick H*).
-Output: results/study6/fixed_wall/conds/calib_dev_h{mm:03d}.json (0o444) + calib_sha256.json (index, merged).
+Output: results/study6/fixed_wall/conds/calib_dev_h{mm:03d}.json + calib_sha256.json (index, merged).
 Deterministic: same H -> same bytes; an existing file with different bytes is refused. H must be a whole mm, 0 < H <= 0.20
 (the wall model is 0.20 m tall and sinks into the table to set its height, src/t1rl/data/conditions.py state_arrays).
 
@@ -17,15 +17,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import copy  # noqa: E402
 import hashlib  # noqa: E402
 import json  # noqa: E402
-import os  # noqa: E402
 
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
@@ -75,7 +70,6 @@ def write(mm: int, dev: dict, out_dir: Path = OUT_DIR) -> str:
     else:
         with open(p, "xb") as f:
             f.write(body)
-        os.chmod(p, 0o444)
     sha = hashlib.sha256(body).hexdigest()
     ip = out_dir / INDEX
     idx = json.loads(ip.read_text()) if ip.exists() else {}

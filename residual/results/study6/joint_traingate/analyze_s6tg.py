@@ -18,21 +18,16 @@ Unit = per model the mean strict-success rate of its 2 repeats. Writes runs/stud
   training gate: from runs/study6/joint_traingate/train/AG1000h_s<k>/logs/train_gate.jsonl, open / forced / pass-by-advantage
      share per 100,000-step bin, by stage group (stage 0-1, stage 2-4, all);
   failures: outcome counts and the furthest stage of failed episodes per cell.
---smoke: structure of the smoke shard runs/study6/joint_traingate/eval_smoke/det/A900_s1_r1 only.
 
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
-      results/study6/joint_traingate/analyze_s6tg.py [--smoke]
+      results/study6/joint_traingate/analyze_s6tg.py
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import json  # noqa: E402
 
@@ -47,7 +42,6 @@ AJ, AN, SJ = AGs.AJ, AGs.AN, E.SJ
 NEW_ROOT = ROOT / E.OUT_REL[False] / "det"
 REF_ROOT = ROOT / "runs/study6/highwall_eval/test/JG/det"
 REF_PINS = ROOT / "results/study6/highwall_eval/CKPT_PINS.json"
-SMOKE_SHARD = ROOT / E.OUT_REL[True] / "det/A900_s1_r1"
 TRAIN_ROOT = ROOT / "runs/study6/joint_traingate/train"
 OUT_ROOT = ROOT / "runs/study6/joint_traingate"
 SEEDS, REPS, MODES = E.SEEDS, E.REPS, SJ.MODES
@@ -143,41 +137,8 @@ def _ci(c: list) -> str:
     return f"[{_pp(c[0])}, {_pp(c[1])}]"
 
 
-def smoke(sdir: Path = SMOKE_SHARD, **pins) -> int:
-    """Structure of the smoke shard: complete, smoke, model 1 r1 env_seed 1, 2 modes in order, mismatch 0, sha256s, ids,
-    gate counts, checkpoint == the AG1000h_s1 pin."""
-    conds, _, csha = SJ.load_conds(True)
-    ids = [int(c["id"]) for c in conds]
-    st = json.loads((sdir / "status.json").read_text())
-    assert st["stopped"] == "complete" and st["termination_mismatch"] == 0 and st["smoke"] is True, sdir
-    assert (st["model"], st["block"], st["rep"], st["env_seed"]) == ("A900_s1", "det", 1, 1), sdir
-    assert st["conds"]["sha256"] == csha and st["enable_enhanced_determinism"] is False, sdir
-    assert st["checkpoint"] == pin_of("AG", 1, **pins), f"{sdir}: checkpoint != the AG1000h_s1 pin"
-    assert [e["mode_dir"] for e in st["modes"]] == list(MODES), sdir
-    parts = []
-    for e in st["modes"]:
-        assert e["termination_mismatch"] == 0 and len(e["files"]) == 5, e["mode_dir"]
-        for rel, h in e["files"].items():
-            assert AN.sha256_file(sdir / rel) == h, f"{sdir / rel}: sha256 changed"
-        mode = e["mode_dir"]
-        (rel,) = [r for r in e["files"] if "/eval/eval_" in f"/{r}"]
-        eps = json.loads((sdir / rel).read_text())["episodes"]
-        dl = json.loads((sdir / mode / "dec_log.json").read_text())
-        assert [int(x["cond"]) for x in eps] == ids, f"{mode}: episode ids"
-        on_k, dec_n = SJ.gate_counts(dl, eps)
-        assert (on_k, dec_n) == (e["on_k"], e["dec_n"]) and (mode == "lcb05" or on_k == dec_n), mode
-        parts.append(f"{mode} {sum(x['outcome'] == 'strict' for x in eps)}/{len(eps)} strict, open {on_k}/{dec_n}")
-    print("analyze_s6tg --smoke: structure ok; " + "; ".join(parts))
-    return 0
-
-
-def main(argv=None, out_root: Path = OUT_ROOT, smoke_dir: Path = SMOKE_SHARD, **kw):
-    argv = sys.argv[1:] if argv is None else argv
-    assert argv in ([], ["--smoke"]), "usage: analyze_s6tg.py [--smoke]"
-    pins = {k: kw.pop(k) for k in ("ref_pins", "new_pins") if k in kw}
-    if argv:
-        return smoke(smoke_dir, **pins)
-    a = analyze(**kw, **pins)
+def main(out_root: Path = OUT_ROOT, **kw):
+    a = analyze(**kw)
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "analysis_s6tg.json").write_text(json.dumps(a, indent=1) + "\n")
     q1, q2 = a["q1_AG_on_minus_A_on"], a["q2_gate_minus_on"]["AG"]

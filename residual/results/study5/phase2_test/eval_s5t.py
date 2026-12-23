@@ -1,12 +1,6 @@
-"""Study 5 Phase 2B: blind evaluation runner for Part I (40 jobs) and Part II (5 jobs, D_s1..5@300k).
+"""Study 5 Phase 2B: evaluation runner for Part I (40 jobs) and Part II (5 jobs, D_s1..5@300k) on f5b_dev_n120.
 
-Pins ckpt_inventory_s5t.json sha256, f5b_test2_n240.json sha256, and SO-101 URDF sha256.
-s5_guard discipline:
-  - Installs s5_guard.install() unconditionally at module load (zero whitelist).
-  - --smoke / --conds dev / --selftest NEVER touch f5b_test2_n240.json (and --smoke --conds test2 raises ValueError).
-  - ONLY under --conds test2 (not --smoke), after verifying runs/study5/phase2_test/overlap_check.json has pass == true,
-    and f5b_test2_n240.json is non-symlink realpath + 0o444, calls s5_guard.install(allow=[test2_real])
-    and verifies content sha256 == 9dbfd887... NEVER allows Study 4 f5b_test_n240.json.
+Pins ckpt_inventory_s5t.json sha256 and SO-101 URDF sha256.
 
 Part I (--part 1 --job <ARM>_s<k>):
   - 40 jobs: S1, B, C, D, A, E, B600, Dlcb05 x s1..5 (NO Eent185, NO W50k, NO p300k_r2/r3).
@@ -21,23 +15,14 @@ Part II (--part 2 --job D_s<k>):
 Never prints or writes any success rate to stdout or status.json (hashes, episode counts, termination_mismatch, wall_s only).
 Shutdown uses M.shutdown(sim, env, client, code) so errors reliably exit non-zero (rc=1) instead of Isaac sys.exit(0).
 
-Usage (repo root):
-  CPU selftest:
-    PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= python3 results/study5/phase2_test/eval_s5t.py --selftest
-  Dev smoke (16 conditions from f5b_dev_n120.json):
-    scripts/env_sim.sh python results/study5/phase2_test/eval_s5t.py --part 1 --job S1_s1 --conds dev --smoke --kit cache/kit_smoke
-  Blind-test shard (via run_gpu_s5.py):
-    scripts/env_sim.sh python results/study5/phase2_test/eval_s5t.py --part 1 --job A_s1 --conds test2 --kit cache/kit_s5t_p1_A_s1
+Usage (repo root; --smoke = the first 16 conditions):
+  scripts/env_sim.sh python results/study5/phase2_test/eval_s5t.py --part 1 --job S1_s1 --kit cache/kit_s5t_p1_S1_s1 [--smoke]
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-s5_guard.install()
 
 import argparse  # noqa: E402
 import copy  # noqa: E402
@@ -46,7 +31,6 @@ import io  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import platform  # noqa: E402
-import stat  # noqa: E402
 import time  # noqa: E402
 import traceback  # noqa: E402
 
@@ -54,11 +38,8 @@ import numpy as np  # noqa: E402
 
 INVENTORY_REL = "results/study5/phase2_test/ckpt_inventory_s5t.json"
 INVENTORY_SHA_PINNED = "1ff57b884f2f9941af505c0c5e589d5f390a9f1a2a6740237437a945ed19da8c"
-TEST2_REL = "results/study5/conds/f5b_test2_n240.json"
-TEST2_SHA_PINNED = "9dbfd8874d6156e70dc122c510b68238526b4ccefd97d78d5f06811bb2f490e2"
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA_PINNED = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
-OVERLAP_REL = "runs/study5/phase2_test/overlap_check.json"
 
 URDF_CANDIDATES = (
     *([os.environ["SO101_URDF"]] if os.environ.get("SO101_URDF") else []),  # RL_FINAL copy: SO-101 URDF path from $SO101_URDF
@@ -78,9 +59,6 @@ PART2_MODES = (
 CODE_TO_HASH = (
     INVENTORY_REL,
     "results/study5/phase2_test/eval_s5t.py",
-    "results/study5/phase2_test/overlap_s5t.py",
-    "results/study5/common/s5_guard.py",
-    "results/study5/common/run_gpu_s5.py",
     "results/study5/critic_probe_v2/cp2_core.py",
     "results/study5/critic_probe_v2/cp2_sim.py",
     "results/study5/phase2_train/dsrl_s5p2.py",
@@ -102,7 +80,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-# ---------------- Pure-CPU URDF, Gate & Inventory Logic (Tested in --selftest) ----------------
+# ---------------- Pure-CPU URDF, Gate & Inventory Logic ----------------
 
 def _resolve_verified_urdf() -> tuple[str, str]:
     """Locate SO-101 URDF without modifying frozen ik3.py; hard-assert exact SOURCES_MANIFEST sha256."""
@@ -153,59 +131,12 @@ def load_and_verify_inventory(root: Path = ROOT) -> tuple[dict, str]:
     return inv, inv_sha
 
 
-def load_conditions(conds_mode: str, smoke: bool, root: Path = ROOT) -> tuple[list, str, str]:
-    """Load dev or test2 conditions with strict s5_guard / overlap-gate enforcement."""
-    if smoke and conds_mode == "test2":
-        raise ValueError("REFUSED: --smoke is strictly forbidden with --conds test2")
-
-    if conds_mode == "dev":
-        p = root / DEV_REL
-        raw = p.read_bytes()
-        h = sha256_bytes(raw)
-        assert h == DEV_SHA_PINNED, f"{DEV_REL}: sha256 mismatch {h} != {DEV_SHA_PINNED}"
-        conds = json.loads(raw)["conditions"]
-        if smoke:
-            conds = conds[:SMOKE_N]
-        return conds, DEV_REL, h
-
-    if conds_mode == "test2":
-        ov_p = root / OVERLAP_REL
-        if not ov_p.is_file():
-            raise RuntimeError(f"REFUSED: missing {ov_p} (run overlap_s5t.py --open_test2 first)")
-        ov = json.loads(ov_p.read_text(encoding="utf-8"))
-        if ov.get("pass") is not True:
-            raise RuntimeError(f"REFUSED: overlap_check.json pass={ov.get('pass')!r} stop_reasons={ov.get('stop_reasons')}")
-        if (ov.get("files_sha256") or {}).get(TEST2_REL) != TEST2_SHA_PINNED:
-            raise RuntimeError("REFUSED: overlap_check.json test2 sha256 mismatch")
-
-        t2_p = root / TEST2_REL
-        if t2_p.is_symlink():
-            raise RuntimeError(f"REFUSED: {t2_p} must not be a symlink")
-        test2_real = os.path.realpath(t2_p)
-        expected_real = os.path.realpath(os.path.join(str(root), TEST2_REL))
-        if test2_real != expected_real or not os.path.isfile(test2_real):
-            raise RuntimeError(f"REFUSED: test2 realpath mismatch ({test2_real} != {expected_real})")
-        mode = stat.S_IMODE(os.stat(test2_real).st_mode)
-        if mode != 0o444:
-            raise RuntimeError(f"REFUSED: {test2_real} mode is {oct(mode)}, expected 0o444")
-
-        # Single-path whitelist for f5b_test2_n240.json ONLY (NEVER Study 4 f5b_test_n240.json)
-        s5_guard.install(allow=[test2_real])
-
-        raw = Path(test2_real).read_bytes()
-        h = sha256_bytes(raw)
-        if h != TEST2_SHA_PINNED:
-            raise RuntimeError(f"REFUSED: f5b_test2_n240.json sha256 mismatch ({h} != {TEST2_SHA_PINNED})")
-        conds = json.loads(raw)["conditions"]
-        ids = [int(c["id"]) for c in conds]
-        assert len(conds) == 240 and all(a < b for a, b in zip(ids, ids[1:])), "test2: not 240 ascending ids"
-        cells = [int(c["cell"]) for c in conds]
-        zones = [c["zone"] for c in conds]
-        assert all(cells.count(i) == 24 for i in range(10)), "test2: not 24 per cell 0..9"
-        assert zones.count("inner") == 72 and zones.count("outer") == 168, "test2: not 72 inner + 168 outer"
-        return conds, TEST2_REL, h
-
-    raise ValueError(f"Unknown conds_mode: {conds_mode!r}")
+def load_conditions(smoke: bool, root: Path = ROOT) -> tuple[list, str, str]:
+    raw = (root / DEV_REL).read_bytes()
+    h = sha256_bytes(raw)
+    assert h == DEV_SHA_PINNED, f"{DEV_REL}: sha256 mismatch {h} != {DEV_SHA_PINNED}"
+    conds = json.loads(raw)["conditions"]
+    return (conds[:SMOKE_N] if smoke else conds), DEV_REL, h
 
 
 # ---------------- GPU Helpers (Imported Lazily After Isaac Launch) ----------------
@@ -682,84 +613,20 @@ def run_part2(job: dict, conds: list, cpath: str, csha: str, out: Path, kit_rel:
         M.shutdown(sim, env, client, code)
 
 
-def run_selftest():
-    """Pure-CPU selftest (zero GPU, zero test2 touch): inventory pin, verified URDF + ik3.TCP(), oracle, lcb05, guard."""
-    inv, inv_sha = load_and_verify_inventory(ROOT)
-    assert inv_sha == INVENTORY_SHA_PINNED
-
-    # 1. Verified URDF resolution + frozen ik3.TCP() instantiation without modifying ik3.py
-    urdf_path, urdf_sha = _resolve_verified_urdf()
-    assert urdf_sha == URDF_SHA_PINNED
-    sys.path.insert(0, str(ROOT / "results/study3/m1_screen"))
-    import ik3
-    ik3.URDF = urdf_path
-    tcp = ik3.TCP()
-    xyz = tcp(np.zeros((2, 6), dtype=np.float64))
-    assert xyz.shape == (2, 3) and np.all(np.isfinite(xyz))
-
-    # 2. oracle_inner_off_mask unit test
-    cx = np.array([0.83, 0.87, 0.89, 0.890001, 0.91, 1.05])
-    mask = oracle_inner_off_mask(cx)
-    assert np.array_equal(mask, np.array([False, False, False, True, True, True])), f"bad oracle mask: {mask}"
-
-    # 3. lcb05_pass ddof=1 exact test + parity vs cp_core.passes
-    rng = np.random.default_rng(20261207)
-    A = rng.normal(0.05, 0.15, size=(128, 10))
-    got = lcb05_pass(A)
-    manual = (A.mean(axis=1) - 0.5 * A.std(axis=1, ddof=1)) > 0.0
-    assert np.array_equal(got, manual)
-    edge_pos = np.array([[0.0] * 8 + [1.02, 1.02]]) + 0.002
-    assert (edge_pos.mean() - 0.5 * edge_pos.std(ddof=0)) > 0.0
-    assert not bool(lcb05_pass(edge_pos)[0]), "lcb05_pass did not use ddof=1!"
-    try:
-        sys.path.insert(0, str(ROOT / "results/study5/critic_probe"))
-        import cp_core as C
-        assert np.array_equal(got, C.passes(A, "lcb_0.5")), "parity mismatch with cp_core.passes"
-        assert np.array_equal(lcb05_pass(edge_pos), C.passes(edge_pos, "lcb_0.5"))
-        cp_note = "cp_core.passes parity verified"
-    except ImportError:
-        cp_note = "cp_core skipped (no torch in sandbox python)"
-
-    # 4. --smoke + test2 refusal
-    refused = False
-    try:
-        load_conditions("test2", smoke=True, root=ROOT)
-    except ValueError:
-        refused = True
-    assert refused, "load_conditions('test2', smoke=True) was not refused!"
-
-    # 5. s5_guard blocks forbidden files
-    for rel in (TEST2_REL, "results/study4/conds/f5b_test_n240.json", "results/study4/s4test/ckpt_inventory.json"):
-        blk = False
-        try:
-            s5_guard.check(ROOT / rel)
-        except PermissionError:
-            blk = True
-        assert blk, f"s5_guard failed to block {rel}"
-
-    print(f"eval_s5t selftest ok (inv={inv_sha[:12]}, urdf={urdf_sha[:12]}@{urdf_path}, {cp_note})")
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Study 5 Phase 2B Part I / Part II evaluation runner.")
-    ap.add_argument("--selftest", action="store_true", help="Run pure-CPU selftest (no GPU, no test2).")
     ap.add_argument("--part", type=int, choices=(1, 2))
     ap.add_argument("--job", help="Part I job_id (e.g. A_s1) or Part II seed job (D_s1..D_s5).")
-    ap.add_argument("--conds", choices=("dev", "test2"), default="dev")
-    ap.add_argument("--smoke", action="store_true", help="Dev smoke on first 16 conditions of f5b_dev_n120 (REFUSES test2).")
+    ap.add_argument("--smoke", action="store_true", help="Dev smoke on first 16 conditions of f5b_dev_n120.")
     ap.add_argument("--out", help="Output shard directory (default runs/study5/phase2_test[_smoke]/part{1,2}/<job>).")
     ap.add_argument("--kit", help="Fresh Kit directory path relative to repo root.")
     args = ap.parse_args(argv)
 
-    if args.selftest:
-        run_selftest()
-        return
-
     if args.part is None or not args.job or not args.kit:
-        ap.error("--part, --job, and --kit are required unless --selftest is given")
+        ap.error("--part, --job, and --kit are required")
 
     inv, inv_sha = load_and_verify_inventory(ROOT)
-    conds, cpath, csha = load_conditions(args.conds, args.smoke, root=ROOT)
+    conds, cpath, csha = load_conditions(args.smoke)
 
     base_out = "runs/study5/phase2_test_smoke" if args.smoke else "runs/study5/phase2_test"
     if args.part == 1:

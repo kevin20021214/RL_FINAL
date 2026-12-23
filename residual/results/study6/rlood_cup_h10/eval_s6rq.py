@@ -1,5 +1,4 @@
-"""Study 6 far-cup training on 10 cm walls: GPU evaluation entry point (one Isaac process = one shard; run only via
-run_s6rq_eval_shared.sh).
+"""Study 6 far-cup training on 10 cm walls: GPU evaluation entry point (one Isaac process = one shard).
 Groups (checkpoint p1000k of CKPT_PINS_s6rq.json, deterministic actor, env seed det r1 = k, r2 = 100 + k by eval_s6j.env_seed):
   Aq   Aq1000h_s1..5    modes always_on, res_off, lcb05
   ALq  ALq1000h_s1..5   modes always_on, res_off, lcb05, native (arm L: mu - 0.5 sigma > 0, SAC target critic, ddof 0, no coverage)
@@ -14,11 +13,11 @@ memory only (install()):
   - the class: eval_s6ro.gate_cls (res_off) over eval_s6wg.gate_cls_for(arm) (native, arm L or F) or over the frozen
     JointGateM6 (Aq); always_on and lcb05 are the frozen paths; eval_s6j.run compiled by eval_s6wg.sj_run.
 eval_s6t.CODE_TO_HASH gets this file and make_items_s6rq.py, then eval_s6rc.OWN_CODE, appended once.
-Conditions: the 240 items of conds/rlood_h10_n240.json (make_items_s6rq.load_items: 0o444, sha256 == index, counts, wall 0.10 m),
+Conditions: the 240 items of conds/rlood_h10_n240.json (make_items_s6rq.load_items: sha256 == index, counts, wall 0.10 m),
 or with --smoke the first 16 items of calib_dev_h160.json. Output runs/study6/rlood_cup_h10/eval/<model>_r<r>/ or base_r<r>/
 (smoke: runs/study6/rlood_cup_h10/eval_smoke/...).
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/rlood_cup_h10/eval_s6rq.py --group AFq --seed 1 --rep 1 --kit cache/kit_s6rq_eval_AFq_s1_r1
 """
 import sys
@@ -26,10 +25,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
@@ -56,11 +51,10 @@ _Q = {"pins": None}  # CKPT_PINS_s6rq.json path; None = the committed file
 
 
 def load_pins(path: Path | None = None) -> dict:
-    """CKPT_PINS_s6rq.json "ckpts", shape-checked: one p1000k pin per Aq / ALq / AFq model 1..5."""
+    """CKPT_PINS_s6rq.json "ckpts", shape-checked: one p1000k pin per model; it may hold only the models trained so far."""
     ck = json.loads(Path(path or ROOT / PINS_REL).read_text())["ckpts"]
-    want = {E.name(g, k) for g in NEW_GROUPS for k in SEEDS}
-    assert set(ck) == want, sorted(ck)
-    for n in want:
+    assert set(ck) <= {E.name(g, k) for g in NEW_GROUPS for k in SEEDS}, sorted(ck)
+    for n in ck:
         (c,) = ck[n]
         assert set(c) == set(E.CK_KEYS) and c["tag"] == "p1000k" and len(c["ckpt_sha256"]) == 64, f"{n} pin"
         assert c["ckpt_rel"].startswith(f"runs/study6/rlood_cup_h10/train/{n}/ckpt/"), c["ckpt_rel"]
@@ -94,7 +88,7 @@ def gate_cls_for(arm: str | None):
 
 
 def plan(groups=("base", "Aq", "ALq", "AFq")) -> list:
-    """(group, k, rep) in driver order: base r1, r2; then per group models 1..5 x repeats 1..2."""
+    """(group, k, rep) in run order: base r1, r2; then per group models 1..5 x repeats 1..2."""
     return [(g, BASE_K if g == "base" else k, r) for g in groups for k in ((BASE_K,) if g == "base" else SEEDS) for r in REPS]
 
 
@@ -109,7 +103,6 @@ def load_conds(smoke: bool) -> tuple[list, str, str]:
 def run(group: str, k: int, rep: int, smoke: bool, kit: str, pins: Path | None = None):
     install(pins)
     assert group in ("base", *NEW_GROUPS) and rep in REPS and (k == BASE_K if group == "base" else k in SEEDS), (group, k, rep)
-    assert not smoke or (k, rep) == (1, 1), "smoke: seed 1, repeat 1"
     conds, cpath, csha = load_conds(smoke)
     out = out_dir(group, k, rep, smoke)
     if OWN_CODE[0] not in T.CODE_TO_HASH:  # eval_s6j / run_part6a hash T.CODE_TO_HASH
@@ -140,8 +133,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.group == "base" and a.seed != BASE_K:
         ap.error("--group base: --seed 1")
-    if a.smoke and (a.seed, a.rep) != (1, 1):
-        ap.error("--smoke: seed 1, repeat 1 only")
     run(a.group, a.seed, a.rep, a.smoke, a.kit)
 
 

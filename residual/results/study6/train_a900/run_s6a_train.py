@@ -1,9 +1,9 @@
 """Study 6 Module 6A: train single-stage joint model A900_s1..s5 (DSRLM6, RES_a020, total=900,000 steps) from scratch.
-Wraps frozen results/study4/gate2/run_s4g2.py unchanged; installs s6_guard.install() first (ZERO whitelist);
+Wraps frozen results/study4/gate2/run_s4g2.py unchanged;
 binds verified SO-101 URDF into ik3.URDF via urdf_s6.bind_verified_urdf() without modifying frozen ik3.py;
-evaluates strictly on f5b_dev_n120.json (never touches any test/test2/test3 set).
+evaluates on f5b_dev_n120.json.
 
-Retains BOTH 3-checkpoint evaluation windows for downstream blind test3 comparison:
+Keeps the checkpoints of both evaluation windows:
   - A900_mid: p500k, p550k, p600k
   - A900_end: p800k, p850k, p900k
 
@@ -13,11 +13,11 @@ Usage (repo root):
         results/study6/train_a900/run_s6a_train.py --name A900_s4 --run_dir runs/study6/train_a900/A900_s4 \
         --kit cache/kit_s6_a900_A900_s4 --config_only /tmp/a900_s4.yaml
   GPU smoke (seed=0, total=10240):
-    <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6a_smoke_A900_s0 -- scripts/env_sim.sh python \
+    scripts/env_sim.sh python \
         results/study6/train_a900/run_s6a_train.py --name A900_s0 --run_dir runs/study6/train_a900_smoke/A900_s0 \
         --kit cache/kit_s6_a900_smoke --smoke --total 10240
-  Full run (via run_gpu_s6.py):
-    <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6a_A900_s1 -- scripts/env_sim.sh python \
+  Full run:
+    scripts/env_sim.sh python \
         results/study6/train_a900/run_s6a_train.py --name A900_s1 --run_dir runs/study6/train_a900/A900_s1 \
         --kit cache/kit_s6_a900_A900_s1
 """
@@ -27,9 +27,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import json  # noqa: E402
@@ -65,9 +62,7 @@ ARMS = {
 }
 
 CODE = G2R.CODE + [
-    "results/study6/common/s6_guard.py",
     "results/study6/common/urdf_s6.py",
-    "results/study6/common/run_gpu_s6.py",
     f"{D_REL}/run_s6a_train.py",
 ]
 

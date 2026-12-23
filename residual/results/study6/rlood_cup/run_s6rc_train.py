@@ -13,8 +13,7 @@ How (in memory, this process only, before the frozen main runs; nothing on disk 
   - CODE += this file (code_sha256 in config.yaml); config key cup_far_train.
 The dev evaluations every 50,000 steps stay on f5b_dev_n120 (all 10 cells; monitoring only). Same CLI as the frozen runner
 (incl. --config_only). One patch per process (an Ao patch after an ALo patch is refused).
-usage (repo root): <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py s6rc_<NAME> \
-    -- scripts/env_sim.sh python results/study6/rlood_cup/run_s6rc_train.py --name <NAME> \
+usage (repo root): scripts/env_sim.sh python results/study6/rlood_cup/run_s6rc_train.py --name <NAME> \
     --run_dir runs/study6/rlood_cup/train/<NAME> --kit cache/kit_s6rc_<NAME> [--smoke --total 10240]
 """
 import re
@@ -23,10 +22,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 sys.path.insert(0, str(ROOT / "results/study6/joint_whengate"))
 import run_s6wg_train as W  # noqa: E402  (imports run_s6h_train as W.H)

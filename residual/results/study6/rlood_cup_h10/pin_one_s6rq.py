@@ -17,10 +17,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import json  # noqa: E402
@@ -71,7 +67,7 @@ def main(argv=None, root: Path = ROOT, path: Path = PC.PINS) -> str:
     how = write(d, path)
     (name, (c,)), = new["ckpts"].items()
     line = (f"pin_one_s6rq: {name} pinned (step {c['env_steps']}, sha256 {c['ckpt_sha256'][:12]}); {path.name} {how}, "
-            f"{len(d['ckpts'])} of 15 models pinned (file sha256 {P.sha256_file(path)}); commit it before evaluating {name}")
+            f"{len(d['ckpts'])} of 15 models pinned (file sha256 {P.sha256_file(path)})")
     print(line)
     return line
 

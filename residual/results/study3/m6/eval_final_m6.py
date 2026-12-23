@@ -13,7 +13,7 @@ The training run folder is only read; the runner's own run_dir is <out> (its emp
 Actor guard: on a fixed random input the loaded actor's deterministic output must differ from the zero-initialised
 actor's (all zeros; step-0 checkpoints exempt) and equal that of a second copy loaded independently from the file.
 Writes <out>/status.json, <out>/per_placement.csv (COLS), <out>/<label>/{eval,logs}/..., <out>/logs/vla_server.log.
-usage (repo root): <lerobot_so101 python> results/study3/m1_screen/run_gpu.py s3m6_final_<NAME> -- scripts/env_sim.sh \
+usage (repo root): scripts/env_sim.sh \
     python results/study3/m6/eval_final_m6.py --run_dir <training run> --name OURS-R0_s1 --out <out dir> \
     --kit <fresh Kit copy> --steps 500000,550000,600000 --sets final=<conds json>,ewide=<conds json> [--env_seed 0]
 """

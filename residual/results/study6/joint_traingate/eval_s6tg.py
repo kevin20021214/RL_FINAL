@@ -8,8 +8,8 @@ in memory (status.json code_sha256). Conditions: the 18 cm fixed-wall test file 
 --smoke the first 16 items of calib_dev_h160.json. Output runs/study6/joint_traingate/eval/det/A900_s<k>_r<r>/ (smoke:
 runs/study6/joint_traingate/eval_smoke/det/A900_s<k>_r<r>/).
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/joint_traingate/eval_s6tg.py --seed 1 --block det --rep 1 --kit cache/kit_s6tg_eval_s1_r1
 """
 import sys
@@ -17,10 +17,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import json  # noqa: E402

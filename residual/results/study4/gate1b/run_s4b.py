@@ -24,7 +24,7 @@ end, a checkpoint at the end; the loop's first save at 256 steps also happens, a
 conditions of the C3 file. Never a result.
 --config_only <path>: write the config.yaml the run would write (same function, no app, no run dir) and exit; every field
 is there (none needs the app).
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4b_<dsrl|res>_s0 -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study4/gate1b/run_s4b.py --name <NAME> --run_dir runs/study4/gate1b/<NAME> --kit cache/kit_s4b_<lower NAME>
 """
 import argparse

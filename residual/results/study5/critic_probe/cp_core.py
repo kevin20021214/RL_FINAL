@@ -22,11 +22,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-if __name__ == "__main__":
-    s5_guard.install()
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -455,7 +450,7 @@ def pair_table(std, gate):
             "neither": int((~s & ~g).sum()), "n": len(s), "outcome_changed": int((np.asarray(std) != np.asarray(gate)).sum())}
 
 
-# ---------------- CPU steps of the driver ----------------
+# ---------------- CPU steps ----------------
 def load_states(ck):
     return torch.load(OUT / "collect" / f"states_{ck}.pt", map_location="cpu", weights_only=False)
 

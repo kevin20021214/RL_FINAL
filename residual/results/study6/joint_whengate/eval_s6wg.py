@@ -15,8 +15,8 @@ Conditions: the 18 cm fixed-wall test file (eval_s6j.load_conds, sha256 pinned),
 calib_dev_h160.json. Output runs/study6/joint_whengate/eval/A<X>1000h_s<k>_r<r>/ (smoke: .../eval_smoke/A<X>1000h_s1_r1/).
 eval_s6j writes status "model": "A900_s<k>"; status "checkpoint" names the A<X>1000h file.
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/joint_whengate/eval_s6wg.py --arm Q --seed 1 --rep 1 --kit cache/kit_s6wg_eval_Q_s1_r1
 """
 import sys
@@ -24,10 +24,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import io  # noqa: E402

@@ -20,8 +20,7 @@ How (this process only; nothing on disk is edited):
 Seeds as the frozen runner derives them from k: seed = env_seed = k (run_s6a_train.main / config, make_env_f5b(16, k), runner
 seed k); gate_rng = default_rng([k, 5]) (results/study3/m5/dsrl_x.py line 84). The dev evaluations every 50,000 steps stay on
 f5b_dev_n120 (walls 4-14 cm, all cells; health signal only). Same CLI as the frozen runner (incl. --config_only).
-usage (repo root, via run_s6rq_train_shared.sh): <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py s6rq_<NAME> \
-    -- scripts/env_sim.sh python results/study6/rlood_cup_h10/run_s6rq_train.py --name <NAME> \
+usage (repo root): scripts/env_sim.sh python results/study6/rlood_cup_h10/run_s6rq_train.py --name <NAME> \
     --run_dir runs/study6/rlood_cup_h10/train/<NAME> --kit cache/kit_s6rq_<NAME> [--smoke --total 10240]
 """
 import re
@@ -30,10 +29,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 sys.path.insert(0, str(ROOT / "results/study6/rlood_cup"))
 import run_s6rc_train as RC  # noqa: E402  (imports run_s6wg_train as RC.W, run_s6h_train as RC.H)

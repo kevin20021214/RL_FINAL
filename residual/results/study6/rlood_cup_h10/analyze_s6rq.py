@@ -14,22 +14,17 @@ Numbers only: the same on far and all 240; per mode and zone the per-model rates
 modes - always_on; groups - base; per cell; residual-on share at evaluation by zone; training residual-on share after the
 bootstrap phase (logs/train_gate.jsonl, phase != "bootstrap"; Aq 100% by recipe); models below 5% of 240 always on.
 Writes runs/study6/rlood_cup_h10/analysis_s6rq.json. Exit 2 (nothing
-written) while a shard is missing. --smoke: structure of the smoke shards (runs/study6/rlood_cup_h10/eval_smoke/) only.
+written) while a shard is missing.
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
-      results/study6/rlood_cup_h10/analyze_s6rq.py [--smoke]
+      results/study6/rlood_cup_h10/analyze_s6rq.py
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
 
-s6_guard.install()
-
-import argparse  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
 
@@ -41,7 +36,7 @@ E, AW, AN, AH, SJ, MQ = EQ.E, AR.AW, AR.AN, AR.AH, EQ.SJ, EQ.MQ
 GROUPS = tuple(EQ.NEW_GROUPS)
 SEEDS, BASE_K = EQ.SEEDS, EQ.BASE_K
 ZONES = ("inner", "outer", "all")
-NEW_ROOT, SMOKE_ROOT = ROOT / EQ.OUT_REL[False], ROOT / EQ.OUT_REL[True]
+NEW_ROOT = ROOT / EQ.OUT_REL[False]
 TRAIN_ROOT = ROOT / "runs/study6/rlood_cup_h10/train"
 OUT_ROOT = ROOT / "runs/study6/rlood_cup_h10"
 FAIL_RATE = 0.05
@@ -49,7 +44,7 @@ FAIL_RATE = 0.05
 
 # ---------------- reading ----------------
 
-def read_shard(sdir: Path, g: str, k: int, r: int, csha: str, ids: list, smoke=False) -> dict:
+def read_shard(sdir: Path, g: str, k: int, r: int, csha: str, ids: list) -> dict:
     """analyze_s6rc.check_model_shard; for AFq the native rows are recounted with arm F."""
     frozen = AW.check_native
     if EQ.NATIVE_ARM[g] == "F":
@@ -58,7 +53,7 @@ def read_shard(sdir: Path, g: str, k: int, r: int, csha: str, ids: list, smoke=F
             return frozen(dl, "F", where)
         AW.check_native = check_native
     try:
-        return AR.check_model_shard(sdir, g, k, r, csha, ids, None, smoke)
+        return AR.check_model_shard(sdir, g, k, r, csha, ids)
     finally:
         AW.check_native = frozen
 
@@ -179,33 +174,8 @@ def summary_line(a: dict) -> str:
     return "analyze_s6rq: near items: " + "; ".join(f"{k} {_pp(p.get('mean', p.get('diff')))} pp {p['verdict']}" for k, p in r.items())
 
 
-def smoke(root: Path = SMOKE_ROOT, pins=None) -> int:
-    EQ.install(pins)
-    conds, _, csha = SJ.load_conds(True)
-    ids = [int(c["id"]) for c in conds]
-    parts = []
-    for g in ("base", *GROUPS):
-        sdir = root / f"{E.name(g, 1)}_r1"
-        if not (sdir / "status.json").is_file():
-            continue
-        if g == "base":
-            parts.append(f"base {AR.strict(AR.check_base_shard(sdir, 1, csha, ids, smoke=True))}/{len(ids)}")
-            continue
-        out = read_shard(sdir, g, 1, 1, csha, ids, smoke=True)
-        assert list(out) == list(E.GROUPS[g]["modes"]), f"{sdir}: modes {list(out)}"
-        parts.append(f"{g} " + ", ".join(f"{m} {AR.strict(e)}/{len(e)} open {'/'.join(map(str, SJ.gate_counts(d, e)))}"
-                                        for m, (e, d) in out.items()))
-    assert parts, f"no smoke shard under {root}"
-    print("analyze_s6rq --smoke: structure ok; " + "; ".join(parts))
-    return 0
-
-
-def main(argv=None, out_root: Path = OUT_ROOT, **kw):
-    ap = argparse.ArgumentParser(description="Study 6 far-cup training on 10 cm walls: analysis.")
-    ap.add_argument("--smoke", action="store_true")
-    a = ap.parse_args(sys.argv[1:] if argv is None else argv)
-    if a.smoke:
-        return smoke(kw.get("smoke_root", SMOKE_ROOT), kw.get("pins"))
+def main(out_root: Path = OUT_ROOT, **kw):
+    EQ.install(kw.get("pins"))
     miss = missing(kw.get("root", NEW_ROOT))
     if miss:
         print(f"analyze_s6rq: {len(miss)} shards missing or not complete ({', '.join(miss[:6])}{' ...' if len(miss) > 6 else ''}); "

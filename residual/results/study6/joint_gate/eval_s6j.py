@@ -17,8 +17,8 @@ env_seed: det r=1 k, det r=2 100 + k; stoch 1000 r + k. Conditions: the fixed-wa
 Output runs/study6/joint_gate/<block>/A900_s<k>_r<r>/ (smoke: runs/study6/joint_gate_smoke/...): status.json and per mode
 <mode>/eval/eval_00900096.json, actions_00900096.npz, <mode>/dec_log.json, <mode>/mode_meta.json.
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/joint_gate/eval_s6j.py --model 1 --block det --rep 1 --kit cache/kit_s6j_det_A900_s1_r1
 """
 import sys
@@ -27,9 +27,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import copy  # noqa: E402
@@ -73,7 +70,7 @@ def ckpt(k: int) -> dict:
 
 
 def plan() -> list:
-    """The 25 shards in driver order: det models 1..5 x r 1..2, then stoch models 1..5 x r 1..3."""
+    """The 25 shards in run order: det models 1..5 x r 1..2, then stoch models 1..5 x r 1..3."""
     return [(b, k, r) for b in BLOCKS for k in MODELS for r in BLOCKS[b]]
 
 

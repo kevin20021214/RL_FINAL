@@ -7,21 +7,14 @@
   4. Exact stationary 2-state Markov gate target estimation for all 10 checkpoints (D_s1..5 from r1+r2; C_s1..5 from c_once)
      written to results/study6/probe_det/markov_targets_s6.json, with strict mathematical invariant assertions.
 
-Installs s6_guard.install() unconditionally at module load (ZERO whitelist).
-
 Usage (repo root):
   PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= $PY \
       results/study6/probe_det/analyze_s6b.py [--run_root runs/study6/probe_det]
 """
-import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402

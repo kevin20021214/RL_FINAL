@@ -14,9 +14,8 @@ How (patched in memory, in this process only, before the frozen main runs):
   - RUN_ROOT -> runs/study6/highwall_train[_smoke]; run_s5p2.expected_source_rel -> runs/study6/highwall_train[_smoke]/
     S1h_s<k> / Wh_s<k> for EVERY seed (studies 4/5 read s1..3 from runs/study4/gate2).
   - CODE += this file (code_sha256 in config.yaml); config() adds highwall_train: true.
-Same CLI as the frozen runners (incl. --config_only). Installs s6_guard first.
-usage (repo root): <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6h_<NAME> -- \
-    scripts/env_sim.sh python results/study6/highwall_train/run_s6h_train.py --name <NAME> \
+Same CLI as the frozen runners (incl. --config_only).
+usage (repo root): scripts/env_sim.sh python results/study6/highwall_train/run_s6h_train.py --name <NAME> \
     --run_dir runs/study6/highwall_train/<NAME> --kit cache/kit_s6h_<NAME> [--stage1_run <dir>] [--fork_run <dir>]
 """
 import sys
@@ -25,9 +24,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import re  # noqa: E402
 

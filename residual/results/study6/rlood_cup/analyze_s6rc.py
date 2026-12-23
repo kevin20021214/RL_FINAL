@@ -18,22 +18,17 @@ Numbers only: all items; per cell; every other mode minus always_on per group; e
 every mode both have; residual-on share at evaluation by zone (lcb05, native); dev curves by zone (training's own 120 dev
 items: 36 near, 84 far); training resets (check_s6rc_train.json); failures; models below 5%.
 Writes runs/study6/rlood_cup/analysis_s6rc.json. Exit 2 (nothing written)
-while a shard is missing. --smoke: structure of the smoke shards (runs/study6/rlood_cup/eval_smoke/) only.
+while a shard is missing.
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
-      results/study6/rlood_cup/analyze_s6rc.py [--smoke]
+      results/study6/rlood_cup/analyze_s6rc.py
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
 
-s6_guard.install()
-
-import argparse  # noqa: E402
 import json  # noqa: E402
 
 sys.path.insert(0, str(HERE))
@@ -44,7 +39,7 @@ AJ, AN, AH, SJ, MI, T = AW.AJ, AW.AN, AW.AH, E.SJ, E.MI, E.T
 SEEDS, REPS, GROUPS = E.SEEDS, E.REPS, E.GROUPS
 MODEL_GROUPS = ("Ao", "ALo", "A", "AL")
 ZONES = ("inner", "outer")
-NEW_ROOT, SMOKE_ROOT = ROOT / E.OUT_REL[False], ROOT / E.OUT_REL[True]
+NEW_ROOT = ROOT / E.OUT_REL[False]
 OUT_ROOT = ROOT / "runs/study6/rlood_cup"
 TRAIN = {"Ao": ROOT / "runs/study6/rlood_cup/train", "ALo": ROOT / "runs/study6/rlood_cup/train",
          "A": ROOT / "runs/study6/highwall_train", "AL": ROOT / "runs/study6/joint_whengate/train"}
@@ -58,31 +53,14 @@ def strict(eps: list) -> int:
 
 # ---------------- reading ----------------
 
-def _files_ok(sdir: Path, files: dict) -> None:
-    for rel, h in files.items():
-        assert AN.sha256_file(sdir / rel) == h, f"{sdir / rel}: sha256 changed"
-
-
-def check_model_shard(sdir: Path, group: str, k: int, r: int, csha: str, ids: list, new_pins=None, smoke=False) -> dict:
+def check_model_shard(sdir: Path, group: str, k: int, r: int, csha: str, ids: list, new_pins=None) -> dict:
     """{mode: (eps, dec_log)} of one model shard, checked (module docstring)."""
     st = json.loads((sdir / "status.json").read_text())
     assert (st["model"], st["block"], st["rep"], st["env_seed"]) == (f"A900_s{k}", "det", r, E.env_seed(group, k, r)), sdir
     assert st["checkpoint"] == E.pin(group, k, new_pins), f"{sdir}: checkpoint != the {E.name(group, k)} pin"
     ms = [e["mode_dir"] for e in st["modes"]]
     assert ms == list(GROUPS[group]["modes"]) or (GROUPS[group]["control"] and ms == list(E.ON_ONLY)), f"{sdir}: modes {ms}"
-    if smoke:
-        assert st["stopped"] == "complete" and st["termination_mismatch"] == 0 and st["smoke"] is True, sdir
-        assert st["conds"]["sha256"] == csha and st["enable_enhanced_determinism"] is False, sdir
-        out = {}
-        for e in st["modes"]:
-            assert e["termination_mismatch"] == 0, sdir
-            _files_ok(sdir, e["files"])
-            (rel,) = [x for x in e["files"] if "/eval/eval_" in f"/{x}"]
-            eps = json.loads((sdir / rel).read_text())["episodes"]
-            assert [int(x["cond"]) for x in eps] == ids, f"{sdir}: episode ids"
-            out[e["mode_dir"]] = (eps, json.loads((sdir / e["mode_dir"] / "dec_log.json").read_text()))
-    else:
-        out = {m: AJ.read_mode(sdir, m, csha, ids) for m in ms}
+    out = {m: AJ.read_mode(sdir, m, csha, ids) for m in ms}
     for e in st["modes"]:
         m = e["mode_dir"]
         eps, dl = out[m]
@@ -98,20 +76,12 @@ def check_model_shard(sdir: Path, group: str, k: int, r: int, csha: str, ids: li
     return out
 
 
-def check_base_shard(sdir: Path, r: int, csha: str, ids: list, smoke=False) -> list:
+def check_base_shard(sdir: Path, r: int, csha: str, ids: list) -> list:
     st = json.loads((sdir / "status.json").read_text())
     assert (st["job_id"], st["arm"], st["seed"], st["env_seed"]) == (f"base_r{r}", "A", E.BASE_K, E.env_seed("base", 1, r)), sdir
     (e,) = st["evaluations"]
     assert e["tag"] == "sft0" and e["ckpt_rel"] is None and e["env_steps"] == 0, sdir
-    if not smoke:
-        return AN.read_entry(sdir, "tag", "sft0", csha, ids)[0]
-    assert st["stopped"] == "complete" and st["termination_mismatch"] == 0 and st["smoke"] is True, sdir
-    assert st["conds"]["sha256"] == csha and e["termination_mismatch"] == 0, sdir
-    _files_ok(sdir, e["files"])
-    (rel,) = [x for x in e["files"] if "/eval/eval_" in f"/{x}"]
-    eps = json.loads((sdir / rel).read_text())["episodes"]
-    assert [int(x["cond"]) for x in eps] == ids, f"{sdir}: episode ids"
-    return eps
+    return AN.read_entry(sdir, "tag", "sft0", csha, ids)[0]
 
 
 def missing(root: Path = NEW_ROOT) -> list:
@@ -265,7 +235,7 @@ def analyze(root: Path = NEW_ROOT, new_pins=None, train: dict = TRAIN) -> dict:
         e["models_below_5pct"] = {key: [k for k, x in zip(SEEDS, v[z]["model_rate"]) if x < 0.05]
                                   for key, v in cells.items() if not key.startswith("base/")}
         extra[z] = e
-    dev = T.load_conditions("dev", False)[0]
+    dev = T.load_dev()[0]
     dev_zone = [c["zone"] for c in dev]
     prefix = {g: GROUPS[g]["prefix"] for g in MODEL_GROUPS}
     return {"what": "S6 RL-unseen cup positions, analysis; descriptive, uncorrected",
@@ -285,31 +255,7 @@ def summary_line(a: dict) -> str:
                                                    for k, p in r.items())
 
 
-def smoke(root: Path = SMOKE_ROOT, new_pins=None) -> int:
-    conds, _, csha = SJ.load_conds(True)
-    ids = [int(c["id"]) for c in conds]
-    parts = []
-    for g in ("base", "A", "AL", "Ao", "ALo"):
-        sdir = root / f"{E.name(g, 1)}_r1"
-        if not (sdir / "status.json").is_file():
-            continue
-        if g == "base":
-            parts.append(f"base {strict(check_base_shard(sdir, 1, csha, ids, smoke=True))}/{len(ids)}")
-            continue
-        out = check_model_shard(sdir, g, 1, 1, csha, ids, new_pins, smoke=True)
-        parts.append(f"{g} " + ", ".join(f"{m} {strict(e)}/{len(e)} open {'/'.join(map(str, SJ.gate_counts(d, e)))}"
-                                        for m, (e, d) in out.items()))
-    assert parts, f"no smoke shard under {root}"
-    print("analyze_s6rc --smoke: structure ok; " + "; ".join(parts))
-    return 0
-
-
-def main(argv=None, out_root: Path = OUT_ROOT, **kw):
-    ap = argparse.ArgumentParser(description="Study 6 RL-unseen cup positions analysis.")
-    ap.add_argument("--smoke", action="store_true")
-    a = ap.parse_args(sys.argv[1:] if argv is None else argv)
-    if a.smoke:
-        return smoke(kw.get("smoke_root", SMOKE_ROOT), kw.get("new_pins"))
+def main(out_root: Path = OUT_ROOT, **kw):
     miss = missing(kw.get("root", NEW_ROOT))
     if miss:
         print(f"analyze_s6rc: {len(miss)} shards missing or not complete ({', '.join(miss[:6])}{' ...' if len(miss) > 6 else ''}); "

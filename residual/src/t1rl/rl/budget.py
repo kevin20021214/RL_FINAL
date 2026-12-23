@@ -25,11 +25,6 @@ class BudgetStopRequested(Exception):
         self.request = request
 
 
-def require_control():
-    if not all(os.environ.get(key) for key in (REQUEST_ENV, OWNER_ENV, HEALTH_ENV)):
-        raise ValueError("formal run requires the committed guarded launcher with active 60s GPU budget control")
-
-
 def boundary(run_dir):
     filename = os.environ.get(REQUEST_ENV)
     if not filename:

@@ -8,7 +8,7 @@ and calls the original launch with settle_check's own arguments. t1rl.app.close 
 was patched, code sha256 of settle_check.py and this file, candidates sha256, smoke) to the output json settle_check has
 just written, before the original close (which may end the process).
 --smoke: only the first 16 conditions, written to <out stem>_cands_smoke16.json next to the output (refused if present).
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4a_settle_<c> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study4/gate1a/settle_s4a.py --cands <candidates json> --out <json> --kit <fresh Kit copy> [--smoke]
 """
 import argparse

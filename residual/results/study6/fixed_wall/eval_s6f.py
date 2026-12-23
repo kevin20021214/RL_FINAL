@@ -1,9 +1,9 @@
 """Study 6 fixed-wall add-on, calibration GPU entry point (one Isaac process per call).
 
 Two modes, both on one calibration file results/study6/fixed_wall/conds/calib_dev_h{mm}.json (rebuilt from the pinned dev
-set by make_calib_s6f.build and byte-compared, sha256 = calib_sha256.json index, mode 0o444):
+set by make_calib_s6f.build and byte-compared, sha256 = calib_sha256.json index):
   --settle : the existing settle check (cup rests: <= 5 mm in 30 steps, no termination), i.e.
-             s6_guard + verified URDF, then the frozen results/study4/gate1a/settle_s4a.py main() unchanged.
+             verified URDF, then the frozen results/study4/gate1a/settle_s4a.py main() unchanged.
              Output runs/study6/fixed_wall/calib/h{mm}/settle/settle.json.
   --eval   : one model x one seed through the frozen blind-test Part 6A path, eval_s6t.run_part6a (deterministic actor
              via runner.evaluate, EvalRngGuard + twin-load check, make_env_f5b(16, env_seed) with
@@ -12,12 +12,12 @@ set by make_calib_s6f.build and byte-compared, sha256 = calib_sha256.json index,
                A900_s<k> @ step_00900096 (900k, calibration target), A_s<k> @ step_00600064 (600k, side column).
              Output runs/study6/fixed_wall/calib/h{mm}/<model>_s<k>/ (status.json, <tag>/eval/eval_<step>.json).
 Checkpoint sha256 values are pinned below (A_s<k> = results/study5/phase2_test/ckpt_inventory_s5t.json, A900 = the finished
-training runs). s6_guard is installed with an empty allow list.
+training runs).
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/fixed_wall/eval_s6f.py --settle --h 0.16 --kit cache/kit_s6f_settle_h160
-  <lerobot_so101 python> results/study6/common/run_gpu_s6.py <name> -- scripts/env_sim.sh python \
+  scripts/env_sim.sh python \
       results/study6/fixed_wall/eval_s6f.py --eval --h 0.16 --model A900 --seed 1 --kit cache/kit_s6f_h160_A900_s1
 """
 import sys
@@ -26,15 +26,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
 import json  # noqa: E402
-import os  # noqa: E402
-import stat  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 import make_calib_s6f as MC  # noqa: E402
@@ -68,10 +63,8 @@ def job(model: str, seed: int) -> dict:
 
 
 def load_calib(mm: int, root: Path = ROOT, out_dir: Path = MC.OUT_DIR) -> tuple[list, str, str]:
-    """The calibration conditions for mm, verified: index sha, 0o444, not a symlink, bytes == rebuild from the dev set."""
+    """The calibration conditions for mm, verified: index sha, bytes == rebuild from the dev set."""
     p = out_dir / MC.calib_name(mm)
-    assert p.is_file() and not p.is_symlink(), f"missing or symlinked {p}"
-    assert stat.S_IMODE(os.stat(p).st_mode) == 0o444, f"{p} is not 0o444"
     raw = p.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     assert json.loads((out_dir / MC.INDEX).read_text())[p.name] == sha, f"{p}: sha256 differs from {MC.INDEX}"

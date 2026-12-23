@@ -7,7 +7,7 @@ config.yaml = run_ronly.config's keys and values (RONLY-R0_s1's) with: group CHU
 actor_dim (80 / 10), code_sha256 + the chunk files, and chunk.* (base, mode, mapping, critic action).
 Locked reading: see dsrl_chunk.py's docstring (far lift summed over 500k / 550k / 600k >= 36/180).
 Smoke mode (--smoke, needs --total <= 5,000): warm-up 64 decisions, no evaluation, one save at the end (as RONLY).
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3chunk_<NAME> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study3/chunk/run_chunk.py --name <NAME> --run_dir runs/study3/chunk/<NAME> --kit cache/kit_s3chunk_<name>
 """
 import argparse

@@ -25,8 +25,7 @@ phase ("bootstrap" | "gate"), n_critic, stage, on, confident, coverage, a_mean, 
 How: run_s6h_train.patch_a1000() and then, in memory only: names A<X>1000h_s<k>, RUN_ROOT runs/study6/joint_whengate/
 train[_smoke], CODE += this file, config key when_gate, and run_s6a_train's V1 -> a proxy whose
 guarded(DSRLM6, ...) returns run_s4b.guarded(WhenGateM6, ...). Same CLI as the frozen runner (incl. --config_only).
-usage (repo root, via the driver): <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py s6wg_<NAME> -- \
-    scripts/env_sim.sh python results/study6/joint_whengate/run_s6wg_train.py --name <NAME> \
+usage (repo root): scripts/env_sim.sh python results/study6/joint_whengate/run_s6wg_train.py --name <NAME> \
     --run_dir runs/study6/joint_whengate/train/<NAME> --kit cache/kit_s6wg_<NAME> [--smoke --total 10240]
 """
 import re
@@ -35,10 +34,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import numpy as np  # noqa: E402
 

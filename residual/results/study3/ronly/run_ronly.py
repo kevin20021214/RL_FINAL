@@ -8,7 +8,7 @@ config.yaml = RES-R0's keys (variant RES_a020, so the P0 / M5 / M6 analysis code
 variant_params.target_entropy, dsrl.target_entropy, dsrl.w_dim, dsrl_overrides -2.5 / 5, plus the markers ronly,
 actor_dim, w_sent.
 Smoke mode (--smoke, needs --total <= 5,000): as run_m6.py's (warm-up 64 decisions, no evaluation, one save at the end).
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3m6_<NAME> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study3/ronly/run_ronly.py --name <NAME> --run_dir runs/study3/ronly/<NAME> --kit cache/kit_s3ronly_<name>
 """
 import argparse

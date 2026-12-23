@@ -1,5 +1,5 @@
 """Study 5 Phase 2A: per-run health check after each GPU training job (CPU, read-only on run logs/ckpts; writes
-<run_dir>/check_s5p2.json). Installs s5_guard.install() first (no allow=).
+<run_dir>/check_s5p2.json).
 Reuses Study 4 gate-2 checks (check_s4g2 / check_s4b3, unchanged) across all 10 Phase 2A arms (S1, W, B, C, D, A, E,
 B600, Dlcb05, Eent185), adding:
   - Dlcb05 filter checks: a_std / lcb05 / shadow_pass_mean / shadow_pass_lcb05 non-null, shadow_pass == shadow_pass_lcb05,
@@ -15,10 +15,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-s5_guard.install()
 
 import json  # noqa: E402
 import math  # noqa: E402

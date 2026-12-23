@@ -20,7 +20,7 @@ logs/episodes.jsonl is created empty if missing before runner.run (the frozen ph
 status.json / config.yaml = run_s4b3's plus the blocks stage1 / fork / warmup / filter / s4g2 / j6, base_id and step0_head.
 --config_only <path>: the config.yaml the run would write (no app, no run dir; the stage1 / fork dirs need not exist: the
 blocks say "pending").
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4g2_s<k>_<arm> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study4/gate2/run_s4g2.py --name <NAME> --run_dir runs/study4/gate2/<NAME> --kit cache/kit_s4g2_<NAME> [--stage1_run
     <dir>] [--fork_run <dir>]
 """

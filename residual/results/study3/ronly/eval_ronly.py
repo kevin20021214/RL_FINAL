@@ -11,7 +11,7 @@ exactly four things, in this process only:
      "dsrl_ronly.DSRLRonly" and wrapper = this file is added.
 Everything else is E.main's: checkpoint pick, actor-only load and guards, sets, env seed, deterministic actor, outputs
 <out>/<label>/eval/eval_<step>.json, actions_<step>.npz, <out>/per_placement.csv (same columns), status.json.
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3m6_ewide_<NAME> -- scripts/env_sim.sh \
+usage (repo root): scripts/env_sim.sh \
     python results/study3/ronly/eval_ronly.py --run_dir <training run> --name RONLY-R0_s1 --out <out dir> \
     --kit <fresh Kit copy> --steps 500000,550000,600000 --sets ewide=<conds json> --env_seed 0
 """

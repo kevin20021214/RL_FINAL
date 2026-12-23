@@ -362,7 +362,6 @@ class Residual(DSRL):
     def load_latest(self):
         ck = os.path.join(self.run_dir, "ckpt")
         st, bs, path, manifest = read_checkpoint_pair(ck, map_location=self.dev, allow_legacy=True)
-        # Legacy mismatches fail closed; inspect_recovery.py supplies a read-only inventory.
         if not hasattr(self, "attempt_id"):
             attempt = new_attempt(self.run_dir, {"entrypoint": "direct_load_latest"}, resume=True)
             self.attempt_id, self.attempt_segment = attempt["attempt_id"], attempt["segment"]

@@ -176,71 +176,32 @@ The runner records the selected environment path, SHA-256, exact ranges, and whe
 
 RL trains only on far cups (`cup_x` 0.91–1.05 m). The evaluation uses 120 near and 120 far placements. All walls are 10 cm high.
 
-| `--arm` | `--group` | Model | Training |
-|---|---|---|---|
-| `q` | `Aq` | `Aq1000h_s<k>` | Joint model, residual always on after 100,000 steps |
-| `Lq` | `ALq` | `ALq1000h_s<k>` | Joint model with the DCP-LCB gate (beta 0.5) in training |
-| `Fq` | `AFq` | `AFq1000h_s<k>` | Joint model with the QADV-floor gate in training |
+| Model | Training |
+|---|---|
+| `Aq1000h_s<k>` | Joint model, residual always on after 100,000 steps |
+| `ALq1000h_s<k>` | Joint model with the DCP-LCB gate (beta 0.5) in training |
+| `AFq1000h_s<k>` | Joint model with the QADV-floor gate in training |
 
-### Prepare
-
-1. Set the variables in every new shell.
+1. Set the paths.
 
    ```bash
-   export PY=<conda folder>/envs/lerobot_so101/bin/python
    export SO101_URDF=<absolute path of so101_new_calib.urdf>
    export T1RL_HF_HOME=<Hugging Face cache with SmolVLM2>
-   export CONDA_BIN=<folder of the conda command>   # only if conda is not in PATH
    ```
 
-2. Make the placement files read-only. The programs refuse other permissions, and git does not keep them.
+2. If you train your own models, delete `results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json`. The file holds the sha256 values of our checkpoints.
+
+3. Run the script. A step whose output exists is skipped.
 
    ```bash
-   chmod 444 results/study6/rlood_cup_h10/conds/rlood_h10_n240.json results/study6/fixed_wall/conds/calib_dev_h160.json
+   scripts/reproduce_far_cup.sh
    ```
 
-3. If you train your own models, delete `results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json`. The file holds the sha256 values of our checkpoints.
+   The script trains each model with seeds 1–5 and evaluates each model two times. It also evaluates SmolVLA alone.
+   After the last evaluation, it writes the comparison to `runs/study6/rlood_cup_h10/analysis_s6rq.json`.
 
-4. Make the output folders.
+To train only some of the models, set `MODELS` and `SEEDS`:
 
-   ```bash
-   mkdir -p runs/study6/rlood_cup_h10/{train_smoke,train,eval_smoke,eval}
-   ```
-
-### Train and evaluate
-
-Run one driver at a time. Each driver waits until the GPU has 14,000 MiB of free memory. If the last line of the output ends with `; stop`, the driver found a problem.
-
-1. Evaluate SmolVLA alone.
-
-   ```bash
-   bash results/study6/rlood_cup_h10/run_s6rq_eval_one.sh --group base --smoke
-   bash results/study6/rlood_cup_h10/run_s6rq_eval_one.sh --group base
-   ```
-
-2. Train one model. The driver also runs the health check.
-
-   ```bash
-   bash results/study6/rlood_cup_h10/run_s6rq_train_shared.sh --arm q --smoke
-   bash results/study6/rlood_cup_h10/run_s6rq_train_shared.sh --arm q --seeds 1
-   ```
-
-3. Record the sha256 of the checkpoint and commit the file. The evaluation accepts only a committed file.
-
-   ```bash
-   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY results/study6/rlood_cup_h10/pin_one_s6rq.py --group Aq --seed 1
-   git add results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json && git commit -m "pin Aq1000h_s1"
-   ```
-
-4. Evaluate the model.
-
-   ```bash
-   bash results/study6/rlood_cup_h10/run_s6rq_eval_one.sh --group Aq --smoke
-   bash results/study6/rlood_cup_h10/run_s6rq_eval_one.sh --group Aq --seeds 1
-   ```
-
-   If the computer does not have the model of seed 1, use `run_s6rq_eval_tm.sh` and add `--smoke-seed <k>` to both commands.
-
-5. Do steps 2 to 4 for every arm and for seeds 1–5.
-
-After the last evaluation, the driver writes the comparison to `runs/study6/rlood_cup_h10/analysis_s6rq.json`.
+```bash
+MODELS=Aq SEEDS="1 2" scripts/reproduce_far_cup.sh
+```

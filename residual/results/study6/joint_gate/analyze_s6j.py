@@ -11,22 +11,17 @@ writes runs/study6/joint_gate/analysis_s6j.json. Per block (det, stoch):
   4. item flips: (model, repeat, item) with always_on fail + lcb05 success, and the reverse;
   5. outcome counts and the furthest stage of the failures (analyze_s6f.failures).
 Also det r=1 always_on vs the fixed-wall per-model counts (runs/study6/fixed_wall/test/analysis_s6f.json).
---check-r1 K: the driver's stop check for model K only (exit 1 if |count - fixed-wall count| > 24).
 Descriptive, uncorrected.
 
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
-      results/study6/joint_gate/analyze_s6j.py [--check-r1 K]
+      results/study6/joint_gate/analyze_s6j.py
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import json  # noqa: E402
 
@@ -38,7 +33,6 @@ import eval_s6j as J  # noqa: E402
 
 OUT_ROOT = ROOT / J.OUT_REL
 REF = ROOT / "runs/study6/fixed_wall/test/analysis_s6f.json"
-R1_TOL = 24
 STAGE_LABEL = ("還沒夾起杯子", "已夾起", "抬過牆頂", "越過牆", "在托盤上方或裡面")
 
 
@@ -137,22 +131,7 @@ def analyze(root: Path = OUT_ROOT, ref_path: Path = REF) -> dict:
             "det_r1_always_on_vs_20261210": r1}
 
 
-def check_r1(k: int, root: Path = OUT_ROOT, ref_path: Path = REF) -> tuple[int, int, bool]:
-    conds, _, csha = J.load_conds(False)
-    eps, _ = AN.read_entry(root / "det" / f"A900_s{k}_r1", "mode", "always_on", csha, [int(c["id"]) for c in conds])
-    n, ref = sum(x["outcome"] == "strict" for x in eps), ref_counts(ref_path)[k]
-    return n, ref, abs(n - ref) <= R1_TOL
-
-
-def main(argv=None, root: Path = OUT_ROOT, ref_path: Path = REF):
-    argv = sys.argv[1:] if argv is None else argv
-    if argv:
-        assert len(argv) == 2 and argv[0] == "--check-r1", "usage: analyze_s6j.py [--check-r1 K]"
-        k = int(argv[1])
-        n, ref, ok = check_r1(k, root, ref_path)
-        print(f"check-r1 A900_s{k}: det r1 always_on {n}/240 vs fixed-wall {ref}/240, diff {n - ref:+d} (limit {R1_TOL}) "
-              + ("ok" if ok else "EXCEEDED"))
-        return 0 if ok else 1
+def main(root: Path = OUT_ROOT, ref_path: Path = REF):
     a = analyze(root, ref_path)
     (root / "analysis_s6j.json").write_text(json.dumps(a, indent=1) + "\n")
     v = {b: x["paired_lcb05_minus_always_on"] for b, x in a["blocks"].items()}

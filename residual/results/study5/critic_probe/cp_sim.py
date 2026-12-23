@@ -2,7 +2,7 @@
   --job selfcheck   D_s1@300k behaviour; SELFCHECK rounds: snapshot 16 envs at a decision, run HORIZON chunks (original),
                     restore twice and replay the recorded targets open loop (A, B), one state into all 16 envs (parallel);
                     images / features / VLA raw after restore + rerenders vs the original -> selfcheck.json (pass / fail
-                    against cp_core.TOL; the driver stops on fail)
+                    against cp_core.TOL; exit code 1 on fail)
   --job collect     per checkpoint (D_s1-3 @300,032, W_s1-3 @50,176) COLLECT_CHUNKS decisions of the run's own training
                     behaviour (D: sampled a_r, forced 10 % or A_mean > 0; W: one coin per episode) from F5B training resets
                     (make_env_f5b, env seed 5201, never a condition file); every decision row: full snapshot, inputs, a_r,
@@ -17,18 +17,13 @@
 Every model file: sha256 = ckpt_pins.json and its committed manifest before torch.load (cp_core.verified_bytes); every
 Stage 1 actor: FrozenStage1 (study 4's reader) and its model sha256 = the pin. Nothing under src/, configs/, results/study3/,
 results/study4/ changes: dsrl_g2.Stage2 is subclassed, run_s4g2 (eval_conds, S3.verify_sft / SFT, M.launch / shutdown) imported.
-usage (repo root): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5cp_<job> -- \
-    scripts/env_sim.sh python results/study5/critic_probe/cp_sim.py --job <job> --kit cache/kit_s5_cp_<job>
+usage (repo root): scripts/env_sim.sh python results/study5/critic_probe/cp_sim.py --job <job> --kit cache/kit_s5_cp_<job>
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-s5_guard.install()
 
 import argparse  # noqa: E402
 import copy  # noqa: E402
@@ -50,7 +45,7 @@ S3, M = G2R.S3, G2R.M
 JOBS = ("selfcheck", "collect", "paired", "evaldiag")
 ENV_SEED = {"selfcheck": 5200, "collect": 5201, "paired": 5202, "evaldiag": 5203}
 CODE = ["results/study5/critic_probe/cp_sim.py", "results/study5/critic_probe/cp_core.py",
-        "results/study5/critic_probe/ckpt_pins.json", "results/study5/common/s5_guard.py",
+        "results/study5/critic_probe/ckpt_pins.json",
         "results/study4/gate2/dsrl_g2.py", "results/study4/gate2/run_s4g2.py", "src/t1rl/rl/dsrl.py", "src/t1rl/rl/sac.py",
         "src/t1rl/rl/reward.py", "results/study3/m5/dsrl_x.py", "results/study4/gate1b_v3/f5b_env.py"]
 

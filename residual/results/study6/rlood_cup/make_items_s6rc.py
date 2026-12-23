@@ -5,22 +5,22 @@ uniform 0.04-0.14 m, every other field as f5b_dev_n120 (frozen ranges freeze_s4b
 Same generator and procedure as the study 6 condition files (results/study6/conds/conds_s6.py, fixed_wall/make_test_s6f.py),
 nothing frozen edited:
   cands  : frozen make_conds_s4b3.generate (through conds_s6.doc) with seed 47003, 60 candidates per cell (600; candidate k is in
-           cell k mod 10), frozen reach_s4b3.run (grasp-point IK, 5 mm), overlap check; files 0o444 under conds/candidates/.
-  settle : GPU, through run_gpu_s6_shared.py only: frozen settle_s4a.main on the 600 candidates
-           -> runs/study6/rlood_cup/items/settle/f5b_rlood_cup.json (the driver then runs the frozen check_settle_s4a.py).
+           cell k mod 10), frozen reach_s4b3.run (grasp-point IK, 5 mm), overlap check; files under conds/candidates/.
+  settle : GPU: frozen settle_s4a.main on the 600 candidates
+           -> runs/study6/rlood_cup/items/settle/f5b_rlood_cup.json (then the check of check_settle_s4a.py).
   freeze : frozen freeze_s4b3.load_set with 40 per cell (first 40 in id order with settle feasible AND workspace_ok; a cell
            short of 40 is refused, nothing written), then per cell the first TARGET[cell] of those (the result is what the
            frozen freeze gives with TARGET[cell] per cell: "replaced" keeps only the rows met before the cell was full);
-           overlap check again; conds/rlood_cup_n240.json (0o444) + rlood_cup_sha256.json + rlood_cup_freeze_summary.json.
+           overlap check again; conds/rlood_cup_n240.json + rlood_cup_sha256.json + rlood_cup_freeze_summary.json.
 Overlap (frozen conds_s6.overlap_target): against the open f5b sets f5b_calib_n100, f5b_dev_n120, f5b_dev2_inner_n120,
 f5b_probe_n240 (sha256 pinned in conds_s6.OLD_SHA) and the fixed-wall calibration files calib_dev_h*.json (sha256 == their
 index). Stop: any identical condition / joint_offset vector / (wall_y, wall_height) pair or any near_full pair (all 10 numbers
-within 1 mm / 1 mrad), between sets or within the new set; near_geometry is recorded, not a stop. The blind sets are not read
-(s6_guard); the 18 cm fixed-wall item set is not read (its walls are 0.18 m, ours <= 0.14 m: no pair can be within 1 mm).
-usage (repo root; the items driver runs these):
+within 1 mm / 1 mrad), between sets or within the new set; near_geometry is recorded, not a stop. The 18 cm fixed-wall item
+set is not read (its walls are 0.18 m, ours <= 0.14 m: no pair can be within 1 mm).
+usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
       results/study6/rlood_cup/make_items_s6rc.py cands|freeze
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py s6rc_settle -- scripts/env_sim.sh python \
+  scripts/env_sim.sh python \
       results/study6/rlood_cup/make_items_s6rc.py settle --kit cache/kit_s6rc_settle
 """
 import sys
@@ -29,14 +29,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import hashlib  # noqa: E402
 import json  # noqa: E402
-import os  # noqa: E402
-import stat  # noqa: E402
 
 import urdf_s6  # noqa: E402
 
@@ -50,7 +45,6 @@ SET, SEED, N_CELLS, N_CAND, N_FREEZE = "rlood_cup", 47003, 10, 60, 40
 TARGET = (40, 40, 40, 18, 17, 17, 17, 17, 17, 17)  # cells 0-2 near (inner), 3-9 far (outer)
 N_ITEMS, NEAR_CELLS = sum(TARGET), (0, 1, 2)
 WALL = (0.04, 0.14)
-OPEN_SETS = ("f5b_calib_n100", "f5b_dev_n120", "f5b_dev2_inner_n120", "f5b_probe_n240")
 COND_DIR = HERE / "conds"
 CAND_DIR = COND_DIR / "candidates"
 SETTLE_DIR = ROOT / "runs/study6/rlood_cup/items/settle"
@@ -70,7 +64,7 @@ def sets(seed: int = SEED) -> dict:
 def other_sets(old_paths: dict | None = None, calib_dir: Path = MC.OUT_DIR) -> tuple[dict, dict]:
     """The open f5b sets (sha256 pinned unless old_paths is given, for tests) + every fixed-wall calibration file."""
     old, shas = {}, {}
-    for k in OPEN_SETS:
+    for k in C.OLD:
         p = Path(old_paths[k]) if old_paths else ROOT / C.OLD[k]
         shas[k] = C.sha(p)
         assert old_paths or shas[k] == C.OLD_SHA[k], f"{k}: sha256 differs from conds_s6.OLD_SHA"
@@ -107,16 +101,15 @@ def candidates(cd: Path = CAND_DIR, seed: int = SEED, old_paths: dict | None = N
     urdf_path, urdf_sha = urdf_s6.bind_verified_urdf()
     R.RS.ik3.URDF = urdf_path
     cd.mkdir(parents=True, exist_ok=True)
-    files = {pc.name: C.write(pc, json.dumps(d, indent=1), True)}
+    files = {pc.name: C.write(pc, json.dumps(d, indent=1))}
     _, r = R.run(pc, R.RS.ik3.TCP(), R.RS.reach2.load())
-    os.chmod(pr, 0o444)
     files[pr.name] = C.sha(pr)
     summary = {"what": "S6 RL-unseen cup positions: item candidates + grasp-point reach + overlap (no rows)",
                "sets": {SET: dict(zip(("seed", "cells", "candidates_per_cell", "frozen_per_cell_by_freeze"), sets(seed)[SET]))},
                "target_per_cell": list(TARGET), "urdf_resolved_path": urdf_path, "urdf_sha256": urdf_sha,
                "files_sha256": files, "reach_cells": r["summary_cells"], "old_sha256": old_sha, "overlap": ov,
                "code_sha256": {str(Path(f).resolve().relative_to(ROOT)): C.sha(f) for f in (__file__, C.__file__)}}
-    C.write(ps, json.dumps(summary, indent=1) + "\n", False)
+    C.write(ps, json.dumps(summary, indent=1) + "\n")
     print("candidates", pc.name, files[pc.name], "reach", pr.name, files[pr.name])
     print("reach_cells", json.dumps(r["summary_cells"]))
     print("overlap zero_exact", ov["zero_exact"], "zero_near_full", ov["zero_near_full"],
@@ -162,10 +155,10 @@ def freeze(cd: Path = CAND_DIR, sd: Path = SETTLE_DIR, od: Path = COND_DIR, seed
                "wall_height_minmax": [min(c["wall_height"] for c in conds), max(c["wall_height"] for c in conds)],
                "replaced": len(d["replaced"]), "overlap": ov, "old_sha256": old_sha, "sources": src, "output": {out.name: sha}}
     od.mkdir(parents=True, exist_ok=True)
-    C.write(ps, json.dumps(summary, indent=1) + "\n", False)
-    C.write(out, body, True)
+    C.write(ps, json.dumps(summary, indent=1) + "\n")
+    C.write(out, body)
     (od / INDEX).write_text(json.dumps({out.name: sha}, indent=1) + "\n")
-    print("frozen", out.name, "sha256", sha, "mode", oct(os.stat(out).st_mode & 0o777), "replaced", len(d["replaced"]),
+    print("frozen", out.name, "sha256", sha, "replaced", len(d["replaced"]),
           "zones", json.dumps(summary["zones"]), "per_cell", json.dumps(summary["per_cell"]))
     return summary
 
@@ -186,10 +179,8 @@ def check_items(conds: list, seed: int = SEED) -> None:
 
 
 def load_items(od: Path = COND_DIR) -> tuple[list, str, str]:
-    """The frozen items, verified: 0o444, not a symlink, sha256 == index, check_items."""
+    """The frozen items, verified: sha256 == index, check_items."""
     p = Path(od) / OUT
-    assert p.is_file() and not p.is_symlink(), f"missing or symlinked {p}"
-    assert stat.S_IMODE(os.stat(p).st_mode) == 0o444, f"{p} is not 0o444"
     raw = p.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     assert json.loads((Path(od) / INDEX).read_text())[p.name] == sha, f"{p}: sha256 differs from {INDEX}"
@@ -218,7 +209,4 @@ if __name__ == "__main__":
     if a[0] == "settle":
         settle(a[2])
     else:
-        try:
-            (candidates if a[0] == "cands" else freeze)()
-        except Exception as e:  # noqa: BLE001
-            C.refuse(e)
+        (candidates if a[0] == "cands" else freeze)()

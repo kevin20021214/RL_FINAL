@@ -9,7 +9,7 @@ env seed = run seed; evaluation on the 120 development placements and a checkpoi
 status.json as M5 plus `checkpoints` (the ckpt/step_*.pt steps found at the end).
 Smoke mode (--smoke, needs --total <= 5,000): as M5's, warm-up 64 decisions and no evaluation; in addition no
 checkpoint before the end (the loop's final save is the only one). Never used for a result.
-usage (repo root): <lerobot_so101 python> results/study3/m1_screen/run_gpu.py s3m6_<NAME> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study3/m6/run_m6.py --name <NAME> --run_dir runs/study3/m6/<NAME> --kit cache/kit_s3m6_<name>
 """
 import argparse

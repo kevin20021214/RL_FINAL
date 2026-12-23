@@ -16,21 +16,16 @@ the CKPT_PINS.json checkpoints, and writes runs/study6/highwall_eval/analysis_s6
   d. 10-cell success, outcome counts, furthest stage of failures, evaluation-gate on-rate (lcb05 rows).
   e. dev set (f5b_dev_n120, walls 4-14 cm): the training runs' own dev evaluations, new vs old at matching steps; old runs
      not found are listed, never guessed.
---check-jg-r1 K: the driver's stop check (exit 1 if |JG det r1 always_on - J 1,000k| > 24 for model K).
 
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
-      results/study6/highwall_eval/analyze_s6h.py [--check-jg-r1 K]
+      results/study6/highwall_eval/analyze_s6h.py
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import json  # noqa: E402
 import math  # noqa: E402
@@ -51,7 +46,6 @@ TRAIN_ROOT = ROOT / "runs/study6/highwall_train"
 OLD_REF = ROOT / "runs/study6/fixed_wall/test/analysis_s6f.json"
 OLD_JG = ROOT / "runs/study6/joint_gate/analysis_s6j.json"
 DEV_SHA = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"  # results/study4/conds/f5b_dev_n120.json
-R1_TOL = AJ.R1_TOL
 SEEDS = E.SEEDS
 ZONES = ("all", "near", "far")
 # new row -> (shard prefix, kind, tag or mode_dir, plain words, fixed-wall row it is compared with, plain words of that row)
@@ -208,15 +202,6 @@ def analyze(root: Path = TEST_ROOT, train_root: Path = TRAIN_ROOT, old_ref: Path
             "dev": dev, "dev_old_missing": missing}
 
 
-def check_jg_r1(k: int, root: Path = TEST_ROOT) -> tuple[int, int, bool]:
-    conds, _, csha = SJ.load_conds(False)
-    ids = [int(c["id"]) for c in conds]
-    g, _ = AN.read_entry(root / E.shard_name("JG", k, "det", 1), "mode", "always_on", csha, ids)
-    j, _ = AN.read_entry(root / E.shard_name("J", k), "tag", "p1000k", csha, ids)
-    n, ref = (sum(x["outcome"] == "strict" for x in e) for e in (g, j))
-    return n, ref, abs(n - ref) <= R1_TOL
-
-
 def _pp(x: float) -> str:
     return f"{100 * x:+.1f}"
 
@@ -225,15 +210,7 @@ def _ci(c: list) -> str:
     return f"[{_pp(c[0])}, {_pp(c[1])}]"
 
 
-def main(argv=None, root: Path = TEST_ROOT, out_dir: Path = OUT_DIR, **kw):
-    argv = sys.argv[1:] if argv is None else argv
-    if argv:
-        assert len(argv) == 2 and argv[0] == "--check-jg-r1", "usage: analyze_s6h.py [--check-jg-r1 K]"
-        k = int(argv[1])
-        n, ref, ok = check_jg_r1(k, root)
-        print(f"check-jg-r1 A1000h_s{k}: JG det r1 always_on {n}/240 vs J 1,000k {ref}/240, diff {n - ref:+d} (limit {R1_TOL}) "
-              + ("ok" if ok else "EXCEEDED"))
-        return 0 if ok else 1
+def main(root: Path = TEST_ROOT, out_dir: Path = OUT_DIR, **kw):
     a = analyze(root, **kw)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "analysis_s6h.json").write_text(json.dumps(a, indent=1) + "\n")

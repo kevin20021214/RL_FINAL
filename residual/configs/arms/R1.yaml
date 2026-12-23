@@ -1,4 +1,0 @@
-# R1：Φ(s) = 階段 / 5（等間距手寫），寫法二（critic 偏移），λ = 1。
-name: R1
-phi: stage_linear
-pbrs_mode: offset

@@ -17,8 +17,8 @@ this folder's files appended in memory (status.json code_sha256). Nothing on dis
 Conditions: the fixed-wall test file at 180 mm (sha256 pinned, eval_s6j.load_conds), or with --smoke the first 16 items of
 calib_dev_h160.json. Output runs/study6/highwall_eval/test/<shard>/ (smoke: runs/study6/highwall_eval_smoke/<shard>/).
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/highwall_eval/eval_s6h_test.py --group J --seed 1 --kit cache/kit_s6h_J_s1
   ... --group JG --seed 1 --block det --rep 1 --kit ...
 """
@@ -27,10 +27,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402

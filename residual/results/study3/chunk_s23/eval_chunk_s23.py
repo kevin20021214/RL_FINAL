@@ -5,7 +5,7 @@ dsrl_chunk.DSRLChunk, code list, status.json runner_class / wrapper) and then tw
      runner is built with seed k exactly as eval_final_m6.main builds it for any run.
   2. R5.CODE gets this file; before M.shutdown status.json gets wrapper_s23 = this file (eval_chunk's own shutdown patch
      then sets runner_class and wrapper as for s1).
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py <ledger name> -- scripts/env_sim.sh \
+usage (repo root): scripts/env_sim.sh \
     python results/study3/chunk_s23/eval_chunk_s23.py --run_dir <training run> --name <NAME> --out <out dir> \
     --kit <fresh Kit copy> --steps <steps> --sets <label>=<conds json> --env_seed 0
 """

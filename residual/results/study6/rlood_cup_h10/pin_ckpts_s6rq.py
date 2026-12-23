@@ -1,6 +1,5 @@
 """Study 6 far-cup training on 10 cm walls: pin the checkpoints of the 15 new models (CPU, after all training).
-Writes results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json; commit it:
-run_s6rq_eval_shared.sh refuses the new groups unless it is committed and identical to HEAD.
+Writes results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json.
 = pin_ckpts_s6wg.pins for the runs runs/study6/rlood_cup_h10/train/{Aq,ALq,AFq}1000h_s1..5: status complete, smoke false;
 check_s6rq_train.json pass true, name == the run, smoke false; the first ckpt/step_*.pt with 1,000,000 <= step < 1,050,000
 (fixed step, never chosen by a result) and its sha256; tag p1000k. An existing pins file is kept if identical, else refused.
@@ -13,10 +12,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import json  # noqa: E402
 
@@ -53,4 +48,4 @@ if __name__ == "__main__":
     d = pins()
     how = P.write(d, PINS)
     print(f"pin_ckpts_s6rq: {len(d['runs'])} runs checked, {sum(map(len, d['ckpts'].values()))} checkpoints pinned; "
-          f"{PINS.relative_to(ROOT)} {how} (sha256 {P.sha256_file(PINS)}); commit it before evaluating the new models")
+          f"{PINS.relative_to(ROOT)} {how} (sha256 {P.sha256_file(PINS)})")

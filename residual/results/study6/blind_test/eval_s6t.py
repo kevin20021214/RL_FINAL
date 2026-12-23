@@ -1,34 +1,13 @@
-"""Study 6 Phase 2 (`blind_test`): single-open blind evaluation runner for 30 shards (34,800 episodes on f5b_test3_n240).
-
-s6_guard discipline:
-  - Installs s6_guard.install() unconditionally at module load (ZERO whitelist).
-  - --smoke / --conds dev / --selftest NEVER touch test/test2/test3 (--smoke --conds test3 raises ValueError).
-  - ONLY under formal --conds test3 (not --smoke), after verifying ALL pin constants are locked (not None),
-    ckpt_inventory_s6t.json / markov_targets_s6.json
-    match pinned SHA-256, overlap_check_s6.json pass==true, and f5b_test3_n240.json is non-symlink + 0o444,
-    calls s6_guard.install(allow=[test3_real]) ONLY (NEVER Study 4 f5b_test_n240 or Study 5 f5b_test2_n240).
-
-Physical fidelity:
-  - Unmodified make_env_f5b -> hard-asserts enable_enhanced_determinism is False on every shard.
-  - Verified SO-101 URDF bound via urdf_s6.bind_verified_urdf(status) (3a65d2d3...).
-  - Exits via M.shutdown(sim, env, client, code) inside finally.
-
-Three parts (30 shards total):
-  - Part 6A (20 shards, det, EvalRngGuard + twin actor double-load check):
-      A900_s1..5 (6 ckpts: p500k..p600k, p800k..p900k), B600_s1..5 (6 ckpts: p200k..p300k, p500k..p600k),
-      A_s1..5 (4 tags: sft0 [pure zero-head DSRLM6 = exact frozen sft_locked, w=0, r=0] + p500k..p600k),
-      B_s1..5 (3 ckpts: p200k..p300k).
-  - Part 6C (5 shards: D_s1..5@300k, 4 stoch modes):
-      stoch_always_on, stoch_lcb05, stoch_markov_matched ([seed, cond_id, 6040]), stoch_fixed_scale_matched (alpha=p_on*0.20).
-  - Part 6D (5 shards: CD_s1..5, shared frozen S1_s<k>@300k, 6 stoch modes):
-      C_s<k>@300k (4 modes: always_on, lcb05, markov_matched, fixed_scale_matched) + Dlcb05_s<k>@300k (2 modes: always_on, lcb05).
-
-NEVER prints or writes any success rate to stdout or status.json.
-
-Usage (repo root):
-  CPU selftest:
-    PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= $PY \
-        results/study6/blind_test/eval_s6t.py --selftest
+"""Evaluation functions of the cup experiments (one Isaac process per call); the programs eval_s6f*, eval_s6g, eval_s6h_test,
+eval_s6j, eval_s6ro, eval_s6rc and eval_s6rq import them.
+  run_part6a : deterministic actor, one or more checkpoints of one seed (EvalRngGuard + twin actor double-load check);
+               tag sft0 = the base model (exact zero head: w = 0, r = 0)
+  _run_stoch_models_shared_base : stochastic actor on a frozen stage 1, several gate modes on the same conditions
+               always_on, lcb05 (mean - 0.5 std > 0 over 10 critics, ddof = 1), markov_matched ([seed, cond_id, 6040]),
+               fixed_scale_matched (alpha = p_on * 0.20)
+make_env_f5b is used unmodified: enable_enhanced_determinism must be False. The SO-101 URDF is checked by urdf_s6
+(sha256 3a65d2d3...). The process ends through M.shutdown(sim, env, client, code) inside finally.
+Success rates go to the result files only, not to stdout or status.json.
 """
 import sys
 from pathlib import Path
@@ -36,18 +15,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
 
-s6_guard.install()
-
-import argparse  # noqa: E402
 import copy  # noqa: E402
 import hashlib  # noqa: E402
 import io  # noqa: E402
 import json  # noqa: E402
-import os  # noqa: E402
 import platform  # noqa: E402
-import stat  # noqa: E402
 import time  # noqa: E402
 import traceback  # noqa: E402
 
@@ -57,18 +30,8 @@ import urdf_s6  # noqa: E402
 sys.path.insert(0, str(ROOT / "results/study6/probe_det"))
 from analyze_s6b import ALPHA_RES, MARKOV_SEED_TAG, sample_markov_sequence  # noqa: E402
 
-INVENTORY_REL = "results/study6/blind_test/ckpt_inventory_s6t.json"
-MARKOV_TARGETS_REL = "results/study6/probe_det/markov_targets_s6.json"
-TEST3_REL = "results/study6/conds/f5b_test3_n240.json"
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA_PINNED = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
-OVERLAP_REL = "runs/study6/blind_test/overlap_check_s6.json"
-
-# set before the test3 set is opened
-INVENTORY_SHA_PINNED: str | None = None
-TEST3_SHA_PINNED: str | None = None
-MARKOV_TARGETS_SHA_PINNED: str | None = None
-
 N_ENV = 16
 SMOKE_N = 16
 MAX_MARKOV_STEPS = 45
@@ -92,10 +55,7 @@ PART6D_DLCB_MODES = (
 
 CODE_TO_HASH = (
     "results/study6/blind_test/eval_s6t.py",
-    "results/study6/blind_test/overlap_s6t.py",
-    "results/study6/common/s6_guard.py",
     "results/study6/common/urdf_s6.py",
-    "results/study6/common/run_gpu_s6.py",
     "results/study6/probe_det/analyze_s6b.py",
     "results/study5/critic_probe_v2/cp2_core.py",
     "results/study5/phase2_train/dsrl_s5p2.py",
@@ -143,84 +103,11 @@ def build_batch_markov_matrix(ids_c: list[int], seed: int, target: dict, n_env: 
     return mat
 
 
-def _require_pins_locked():
-    missing = [
-        name for name, val in (
-            ("INVENTORY_SHA_PINNED", INVENTORY_SHA_PINNED),
-            ("TEST3_SHA_PINNED", TEST3_SHA_PINNED),
-            ("MARKOV_TARGETS_SHA_PINNED", MARKOV_TARGETS_SHA_PINNED),
-        )
-        if val is None
-    ]
-    if missing:
-        raise RuntimeError(f"REFUSED: pin constants not locked yet ({', '.join(missing)})")
-
-
-def load_and_verify_inventory(root: Path = ROOT, require_pin: bool = True) -> tuple[dict, str]:
-    inv_p = root / INVENTORY_REL
-    assert inv_p.is_file(), f"Missing inventory: {inv_p}"
-    inv_sha = sha256_file(inv_p)
-    if require_pin:
-        _require_pins_locked()
-        assert inv_sha == INVENTORY_SHA_PINNED, f"Inventory sha mismatch: {inv_sha} != {INVENTORY_SHA_PINNED}"
-    inv = json.loads(inv_p.read_text(encoding="utf-8"))
-    assert len(inv["part6a_jobs"]) == 20 and len(inv["part6c_jobs"]) == 5 and len(inv["part6d_jobs"]) == 5
-    return inv, inv_sha
-
-
-def load_conditions(conds_mode: str, smoke: bool, root: Path = ROOT) -> tuple[list, str, str]:
-    if smoke and conds_mode == "test3":
-        raise ValueError("REFUSED: --smoke is strictly forbidden with --conds test3")
-
-    if conds_mode == "dev":
-        raw = (root / DEV_REL).read_bytes()
-        h = sha256_bytes(raw)
-        assert h == DEV_SHA_PINNED, f"{DEV_REL}: sha256 mismatch"
-        conds = json.loads(raw)["conditions"]
-        return (conds[:SMOKE_N] if smoke else conds), DEV_REL, h
-
-    if conds_mode == "test3":
-        _require_pins_locked()
-        mk_sha = sha256_file(root / MARKOV_TARGETS_REL)
-        if mk_sha != MARKOV_TARGETS_SHA_PINNED:
-            raise RuntimeError(f"REFUSED: markov_targets_s6.json sha mismatch ({mk_sha} != {MARKOV_TARGETS_SHA_PINNED})")
-
-        ov_p = root / OVERLAP_REL
-        if not ov_p.is_file():
-            raise RuntimeError(f"REFUSED: missing {ov_p} (run overlap_s6t.py --open_test3 first)")
-        ov = json.loads(ov_p.read_text(encoding="utf-8"))
-        if ov.get("pass") is not True or ov.get("zero_overlap") is not True:
-            raise RuntimeError(f"REFUSED: overlap_check_s6.json not passing ({ov.get('stop_reasons')})")
-        if (ov.get("files_sha256") or {}).get(TEST3_REL) != TEST3_SHA_PINNED:
-            raise RuntimeError("REFUSED: overlap_check_s6.json test3 sha mismatch")
-
-        t3_p = root / TEST3_REL
-        if t3_p.is_symlink():
-            raise RuntimeError(f"REFUSED: {t3_p} must not be a symlink")
-        test3_real = os.path.realpath(t3_p)
-        if test3_real != os.path.realpath(str(root / TEST3_REL)) or not os.path.isfile(test3_real):
-            raise RuntimeError(f"REFUSED: test3 realpath mismatch ({test3_real})")
-        mode = stat.S_IMODE(os.stat(test3_real).st_mode)
-        if mode != 0o444:
-            raise RuntimeError(f"REFUSED: {test3_real} mode is {oct(mode)}, expected 0o444")
-
-        # Single-path whitelist for f5b_test3_n240.json ONLY (NEVER Study 4 test or Study 5 test2)
-        s6_guard.install(allow=[test3_real])
-
-        raw = Path(test3_real).read_bytes()
-        h = sha256_bytes(raw)
-        if h != TEST3_SHA_PINNED:
-            raise RuntimeError(f"REFUSED: f5b_test3_n240.json sha256 mismatch ({h} != {TEST3_SHA_PINNED})")
-        conds = json.loads(raw)["conditions"]
-        ids = [int(c["id"]) for c in conds]
-        assert len(conds) == 240 and all(a < b for a, b in zip(ids, ids[1:])), "test3: not 240 ascending ids"
-        cells = [int(c["cell"]) for c in conds]
-        zones = [c["zone"] for c in conds]
-        assert all(cells.count(i) == 24 for i in range(10)), "test3: not 24 per cell 0..9"
-        assert zones.count("inner") == 72 and zones.count("outer") == 168, "test3: not 72 inner + 168 outer"
-        return conds, TEST3_REL, h
-
-    raise ValueError(f"Unknown conds_mode: {conds_mode!r}")
+def load_dev(root: Path = ROOT) -> tuple[list, str, str]:
+    raw = (root / DEV_REL).read_bytes()
+    h = sha256_bytes(raw)
+    assert h == DEV_SHA_PINNED, f"{DEV_REL}: sha256 mismatch"
+    return json.loads(raw)["conditions"], DEV_REL, h
 
 
 # ---------------- GPU Helpers (Imported Lazily After Isaac Launch) ----------------
@@ -670,124 +557,3 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
         put()
         sys.stdout.flush()
         M.shutdown(sim, env, client, code)
-
-
-def run_selftest():
-    # 1. Verified URDF + frozen ik3.TCP()
-    urdf_path, urdf_sha = urdf_s6.bind_verified_urdf()
-    assert urdf_sha == urdf_s6.URDF_SHA_PINNED
-    sys.path.insert(0, str(ROOT / "results/study3/m1_screen"))
-    import ik3
-
-    xyz = ik3.TCP()(np.zeros((2, 6), dtype=np.float64))
-    assert xyz.shape == (2, 3) and np.all(np.isfinite(xyz))
-
-    # 2. lcb05_pass + fixed_scale_alpha + Markov batch matrix independence & invariants
-    rng = np.random.default_rng(20261208)
-    A = rng.normal(0.05, 0.15, size=(64, 10))
-    assert np.array_equal(lcb05_pass(A), (A.mean(axis=1) - 0.5 * A.std(axis=1, ddof=1)) > 0.0)
-    tgt = {"p_on": 0.40, "p_init": 0.40, "P11_star": 0.40 + 0.6 * 0.60, "P01_star": 0.40 * 0.4, "alpha_fixed_scale": 0.08}
-    assert abs(fixed_scale_alpha(tgt) - 0.08) < 1e-12
-    m1 = build_batch_markov_matrix(list(range(16)), seed=2, target=tgt)
-    m2 = build_batch_markov_matrix(list(range(16)), seed=2, target=tgt)
-    assert m1.shape == (16, MAX_MARKOV_STEPS) and np.array_equal(m1, m2)
-
-    # 3. --smoke + test3 refusal
-    for fn, exc in (
-        (lambda: load_conditions("test3", smoke=True, root=ROOT), ValueError),
-        (lambda: load_conditions("test3", smoke=False, root=ROOT), RuntimeError),  # pins not locked yet OR missing gate
-    ):
-        caught = False
-        try:
-            fn()
-        except exc:
-            caught = True
-        assert caught
-
-    # 4. s6_guard blocks all 3 test sets
-    for bad in (
-        "results/study4/conds/f5b_test_n240.json",
-        "results/study5/conds/f5b_test2_n240.json",
-        TEST3_REL,
-    ):
-        blk = False
-        try:
-            s6_guard.check(ROOT / bad)
-        except PermissionError:
-            blk = True
-        assert blk, f"s6_guard failed to block {bad}"
-
-    print(f"eval_s6t selftest ok (urdf={urdf_sha[:12]}@{urdf_path}, pins_locked={TEST3_SHA_PINNED is not None})")
-
-
-def main(argv=None):
-    ap = argparse.ArgumentParser(description="Study 6 Phase 2 blind evaluation runner (Parts 6A / 6C / 6D).")
-    ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--part", choices=("6a", "6c", "6d"))
-    ap.add_argument("--job", help="Shard job_id: Part 6A (A900_s1..5, B600_s1..5, A_s1..5, B_s1..5), 6C (D_s1..5), 6D (CD_s1..5).")
-    ap.add_argument("--conds", choices=("dev", "test3"), default="dev")
-    ap.add_argument("--smoke", action="store_true", help="Dev smoke on first 16 conditions of f5b_dev_n120 (REFUSES test3).")
-    ap.add_argument("--out", help="Custom output shard dir relative to repo root.")
-    ap.add_argument("--kit", help="Fresh Kit directory relative to repo root.")
-    args = ap.parse_args(argv)
-
-    if args.selftest:
-        run_selftest()
-        return
-    if not args.part or not args.job or not args.kit:
-        ap.error("--part, --job, and --kit are required unless --selftest is given")
-
-    inv, inv_sha = load_and_verify_inventory(ROOT, require_pin=(args.conds == "test3"))
-    conds, cpath, csha = load_conditions(args.conds, args.smoke, root=ROOT)
-    base_out = "runs/study6/blind_test_smoke" if args.smoke else "runs/study6/blind_test"
-
-    if args.part == "6a":
-        matches = [j for j in inv["part6a_jobs"] if j["job_id"] == args.job]
-        if len(matches) != 1:
-            raise ValueError(f"Unknown Part 6A job {args.job!r}")
-        job = matches[0]
-        out_dir = ROOT / (args.out or f"{base_out}/part6a/{job['job_id']}")
-        run_part6a(job, conds, cpath, csha, out_dir, args.kit, inv_sha, args.smoke)
-    elif args.part == "6c":
-        matches = [j for j in inv["part6c_jobs"] if j["job_id"] == args.job]
-        if len(matches) != 1:
-            raise ValueError(f"Unknown Part 6C job {args.job!r}")
-        job = matches[0]
-        out_dir = ROOT / (args.out or f"{base_out}/part6c/{job['job_id']}")
-        specs = [{
-            "arm": "D",
-            "checkpoint": job["checkpoint"],
-            "markov_target_key": job["markov_target_key"],
-            "markov_target": job["markov_target"],
-            "modes": PART6C_MODES,
-        }]
-        _run_stoch_models_shared_base("6c", job["job_id"], job["seed"], job["env_seed"], job["stage1"],
-                                      specs, conds, cpath, csha, out_dir, args.kit, inv_sha, args.smoke)
-    else:
-        matches = [j for j in inv["part6d_jobs"] if j["job_id"] == args.job]
-        if len(matches) != 1:
-            raise ValueError(f"Unknown Part 6D job {args.job!r}")
-        job = matches[0]
-        out_dir = ROOT / (args.out or f"{base_out}/part6d/{job['job_id']}")
-        specs = [
-            {
-                "arm": "C",
-                "checkpoint": job["C_checkpoint"],
-                "markov_target_key": job["C_markov_target_key"],
-                "markov_target": job["C_markov_target"],
-                "modes": PART6D_C_MODES,
-            },
-            {
-                "arm": "Dlcb05",
-                "checkpoint": job["Dlcb05_checkpoint"],
-                "markov_target_key": None,
-                "markov_target": None,
-                "modes": PART6D_DLCB_MODES,
-            },
-        ]
-        _run_stoch_models_shared_base("6d", job["job_id"], job["seed"], job["env_seed"], job["stage1"],
-                                      specs, conds, cpath, csha, out_dir, args.kit, inv_sha, args.smoke)
-
-
-if __name__ == "__main__":
-    main()

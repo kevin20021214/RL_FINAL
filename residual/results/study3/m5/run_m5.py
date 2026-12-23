@@ -8,7 +8,7 @@ scan of logs/train.jsonl, evaluation points, termination mismatches).
 Smoke mode (--smoke): no evaluation at all and warm-up 64 decisions instead
 of 2,000, so that the few thousand steps include SAC updates (2,000 warm-up decisions = 32,000 steps would leave a
 5,000-step smoke without a single update). Never used for a result.
-usage (repo root): <lerobot_so101 python> results/study3/m1_screen/run_gpu.py <name> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study3/m5/run_m5.py --variant OURS --run_dir runs/study3/m5/OURS_s0 --kit cache/kit_s3m5_ours
 """
 import argparse

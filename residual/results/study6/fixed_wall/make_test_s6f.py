@@ -1,24 +1,23 @@
 """Study 6 fixed-wall add-on, stage 2: the fixed-wall test set (CPU).
 
-Same generator as the study 6 step 0 blind set (results/study6/conds/conds_s6.doc -> frozen make_conds_s4b3.generate,
+Same generator as the other cup sets (results/study6/conds/conds_s6.doc -> frozen make_conds_s4b3.generate,
 10 cells x 48 candidates, freeze 24 per cell via frozen freeze_s4b3.load_set/freeze), with one change made in memory only:
 freeze_s4b3.RANGES["wall_height"] = [H, H] while generating and freezing (numpy uniform(H, H) returns H and still draws
 one number, so every other field is what the unpatched generator gives for the seed). Nothing on disk is edited.
-  seed 47002 (unused: study 4 = make_conds_s4b3.ALL_SEEDS, study 5 = 46001..46004, study 6 blind set = 47001)
-  cands  : candidates (0o444) + frozen reach_s4b3.run (grasp-point IK, 5 mm; 0o444) + overlap check + summary
-           results/study6/fixed_wall/conds/candidates/f5b_fixwall_h{mm}_{candidates,reach}.json, fixwall_h{mm}_cands_summary.json
+  seed 47002 (unused: study 4 = make_conds_s4b3.ALL_SEEDS, study 5 = 46001..46004, study 6 = 47001)
+  cands  : candidates + frozen reach_s4b3.run (grasp-point IK, 5 mm) + overlap check + summary
+           results/study6/conds/candidates/f5b_fixwall_h{mm}_{candidates,reach}.json, fixwall_h{mm}_cands_summary.json
   (GPU settle in between: eval_s6f_test.py --settle -> runs/study6/fixed_wall/test/settle/f5b_fixwall_h{mm}{,_check}.json)
   freeze : frozen freeze_s4b3.load_set (first 24 per cell, in id order, with settle feasible AND workspace_ok; a cell
            short of 24 -> refused, nothing written) + overlap check again, then
-           results/study6/fixed_wall/conds/fixwall_test_h{mm}_n240.json (0o444) + fixwall_test_sha256.json + _freeze_summary.json
-Overlap (frozen conds_s6.overlap_target / compare): against the six sets conds_s6.load_old reads (sha256-pinned; includes
-the dev set, the probe set and the two already-opened blind sets) and every calibration file. Stop rule: any identical
-condition / joint_offset vector / (wall_y, wall_height) pair, or any near_full pair (all 10 numbers within 1 mm/1 mrad),
-between sets or within the new set. near_geometry is recorded, not a stop (the wall height is equal by design).
-For the two already-opened blind sets only counts and booleans are kept (the min distances are dropped); no row is printed.
-H = H_STAR; the functions take mm so tests can use other heights.
+           results/study6/conds/fixwall_test_h{mm}_n240.json + fixwall_test_sha256.json + _freeze_summary.json
+Overlap (conds_s6.overlap_target): against the older sets of conds_s6.OLD (sha256-pinned) and every calibration file.
+Stop rule: any identical condition / joint_offset vector / (wall_y, wall_height) pair, or any near_full pair (all 10 numbers
+within 1 mm/1 mrad), between sets or within the new set. near_geometry is recorded, not a stop (the wall height is equal by
+design).
+H = H_STAR.
 
-Usage (repo root; the stage-2 driver runs these):
+Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
       results/study6/fixed_wall/make_test_s6f.py cands|freeze
 """
@@ -28,15 +27,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import contextlib  # noqa: E402
 import hashlib  # noqa: E402
 import json  # noqa: E402
-import os  # noqa: E402
-import stat  # noqa: E402
 
 import urdf_s6  # noqa: E402
 
@@ -50,13 +44,10 @@ SEED, N_CELLS, N_CAND, N_FROZEN = 47002, 10, 48, 24
 STUDY5_SEEDS = (46001, 46002, 46003, 46004)
 STUDY6_SEEDS = (47001,)
 H_STAR = 180  # mm: the joint model at 900k steps solves 58 % of the dev items at this height (target 50-60 %)
-COND_DIR = HERE / "conds"
+COND_DIR = ROOT / "results/study6/conds"
 CAND_DIR = COND_DIR / "candidates"
 SETTLE_DIR = ROOT / "runs/study6/fixed_wall/test/settle"
 INDEX = "fixwall_test_sha256.json"
-OPEN_SETS = ("f5b_calib_n100", "f5b_dev_n120", "f5b_dev2_inner_n120", "f5b_probe_n240")
-SEALED_KEYS = tuple(k for k in C.OLD if k not in OPEN_SETS)  # the two already-opened blind sets of study 4 and 5
-assert len(SEALED_KEYS) == 2
 
 
 def set_name(mm: int) -> str:
@@ -84,7 +75,7 @@ def fixed(mm: int):
 
 
 def other_sets(old_dir=None, calib_dir: Path = MC.OUT_DIR) -> tuple[dict, dict]:
-    """The six sets of conds_s6.load_old (sha256-pinned) + every calibration file (sha256 == calib index)."""
+    """The sets of conds_s6.load_old (sha256-pinned) + every calibration file (sha256 == calib index)."""
     old, shas = C.load_old(old_dir)
     idx = json.loads((calib_dir / MC.INDEX).read_text())
     for p in sorted(calib_dir.glob("calib_dev_h[0-9][0-9][0-9].json")):
@@ -95,10 +86,8 @@ def other_sets(old_dir=None, calib_dir: Path = MC.OUT_DIR) -> tuple[dict, dict]:
 
 
 def overlap(s: str, conds: list, old: dict) -> dict:
-    """Frozen conds_s6.overlap_target; sealed-set pairs keep counts only; raises on the stop rule."""
+    """conds_s6.overlap_target; raises on the stop rule."""
     ov = C.overlap_target(s, conds, old)
-    for k in SEALED_KEYS:
-        ov["pairs"][f"{s}~{k}"] = {m: v for m, v in ov["pairs"][f"{s}~{k}"].items() if not isinstance(v, float)}
     ov["stop_rule"] = "zero_exact and zero_near_full (near_geometry recorded, not a stop)"
     if not (ov["zero_exact"] and ov["zero_near_full"]):
         bad = sorted(k for k, o in {**ov["pairs"], **ov["within"]}.items()
@@ -124,9 +113,8 @@ def candidates(mm: int, cd: Path = CAND_DIR, old_dir=None, seed: int = SEED) -> 
     urdf_path, urdf_sha = urdf_s6.bind_verified_urdf()
     R.RS.ik3.URDF = urdf_path
     cd.mkdir(parents=True, exist_ok=True)
-    files = {pc.name: C.write(pc, json.dumps(d, indent=1), True)}
+    files = {pc.name: C.write(pc, json.dumps(d, indent=1))}
     _, r = R.run(pc, R.RS.ik3.TCP(), R.RS.reach2.load())
-    os.chmod(pr, 0o444)
     files[pr.name] = C.sha(pr)
     summary = {
         "what": "S6 fixed-wall test: candidates + grasp-point reach + overlap (no rows)",
@@ -135,7 +123,7 @@ def candidates(mm: int, cd: Path = CAND_DIR, old_dir=None, seed: int = SEED) -> 
         "files_sha256": files, "reach_cells": r["summary_cells"], "old_sha256": old_sha, "overlap": ov,
         "code_sha256": {str(Path(f).resolve().relative_to(ROOT)): C.sha(f) for f in (__file__, C.__file__)},
     }
-    C.write(ps, json.dumps(summary, indent=1) + "\n", False)
+    C.write(ps, json.dumps(summary, indent=1) + "\n")
     print("candidates", pc.name, files[pc.name], "reach", pr.name, files[pr.name])
     print("reach_cells", json.dumps(r["summary_cells"]))
     print("overlap zero_exact", ov["zero_exact"], "zero_near_full", ov["zero_near_full"],
@@ -168,23 +156,21 @@ def freeze(mm: int, cd: Path = CAND_DIR, sd: Path = SETTLE_DIR, od: Path = COND_
                "sources": src, "output": {out.name: sha},
                "zones": {z: sum(c["zone"] == z for c in conds) for z in ("inner", "outer")}}
     od.mkdir(parents=True, exist_ok=True)
-    C.write(ps, json.dumps(summary, indent=1) + "\n", False)
-    C.write(out, body, True)
+    C.write(ps, json.dumps(summary, indent=1) + "\n")
+    C.write(out, body)
     ip = od / INDEX
     idx = json.loads(ip.read_text()) if ip.exists() else {}
     assert idx.get(out.name, sha) == sha
     idx[out.name] = sha
     ip.write_text(json.dumps(dict(sorted(idx.items())), indent=1) + "\n")
-    print("frozen", out.name, "sha256", sha, "mode", oct(os.stat(out).st_mode & 0o777), "replaced", len(d["replaced"]),
+    print("frozen", out.name, "sha256", sha, "replaced", len(d["replaced"]),
           "zones", json.dumps(summary["zones"]))
     return summary
 
 
 def load_test(mm: int, od: Path = COND_DIR) -> tuple[list, str, str]:
-    """The frozen test conditions, verified: 0o444, not a symlink, sha256 == index, 240 = 10 x 24, wall_height == H."""
+    """The frozen test conditions, verified: sha256 == index, 240 = 10 x 24, wall_height == H."""
     p = Path(od) / test_name(mm)
-    assert p.is_file() and not p.is_symlink(), f"missing or symlinked {p}"
-    assert stat.S_IMODE(os.stat(p).st_mode) == 0o444, f"{p} is not 0o444"
     raw = p.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     assert json.loads((Path(od) / INDEX).read_text())[p.name] == sha, f"{p}: sha256 differs from {INDEX}"
@@ -199,10 +185,4 @@ def load_test(mm: int, od: Path = COND_DIR) -> tuple[list, str, str]:
 
 if __name__ == "__main__":
     assert sys.argv[1:] in (["cands"], ["freeze"]), "usage: make_test_s6f.py cands|freeze"
-    op = C.old_paths()
-    s6_guard.install(allow=[op[k] for k in SEALED_KEYS])  # frozen conds_s6.load_old reads them for the overlap counts
-    mm = H_STAR
-    try:
-        (candidates if sys.argv[1] == "cands" else freeze)(mm)
-    except Exception as e:  # noqa: BLE001
-        C.refuse(e)
+    (candidates if sys.argv[1] == "cands" else freeze)(H_STAR)

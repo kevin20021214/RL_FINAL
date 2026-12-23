@@ -6,7 +6,7 @@ DSRLChunk(..., "R0", k, ...), so gate_rng [k, 5]). Same class (dsrl_chunk.DSRLCh
 config.yaml = run_chunk.config (CHUNKLIN) with seed / env_seed = k and code_sha256 + this file;
 Smoke mode (--smoke, --total <= 5,000): as run_chunk.py. --config_only <yaml>: write the main-run config.yaml (no Isaac,
 no run dir) and exit.
-usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3chunk_<NAME> -- scripts/env_sim.sh python \
+usage (repo root): scripts/env_sim.sh python \
     results/study3/chunk_s23/run_chunk_s23.py --name <NAME> --run_dir runs/study3/chunk/<NAME> --kit cache/kit_s3chunk_<name>
 """
 import argparse

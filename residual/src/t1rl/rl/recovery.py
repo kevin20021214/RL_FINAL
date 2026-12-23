@@ -258,20 +258,3 @@ def archive_resume(run_dir, log_lines, attempt_id, checkpoint):
         if path.name not in kept_evals:
             path.unlink()  # Verified snapshot above retains every original byte.
     return str(dest)
-
-
-def inspect_legacy_pair(ckpt):
-    """Read-only forensic inventory. Never silently pick an older legacy model."""
-    ck = Path(ckpt)
-    buffer = _load(ck / "buffer.pt")
-    out = {"buffer": {"path": str(ck / "buffer.pt"), "sha256": sha256(ck / "buffer.pt"),
-                       "env_steps": buffer["env_steps"]}, "models": []}
-    for path in sorted(ck.glob("step_*.pt")):
-        row = {"path": str(path), "sha256": sha256(path)}
-        try:
-            model = _load(path)
-            row.update(env_steps=model["counters"]["env_steps"], compatible=_pair(model, buffer) == buffer["env_steps"])
-        except Exception as e:
-            row.update(compatible=False, error=str(e))
-        out["models"].append(row)
-    return out

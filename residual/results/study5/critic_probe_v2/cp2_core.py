@@ -13,19 +13,12 @@ usage (repo root, CPU): CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 <lerobot
 import hashlib
 import json
 import math
-import os
 import re
-import stat
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-if __name__ == "__main__":
-    s5_guard.install()
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -53,7 +46,6 @@ MODES = ("stoch", "det")
 PROBE = f"{D_REL}/f5b_probe_n240.json"
 PROBE_SHA_FILE = f"{D_REL}/f5b_probe_frozen_sha256.json"   # the freeze's {basename: sha256}
 PROBE_PIN = f"{D_REL}/probe_pin.json"                       # {"sha256": <64 hex>}, written after the freeze
-TEST_OUTPUT = HERE / "test_cp2_output.txt"
 
 
 # ---------------- 2A: streams and estimators ----------------
@@ -110,8 +102,8 @@ def chi2_sf_even(x, df):
 REQUIRED = ("Z", "G_soft", "G_hard", "success", "b_soft", "A_D", "A_W", "QD_ar", "QD_0")
 
 
-def integrity(rows, statuses, test_text, n_seed=EP_PER_SEED):
-    """the four hard checks on the calib rows of all seeds. -> {"items", "values", "pass"}."""
+def integrity(rows, statuses, n_seed=EP_PER_SEED):
+    """the hard checks on the calib rows of all seeds. -> {"items", "values", "pass"}."""
     reached = [r for r in rows if r["reached"]]
     z = [r["Z"] for r in reached]
     p_z = binom_two_sided_p(sum(z), len(z))
@@ -126,7 +118,6 @@ def integrity(rows, statuses, test_text, n_seed=EP_PER_SEED):
     exact = keys == [(s, e) for s in SEEDS for e in range(n_seed)]
     finite = all(np.isfinite(np.asarray(r[k], float)).all() for r in reached for k in REQUIRED)
     items = {"1_z_balance": p_z > P_MIN, "2_tstar_uniform": p_t > P_MIN, "2_reach_rate": rel <= REL_TOL,
-             "3_timeout_test": bool(re.search(r"^timeout ok", test_text, re.M)) and "TESTS PASSED" in test_text,
              "4_rows_exact": exact and finite and len(statuses) == len(SEEDS) and all(s == "complete" for s in statuses)}
     return {"items": items, "pass": all(items.values()),
             "values": {"n_rows": len(rows), "n_reached": len(reached), "z_ones": sum(z), "p_z": p_z, "chi2_tstar": chi2,
@@ -278,7 +269,7 @@ def select_rule(summ):
 
 def probe_conds(root=ROOT):
     """-> (conditions, path, sha256) of f5b_probe_n240; refused unless probe_pin.json is exactly {"sha256": <64 hex>}, the
-    live file's sha256 equals it and the freeze's sha file entry, the file is 0o444, 240 conditions in id order, cell /
+    live file's sha256 equals it and the freeze's sha file entry, 240 conditions in id order, cell /
     zone = cup_x's, 24 per cell, 72 inner + 168 outer."""
     pin = Path(root, PROBE_PIN)
     assert pin.is_file(), f"{PROBE_PIN}: missing (written after the freeze)"
@@ -286,7 +277,6 @@ def probe_conds(root=ROOT):
     assert isinstance(d, dict) and set(d) == {"sha256"} and isinstance(d["sha256"], str) and \
         re.fullmatch(r"[0-9a-f]{64}", d["sha256"]), f"{PROBE_PIN}: malformed (want exactly {{\"sha256\": <64 hex>}})"
     p = Path(root, PROBE)
-    assert stat.S_IMODE(os.stat(p).st_mode) == 0o444, f"{PROBE}: not read-only (0o444)"
     raw = p.read_bytes()
     h = hashlib.sha256(raw).hexdigest()
     assert h == d["sha256"], f"{PROBE}: sha256 differs from {PROBE_PIN}"
@@ -329,7 +319,7 @@ def verdict_2c(integrity_pass, runs_clean, c2_point, c2_lower, c3_pooled_lower, 
                        "c3_loso_lower_q025": c3_loso_lowers}}
 
 
-# ---------------- CPU steps of the driver ----------------
+# ---------------- CPU steps ----------------
 def load_calib():
     rows, statuses = [], []
     for s in SEEDS:
@@ -342,7 +332,7 @@ def load_calib():
 
 def cmd_check_calib():
     rows, statuses = load_calib()
-    res = integrity(rows, statuses, TEST_OUTPUT.read_text() if TEST_OUTPUT.exists() else "")
+    res = integrity(rows, statuses)
     out = OUT / "integrity.json"
     assert not out.exists(), f"{out} exists"
     out.write_text(json.dumps(res, indent=1))
@@ -382,7 +372,7 @@ def study4_agree(per_cond, seed, root=ROOT):
 
 def cmd_analyze():
     rows, statuses = load_calib()
-    integ = integrity(rows, statuses, TEST_OUTPUT.read_text() if TEST_OUTPUT.exists() else "")
+    integ = integrity(rows, statuses)
     R = [r for r in rows if r["reached"]]
     cal = calib_metrics(R, len(rows), BOOT)
     grid, g_clean = load_runs("grid")

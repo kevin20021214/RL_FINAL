@@ -1,5 +1,5 @@
 """Study 6 gate redesign: one Isaac process = one shard (model k) running five gate modes
-on the same checkpoint, conditions and seeds, in this order: off, rand42, ucb05, avg3, lift_open. Run only via the driver.
+on the same checkpoint, conditions and seeds, in this order: off, rand42, ucb05, avg3, lift_open.
 
 Same path as eval_s6j (frozen DSRLX.evaluate, guarded runner, warm render, twin actor double-load check, strict critic load),
 deterministic actor only, env_seed = k (= joint-gate det r=1). In every mode A_i = Q_i(s, [w, a_r]) - Q_i(s, [w, 0]) over the
@@ -8,8 +8,8 @@ Conditions: the fixed-wall test file at 180 mm (sha256 pinned), or with --smoke 
 Output runs/study6/gate_redesign/test/A900_s<k>/ (smoke: runs/study6/gate_redesign_smoke/A900_s1/): status.json and per mode
 <mode>/eval/eval_00900096.json, actions_00900096.npz, <mode>/dec_log.json, <mode>/mode_meta.json.
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/gate_redesign/eval_s6g.py --model 1 --kit cache/kit_s6g_A900_s1
 """
 import sys
@@ -18,9 +18,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 import copy  # noqa: E402

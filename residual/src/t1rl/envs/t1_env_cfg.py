@@ -3,15 +3,12 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-import math
 import os
 from pathlib import Path
 
 import isaaclab.sim as sim_utils
 from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObjectCfg
-from isaaclab.controllers.differential_ik_cfg import DifferentialIKControllerCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
-from isaaclab.envs.mdp.actions.actions_cfg import DifferentialInverseKinematicsActionCfg
 from isaaclab.managers import EventTermCfg as EventTerm
 from isaaclab.managers import ObservationGroupCfg as ObsGroup
 from isaaclab.managers import ObservationTermCfg as ObsTerm
@@ -52,22 +49,12 @@ TABLE_CENTER = (0.85, 0.0)
 ROBOT_BASE_POS = (TABLE_CENTER[0] - 0.15, 0.03, TABLE_TOP_Z)
 WALL_CENTER_X = TABLE_CENTER[0]
 # t1rl（M2）：牆 mesh 高度由 0.10 加高到 0.20。露出高度靠把牆往桌面下沉調整，寬分布的露出高度上限會超過 0.10；
-# 多出來的部分都在桌面以下。SRC_DEMOS 的 HDF5 狀態是 0.10 版，用 adapt_hdf5_state() 換算。
+# 多出來的部分都在桌面以下。
 WALL_SIZE = (0.48, 0.018, 0.20)
-HDF5_WALL_SIZE_Z = 0.10
 WALL_Y_RANGE = (-0.195, -0.185)
 WALL_HEIGHT_RANGE = (0.08, 0.10)
 CUP_X_RANGE = (TABLE_CENTER[0], TABLE_CENTER[0] + 0.04)
 CUP_WALL_CLEARANCE_RANGE = (0.08, 0.10)
-# Three-cup robustness variant: the original target remains in the center and
-# two visually identical distractors occupy non-overlapping left/right lanes.
-# The smallest center distance is 10 cm, safely above the ~7.5 cm cup diameter.
-DISTRACTOR_CUP_X_OFFSET_RANGES = ((-0.14, -0.10), (0.10, 0.14))
-DISTRACTOR_CUP_Y_JITTER_RANGE = (-0.015, 0.015)
-THREE_CUP_OBJECT_NAMES = ("cup_distractor_left", "cup", "cup_distractor_right")
-THREE_CUP_WALL_CLEARANCE = 0.05
-THREE_CUP_SURFACE_HEIGHT_RANGE = (-0.01, 0.03)
-THREE_CUP_GRIPPER_OPEN_THRESHOLD = 0.35
 # The tray stays far enough behind the wall that the gripper body can descend
 # without straddling the wall, while its far rim remains on the tabletop.
 TRAY_CENTER = (TABLE_CENTER[0], -0.345)
@@ -165,222 +152,9 @@ def apply_cup_color(env_cfg, color: str | None, cup_names: tuple[str, ...] = ("c
         )
 
 
-def apply_background(
-    env_cfg,
-    table_color: str | None = None,
-    ground_color: str | None = None,
-    light_scale: float | None = None,
-) -> None:
-    """Override background appearance (table top, ground plane, dome light) before env creation.
-
-    Colors use the same syntax as :func:`parse_color`; ``original``/None keeps the default look.
-    ``light_scale`` multiplies the dome light intensity.
-    """
-    if table_color is not None:
-        diffuse = parse_color(table_color)
-        if diffuse is not None:
-            env_cfg.scene.table.spawn = env_cfg.scene.table.spawn.replace(
-                visual_material_path="TableColorMaterial",
-                visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=diffuse, roughness=0.7),
-            )
-    if ground_color is not None:
-        diffuse = parse_color(ground_color)
-        if diffuse is not None:
-            env_cfg.scene.ground.spawn = env_cfg.scene.ground.spawn.replace(color=diffuse)
-    if light_scale is not None:
-        if light_scale <= 0:
-            raise ValueError(f"light_scale must be positive, got {light_scale}")
-        light_spawn = env_cfg.scene.dome_light.spawn
-        env_cfg.scene.dome_light.spawn = light_spawn.replace(intensity=light_spawn.intensity * light_scale)
-
-
 ##
 # LIBERO-Plus style evaluation perturbations (arXiv 2510.13626), applied to a config before env creation.
 ##
-
-
-def _quat_mul(q1, q2):
-    """Hamilton product of two (w, x, y, z) quaternions."""
-    w1, x1, y1, z1 = q1
-    w2, x2, y2, z2 = q2
-    return (
-        w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
-        w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
-        w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
-        w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
-    )
-
-
-def _quat_from_euler_deg(roll: float, pitch: float, yaw: float):
-    """(w, x, y, z) for intrinsic X-Y-Z rotations given in degrees."""
-    q = (1.0, 0.0, 0.0, 0.0)
-    for axis, angle in ((0, roll), (1, pitch), (2, yaw)):
-        half = math.radians(angle) / 2.0
-        axis_q = [math.cos(half), 0.0, 0.0, 0.0]
-        axis_q[axis + 1] = math.sin(half)
-        q = _quat_mul(q, tuple(axis_q))
-    return q
-
-
-def _quat_from_matrix(m):
-    """(w, x, y, z) from a 3x3 rotation matrix given as rows."""
-    trace = m[0][0] + m[1][1] + m[2][2]
-    if trace > 0:
-        s = 2.0 * math.sqrt(trace + 1.0)
-        return (0.25 * s, (m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s)
-    i = max(range(3), key=lambda k: m[k][k])
-    j, k = (i + 1) % 3, (i + 2) % 3
-    s = 2.0 * math.sqrt(1.0 + m[i][i] - m[j][j] - m[k][k])
-    q = [0.0, 0.0, 0.0, 0.0]
-    q[0] = (m[k][j] - m[j][k]) / s
-    q[i + 1] = 0.25 * s
-    q[j + 1] = (m[j][i] + m[i][j]) / s
-    q[k + 1] = (m[k][i] + m[i][k]) / s
-    return tuple(q)
-
-
-def _ros_look_at(eye, target):
-    """ROS-convention camera quaternion (x right, y down, z forward) looking from eye to target.
-
-    Image "down" is kept as close as possible to world +Y, matching the default overhead camera.
-    """
-    z = [t - e for t, e in zip(target, eye)]
-    norm = math.sqrt(sum(c * c for c in z))
-    z = [c / norm for c in z]
-    up = (0.0, 1.0, 0.0)
-    dot = sum(u * c for u, c in zip(up, z))
-    y = [u - dot * c for u, c in zip(up, z)]
-    norm = math.sqrt(sum(c * c for c in y))
-    y = [c / norm for c in y]
-    x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]]
-    # Columns are the camera axes expressed in the parent frame.
-    rows = [[x[r], y[r], z[r]] for r in range(3)]
-    return _quat_from_matrix(rows)
-
-
-def apply_camera_perturbation(
-    env_cfg,
-    table_dist_scale: float | None = None,
-    table_tilt_deg: float | None = None,
-    table_azimuth_deg: float = 0.0,
-    wrist_offset_m: tuple[float, float, float] | None = None,
-    wrist_rot_deg: tuple[float, float, float] | None = None,
-) -> None:
-    """Move the overhead camera on a sphere around the table center and/or nudge the wrist camera mount.
-
-    ``table_dist_scale`` scales the camera-to-tabletop distance (LIBERO-Plus C1); ``table_tilt_deg`` tilts
-    the view away from straight-down toward ``table_azimuth_deg`` (0 = +X, 90 = +Y) while still looking
-    at the table center (C2). The wrist offset/rotation are applied in the camera's own ROS frame (C3).
-    """
-    if table_dist_scale is not None or table_tilt_deg is not None:
-        target = (TABLE_CENTER[0], TABLE_CENTER[1], TABLE_TOP_Z)
-        default_pos = env_cfg.scene.table_camera.offset.pos
-        radius = (default_pos[2] - TABLE_TOP_Z) * (table_dist_scale or 1.0)
-        tilt = math.radians(table_tilt_deg or 0.0)
-        azimuth = math.radians(table_azimuth_deg)
-        eye = (
-            target[0] + radius * math.sin(tilt) * math.cos(azimuth),
-            target[1] + radius * math.sin(tilt) * math.sin(azimuth),
-            target[2] + radius * math.cos(tilt),
-        )
-        env_cfg.scene.table_camera.offset = env_cfg.scene.table_camera.offset.replace(
-            pos=eye, rot=_ros_look_at(eye, target), convention="ros"
-        )
-    if wrist_offset_m is not None or wrist_rot_deg is not None:
-        offset = env_cfg.scene.wrist_camera.offset
-        rot = offset.rot
-        pos = offset.pos
-        if wrist_offset_m is not None:
-            # Rotate the camera-frame translation into the gripper frame: p += R(rot) * d.
-            d = (0.0, *wrist_offset_m)
-            conj = (rot[0], -rot[1], -rot[2], -rot[3])
-            moved = _quat_mul(_quat_mul(rot, d), conj)
-            pos = tuple(p + m for p, m in zip(pos, moved[1:]))
-        if wrist_rot_deg is not None:
-            rot = _quat_mul(rot, _quat_from_euler_deg(*wrist_rot_deg))
-        env_cfg.scene.wrist_camera.offset = offset.replace(pos=pos, rot=rot)
-
-
-def apply_init_joint_noise(env_cfg, position_range_rad: float | None) -> None:
-    """Widen the reset joint-offset range (training data uses +/-0.1 rad); LIBERO-Plus robot initial state."""
-    if position_range_rad is None:
-        return
-    params = env_cfg.events.reset_robot_joints.params
-    params["position_range"] = (-position_range_rad, position_range_rad)
-
-
-def apply_cup_shift(env_cfg, dx: float = 0.0, dy: float = 0.0) -> None:
-    """Shift the target cup's reset sampling region (LIBERO-Plus layout O2). +dy moves toward the robot."""
-    if dx == 0.0 and dy == 0.0:
-        return
-    params = env_cfg.events.reset_divided_workspace.params
-    params["cup_x_range"] = tuple(v + dx for v in params["cup_x_range"])
-    params["cup_wall_clearance_range"] = tuple(v + dy for v in params["cup_wall_clearance_range"])
-
-
-# Visual-only distractors on the robot-facing side, clear of the arm's path to the cup and tray.
-DISTRACTOR_LAYOUT = (
-    ("box", (0.05, 0.05, 0.05), (1.03, -0.09), "#2050D0"),
-    ("cylinder", (0.03, 0.09), (0.99, 0.07), "#E8C820"),
-    ("box", (0.08, 0.04, 0.03), (0.63, -0.12), "#30A040"),
-)
-
-
-def add_distractors(env_cfg, count: int) -> None:
-    """Add up to three unseen, collision-free objects to the tabletop (LIBERO-Plus layout O1)."""
-    for index, (shape, size, (x, y), color) in enumerate(DISTRACTOR_LAYOUT[:count]):
-        material = sim_utils.PreviewSurfaceCfg(diffuse_color=parse_color(color), roughness=0.6)
-        if shape == "box":
-            spawn = sim_utils.CuboidCfg(size=size, visual_material=material)
-            height = size[2]
-        else:
-            spawn = sim_utils.CylinderCfg(radius=size[0], height=size[1], visual_material=material)
-            height = size[1]
-        setattr(
-            env_cfg.scene,
-            f"distractor_{index}",
-            AssetBaseCfg(
-                prim_path=f"{{ENV_REGEX_NS}}/Distractor{index}",
-                spawn=spawn,
-                init_state=AssetBaseCfg.InitialStateCfg(pos=(x, y, TABLE_TOP_Z + 0.5 * height)),
-            ),
-        )
-
-
-def apply_light_perturbation(
-    env_cfg,
-    dome_color: str | None = None,
-    sun: tuple[float, float, float] | None = None,
-) -> None:
-    """Tint the dome light (LIBERO-Plus L1) and/or add a shadow-casting sun (L2/L4).
-
-    ``sun`` is (elevation_deg, azimuth_deg, intensity); the light travels from that direction toward
-    the table.
-    """
-    if dome_color is not None:
-        color = parse_color(dome_color)
-        if color is not None:
-            env_cfg.scene.dome_light.spawn = env_cfg.scene.dome_light.spawn.replace(color=color)
-    if sun is not None:
-        elevation, azimuth, intensity = sun
-        # A distant light shines along its local -Z. Point -Z from the sun direction toward the table.
-        toward_sun = (
-            math.cos(math.radians(elevation)) * math.cos(math.radians(azimuth)),
-            math.cos(math.radians(elevation)) * math.sin(math.radians(azimuth)),
-            math.sin(math.radians(elevation)),
-        )
-        z = toward_sun
-        helper = (0.0, 0.0, 1.0) if abs(z[2]) < 0.99 else (1.0, 0.0, 0.0)
-        x = (helper[1] * z[2] - helper[2] * z[1], helper[2] * z[0] - helper[0] * z[2], helper[0] * z[1] - helper[1] * z[0])
-        norm = math.sqrt(sum(c * c for c in x))
-        x = tuple(c / norm for c in x)
-        y = (z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0])
-        rows = [[x[r], y[r], z[r]] for r in range(3)]
-        env_cfg.scene.sun_light = AssetBaseCfg(
-            prim_path="/World/SunLight",
-            spawn=sim_utils.DistantLightCfg(intensity=intensity, angle=0.5, color=(1.0, 0.97, 0.92)),
-            init_state=AssetBaseCfg.InitialStateCfg(rot=_quat_from_matrix(rows)),
-        )
 
 
 @configclass
@@ -555,18 +329,6 @@ class So101IsaaclabSceneCfg(InteractiveSceneCfg):
     )
 
 
-@configclass
-class So101IsaaclabThreeCupSceneCfg(So101IsaaclabSceneCfg):
-    """Three-cup scene; all three cups are task targets in left-to-right order."""
-
-    cup_distractor_left = _make_cup_cfg(
-        "{ENV_REGEX_NS}/CupDistractorLeft", (0.73, -0.25, TABLE_TOP_Z)
-    )
-    cup_distractor_right = _make_cup_cfg(
-        "{ENV_REGEX_NS}/CupDistractorRight", (0.99, -0.25, TABLE_TOP_Z)
-    )
-
-
 ##
 # MDP settings
 ##
@@ -578,41 +340,6 @@ class ActionsCfg:
 
     joint_pos = mdp.JointPositionActionCfg(
         asset_name="robot", joint_names=[".*"], scale=1.0, use_default_offset=True
-    )
-
-
-# proximal joints used for inverse kinematics: exactly 3 DOF for the XYZ position, so the wrist
-# stays free for direct joint control (mirroring a leader arm / replaying demo wrist poses)
-IK_ARM_JOINT_NAMES = ["shoulder_pan", "shoulder_lift", "elbow_flex"]
-WRIST_JOINT_NAMES = ["wrist_flex", "wrist_roll"]
-
-
-@configclass
-class IKActionsCfg:
-    """Hybrid task-space actions: XYZ via differential IK on the 3 proximal joints, wrist and
-    gripper as direct joint-position targets.
-
-    Action layout (6 dims): ``[dx, dy, dz, wrist_flex, wrist_roll, gripper]`` where the joint
-    entries are target offsets from the default pose.
-    """
-
-    # end-effector position control (relative XYZ deltas) on the proximal joints. Action dim = 3.
-    arm_action = DifferentialInverseKinematicsActionCfg(
-        asset_name="robot",
-        joint_names=IK_ARM_JOINT_NAMES,
-        body_name="gripper",
-        controller=DifferentialIKControllerCfg(
-            command_type="position", use_relative_mode=True, ik_method="dls"
-        ),
-        scale=1.0,
-    )
-    # wrist orientation, controlled directly in joint space. Action dim = 2.
-    wrist_action = mdp.JointPositionActionCfg(
-        asset_name="robot", joint_names=WRIST_JOINT_NAMES, scale=1.0, use_default_offset=True
-    )
-    # gripper opening, controlled directly in joint space. Action dim = 1.
-    gripper_action = mdp.JointPositionActionCfg(
-        asset_name="robot", joint_names=["gripper"], scale=1.0, use_default_offset=True
     )
 
 
@@ -688,32 +415,6 @@ class EventCfg:
 
 
 @configclass
-class ThreeCupEventCfg(EventCfg):
-    """Reset all three task cups with independent near-side position jitter."""
-
-    reset_divided_workspace = EventTerm(
-        func=mdp.reset_divided_workspace,
-        mode="reset",
-        params={
-            "wall_cfg": SceneEntityCfg("wall"),
-            "cup_cfg": SceneEntityCfg("cup"),
-            "distractor_cup_cfgs": (
-                SceneEntityCfg("cup_distractor_left"),
-                SceneEntityCfg("cup_distractor_right"),
-            ),
-            "distractor_x_offset_ranges": DISTRACTOR_CUP_X_OFFSET_RANGES,
-            "distractor_y_jitter_range": DISTRACTOR_CUP_Y_JITTER_RANGE,
-            "wall_y_range": WALL_Y_RANGE,
-            "wall_height_range": WALL_HEIGHT_RANGE,
-            "cup_x_range": CUP_X_RANGE,
-            "cup_wall_clearance_range": CUP_WALL_CLEARANCE_RANGE,
-            "table_height": TABLE_TOP_Z,
-            "wall_size_z": WALL_SIZE[2],
-        },
-    )
-
-
-@configclass
 class RewardsCfg:
     """Reward terms for the MDP (none for now)."""
 
@@ -747,34 +448,6 @@ class TerminationsCfg:
     cup_dropped = DoneTerm(
         func=mdp.root_height_below_minimum,
         params={"asset_cfg": SceneEntityCfg("cup"), "minimum_height": CUP_TABLE_HEIGHT - 0.15},
-    )
-
-
-@configclass
-class ThreeCupTerminationsCfg(TerminationsCfg):
-    """Finish only after all three cups are released stably on the wall's far side."""
-
-    success = DoneTerm(
-        func=mdp.all_objects_stably_released_across_wall,
-        params={
-            "object_cfgs": tuple(SceneEntityCfg(name) for name in THREE_CUP_OBJECT_NAMES),
-            "wall_cfg": SceneEntityCfg("wall"),
-            "robot_cfg": SceneEntityCfg("robot"),
-            "wall_clearance": THREE_CUP_WALL_CLEARANCE,
-            "surface_height": CUP_TABLE_HEIGHT,
-            "height_range": THREE_CUP_SURFACE_HEIGHT_RANGE,
-            "max_linear_speed": PLACE_SUCCESS_MAX_LINEAR_SPEED,
-            "max_angular_speed": PLACE_SUCCESS_MAX_ANGULAR_SPEED,
-            "min_upright_cosine": PLACE_SUCCESS_MIN_UPRIGHT_COSINE,
-            "gripper_open_threshold": THREE_CUP_GRIPPER_OPEN_THRESHOLD,
-        },
-    )
-    cup_dropped = DoneTerm(
-        func=mdp.any_object_below_minimum,
-        params={
-            "object_cfgs": tuple(SceneEntityCfg(name) for name in THREE_CUP_OBJECT_NAMES),
-            "minimum_height": CUP_TABLE_HEIGHT - 0.15,
-        },
     )
 
 
@@ -818,34 +491,8 @@ class So101IsaaclabEnvCfg(ManagerBasedRLEnvCfg):
         self.scene.robot.actuators["arm"].damping = 40.0
 
 
-@configclass
-class So101IsaaclabIKEnvCfg(So101IsaaclabEnvCfg):
-    """SO-101 environment controlled in task space: command the gripper's XYZ position."""
-
-    actions: IKActionsCfg = IKActionsCfg()
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
         # The shared base config already applies the same high-gain arm actuator to joint and IK
         # tasks. The gripper retains the gentle actuator from SO101_CFG to avoid tunneling.
-
-
-@configclass
-class So101IsaaclabThreeCupEnvCfg(So101IsaaclabEnvCfg):
-    """Joint-control environment that requires moving all three cups across the wall."""
-
-    scene: So101IsaaclabThreeCupSceneCfg = So101IsaaclabThreeCupSceneCfg(
-        num_envs=4096, env_spacing=3.0
-    )
-    events: ThreeCupEventCfg = ThreeCupEventCfg()
-    terminations: ThreeCupTerminationsCfg = ThreeCupTerminationsCfg()
-
-
-@configclass
-class So101IsaaclabIKThreeCupEnvCfg(So101IsaaclabThreeCupEnvCfg):
-    """Hybrid-IK version of the three-cup robustness environment."""
-
-    actions: IKActionsCfg = IKActionsCfg()
 
 
 ##
@@ -871,16 +518,6 @@ def env_yaml_path() -> Path:
     if not path.is_file():
         raise FileNotFoundError(f"T1RL_ENV_CONFIG does not exist: {path}")
     return path
-
-
-def adapt_hdf5_state(tree: dict) -> dict:
-    """SRC_DEMOS 的 HDF5 狀態（牆 mesh 0.10）換到目前的牆 mesh：牆中心 z 平移，牆頂位置不變。回傳新 dict，不改原陣列。"""
-    out = {kind: {name: dict(ent) for name, ent in tree[kind].items()} for kind in tree}
-    pose = tree["rigid_object"]["wall"]["root_pose"]
-    pose = pose.clone() if hasattr(pose, "clone") else pose.copy()
-    pose[..., 2] -= 0.5 * (WALL_SIZE[2] - HDF5_WALL_SIZE_Z)  # 牆頂 = 中心 + 半高；mesh 變高，中心往下移
-    out["rigid_object"]["wall"]["root_pose"] = pose
-    return out
 
 
 def set_action_mode(cfg, mode: str) -> None:

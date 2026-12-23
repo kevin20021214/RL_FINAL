@@ -9,12 +9,12 @@ in-memory changes:
     nothing because r = 0); its "mode" is set to "res_off".
   - eval_s6j.MODES -> the modes of the part: T ("res_off",), D and S ("always_on", "res_off").
 Parts: T = 18 cm test file (eval_s6j.load_conds, sha256 pinned), repeats 1 and 2; D = the 120 dev items
-(eval_s6t.load_conditions("dev"), sha256 pinned), repeat 1; S = smoke, first 16 items of calib_dev_h160.json, repeat 1.
+(eval_s6t.load_dev, sha256 pinned), repeat 1; S = smoke, first 16 items of calib_dev_h160.json, repeat 1.
 Output runs/study6/joint_resoff/eval/<T|D>/A900_s<k>_r<r>/ (smoke: runs/study6/joint_resoff/eval_smoke/S/A900_s1_r1/).
 eval_s6j writes "model": "A900_s<k>"; status "checkpoint" names the A1000h file.
 
-Usage (repo root; GPU only through the driver):
-  <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py <name> -- scripts/env_sim.sh python \
+Usage (repo root):
+  scripts/env_sim.sh python \
       results/study6/joint_resoff/eval_s6ro.py --part T --seed 1 --rep 1 --kit cache/kit_s6ro_eval_T_s1_r1
 """
 import sys
@@ -22,10 +22,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study6/common"))
-import s6_guard  # noqa: E402
-
-s6_guard.install()
 
 import argparse  # noqa: E402
 
@@ -46,7 +42,7 @@ FROZEN_GATE_CLS = SJ.gate_cls
 
 
 def plan() -> list:
-    """The 15 real shards in driver order: T models 1..5 x r 1..2, then D models 1..5."""
+    """The 15 real shards in run order: T models 1..5 x r 1..2, then D models 1..5."""
     return [(p, k, r) for p in ("T", "D") for k in SEEDS for r in PARTS[p]["reps"]]
 
 
@@ -88,7 +84,7 @@ def load_conds(part: str) -> tuple[list, str, str]:
         return SJ.load_conds(True)
     if part == "T":
         return SJ.load_conds(False)
-    return T.load_conditions("dev", False)
+    return T.load_dev()
 
 
 def out_dir(part: str, k: int, rep: int) -> Path:

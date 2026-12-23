@@ -10,22 +10,17 @@
                         t1rl.rl.dsrl.DSRL.evaluate) with this file's _act: stoch = the actor sampled with the (condition, seed)
                         stream (cp2_core.grid_generators, the same in every arm), det = the deterministic mean; the arm's rule
                         gates the residual (no forced coin). -> <mode>_<arm>_D_s<k>/{eval, dec_log.json, arm_summary.json}
-  --job confirm         f5b_probe_n240 (cp2_core.probe_conds: probe_pin.json + freeze sha + 0o444) x D_s1-3, stoch arms
+  --job confirm         f5b_probe_n240 (cp2_core.probe_conds: probe_pin.json + freeze sha) x D_s1-3, stoch arms
                         always_on, off, the selected candidate (select/selection.json); det always_on + det_extra if selected
 Models: ckpt_pins.json (module 2a v1, committed) verified before every load (cp_sim.load_run / cp_core.verified_bytes).
 cp_sim.py and cp_core.py (committed, unchanged) are imported: decide, run_chunk, execute, load_run, a_matrix, passes.
-usage (repo root): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5cp2_<job> -- \
-    scripts/env_sim.sh python results/study5/critic_probe_v2/cp2_sim.py --job <job> [--seed k] --kit cache/kit_s5_cp2_<job>
+usage (repo root): scripts/env_sim.sh python results/study5/critic_probe_v2/cp2_sim.py --job <job> [--seed k] --kit cache/kit_s5_cp2_<job>
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "results/study5/common"))
-import s5_guard  # noqa: E402
-
-s5_guard.install()
 
 import argparse  # noqa: E402
 import copy  # noqa: E402
@@ -46,7 +41,7 @@ import cp_sim as CS  # noqa: E402  (committed: decide, run_chunk, execute, load_
 C, G2R = K.C, CS.G2R
 S3, M = G2R.S3, G2R.M
 CODE = [f"{K.D_REL}/cp2_sim.py", f"{K.D_REL}/cp2_core.py", "results/study5/critic_probe/cp_sim.py",
-        "results/study5/critic_probe/cp_core.py", "results/study5/critic_probe/ckpt_pins.json", "results/study5/common/s5_guard.py",
+        "results/study5/critic_probe/cp_core.py", "results/study5/critic_probe/ckpt_pins.json",
         "results/study4/gate2/dsrl_g2.py", "results/study4/gate2/run_s4g2.py", "src/t1rl/rl/dsrl.py", "src/t1rl/rl/sac.py",
         "src/t1rl/rl/reward.py", "results/study3/m5/dsrl_x.py", "results/study4/gate1b_v3/f5b_env.py"]
 
