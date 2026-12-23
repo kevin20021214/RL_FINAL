@@ -9,10 +9,12 @@ import json
 import random
 import sys
 
-from bin1_common import HERE, N_ENV, OBJECTS, TASK, bench_scripts
+from bin1_common import HERE, N_ENV, OBJECTS, ONLY, TASK, bench_scripts
 
 # seed, placements per object. probe: rollouts for the attention-pool fit only. curve: every 50k steps. dev: base selection. test: final results only
 SETS = {"curve": (41001, 4), "dev": (42001, 8), "test": (43001, 16), "probe": (44001, 8)}
+if ONLY:
+    SETS = {"curve": (61001, 4), "test": (63001, 16)}
 _tg = bench_scripts()
 K = _tg.env_cfg_constants()
 N_POSES = len(K["BIN_RANDOM_POSES"])
@@ -55,19 +57,24 @@ def build(name):
     return out
 
 
+def path(name):
+    return HERE / f"conds_{name}{'_' + ONLY.replace(' ', '_') if ONLY else ''}.json"
+
+
 def load(name):
-    d = json.loads((HERE / f"conds_{name}.json").read_text())
+    d = json.loads(path(name).read_text())
+    assert all(c["object"] == OBJECTS[c["env"]] for c in d["conditions"])
     assert [c["env"] for c in d["conditions"]] == [i % N_ENV for i in range(len(d["conditions"]))]
     return d["conditions"]
 
 
 def sha(name):
-    return hashlib.sha256((HERE / f"conds_{name}.json").read_bytes()).hexdigest()
+    return hashlib.sha256(path(name).read_bytes()).hexdigest()
 
 
 if __name__ == "__main__":
     for name, (seed, reps) in SETS.items():
-        p = HERE / f"conds_{name}.json"
+        p = path(name)
         text = json.dumps({"seed": seed, "objects": OBJECTS, "conditions": build(name)}, indent=0) + "\n"
         if p.exists():
             assert p.read_text() == text, f"{p} exists and differs"

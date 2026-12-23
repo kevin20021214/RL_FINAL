@@ -18,7 +18,7 @@ import sys
 
 import torch
 
-from bin1_common import (BENCH_PKG, DECIMATION, HERE, HZ, MAX_JOINT_STEP_RAD, N_ENV, OBJECTS, POLICY_STEPS, T_EP, TASK)
+from bin1_common import (ALL_OBJECTS, BENCH_PKG, DECIMATION, HERE, HZ, MAX_JOINT_STEP_RAD, N_ENV, OBJECTS, POLICY_STEPS, T_EP, TASK)
 
 sys.path.insert(0, str(BENCH_PKG))
 import isaaclab.sim as sim_utils  # noqa: E402
@@ -88,8 +88,9 @@ def reset_bin1(env, env_ids):
         op, bp = list(c["obj_pos"]), list(c["bin_pos"])
         oq, bq = rpy_quat((0.0, 0.0, c["obj_yaw"]), dev), rpy_quat(c["bin_rpy"], dev)
         if SETTLED and not env.raw_layout:  # where the official 1.5 s hold leaves them
-            op[2], bp[2] = SETTLED["obj_z"][i], SETTLED["bin_z"]
-            oq = math_utils.quat_mul(oq[None], torch.tensor([lab_quat(SETTLED["obj_tilt_wxyz"][i])], device=dev))[0]
+            k = ALL_OBJECTS.index(OBJECTS[i])
+            op[2], bp[2] = SETTLED["obj_z"][k], SETTLED["bin_z"]
+            oq = math_utils.quat_mul(oq[None], torch.tensor([lab_quat(SETTLED["obj_tilt_wxyz"][k])], device=dev))[0]
         pose["obj"][j] = torch.cat([torch.tensor(op, dtype=torch.float32, device=dev), oq])
         pose["bin"][j] = torch.cat([torch.tensor(bp, dtype=torch.float32, device=dev), bq])
         env._so101_bin_footprint_half_extents[i] = torch.tensor(c["bin_half"], dtype=torch.float32, device=dev)
@@ -97,16 +98,21 @@ def reset_bin1(env, env_ids):
     o = env.scene.env_origins[ids]
     for a, p in ((obj, pose["obj"]), (bin_, pose["bin"])):
         p[:, :3] += o
-        a.write_root_pose_to_sim_index(root_pose=p, env_ids=ids)
-        a.write_root_velocity_to_sim_index(root_velocity=torch.zeros(len(ids), 6, device=dev), env_ids=ids)
+        _ix(a, "write_root_pose_to_sim")(root_pose=p, env_ids=ids)
+        _ix(a, "write_root_velocity_to_sim")(root_velocity=torch.zeros(len(ids), 6, device=dev), env_ids=ids)
     env._so101_initial_object_pos_w[ids, 0] = env._so101_failure_object_pos_w[ids, 0] = pose["obj"][:, :3]
     env._so101_initial_bin_pos_w[ids] = env._so101_failure_bin_pos_w[ids] = pose["bin"][:, :3]
     target = as_torch(robot.data.default_joint_pos)[ids].clone()
     q = target.clone()
     if SETTLED and not env.raw_layout:
         q[:] = torch.tensor(SETTLED["robot_q"], device=dev)
-    robot.write_joint_state_to_sim_index(position=q, velocity=torch.zeros_like(q), env_ids=ids)
-    robot.set_joint_position_target_index(target=target, env_ids=ids)
+    _ix(robot, "write_joint_state_to_sim")(position=q, velocity=torch.zeros_like(q), env_ids=ids)
+    _ix(robot, "set_joint_position_target")(target=target, env_ids=ids)
+
+
+def _ix(asset, name):
+    """Isaac Lab 3.0 writer `<name>_index`, else the Isaac Lab 2.3 one `<name>` (same arguments)."""
+    return getattr(asset, name + "_index", None) or getattr(asset, name)
 
 
 def object_links_force(env):
@@ -145,6 +151,7 @@ class StrictSuccess(ManagerTermBase):
     def __call__(self, env):
         done = bt.task_success(env, OBJ, BIN, bc.TABLE_BOUNDS, min_episode_time_s=bc.MIN_RESET_TIME_S,
                                confirm_time_s=bc.SUCCESS_CONFIRM_TIME_S, contact_grace_time_s=bc.CONTACT_GRACE_TIME_S)
+        self.last_success, self.last_fall = done.clone(), env._bin1_failure.clone()  # read by dsrl._step
         self.last_priv = critic_priv(env)
         m = self.machine
         m.step(self.last_priv)
@@ -160,9 +167,10 @@ def time_out(env):
 
 def failure(env):
     """benchmark_failure; the bin's displacement baseline is the first policy step (official: the end of the hold)."""
-    return bt.benchmark_failure(env, OBJ, BIN, min_episode_time_s=bc.MIN_FAILURE_TIME_S, displacement_baseline_time_s=0.0,
-                                enforce_max_grasp_attempts=False, failure_confirm_time_s=bc.FAILURE_CONFIRM_TIME_S,
-                                contact_grace_time_s=bc.CONTACT_GRACE_TIME_S, table_bounds=bc.TABLE_BOUNDS)
+    env._bin1_failure = bt.benchmark_failure(env, OBJ, BIN, min_episode_time_s=bc.MIN_FAILURE_TIME_S, displacement_baseline_time_s=0.0,
+                                             enforce_max_grasp_attempts=False, failure_confirm_time_s=bc.FAILURE_CONFIRM_TIME_S,
+                                             contact_grace_time_s=bc.CONTACT_GRACE_TIME_S, table_bounds=bc.TABLE_BOUNDS)
+    return env._bin1_failure
 
 
 def instant_success(env):
@@ -232,7 +240,8 @@ class Bin1EnvCfg(bc.So101BenchEnvCfg):
         for k in [k for k in s.__dict__ if k.startswith(("object_2", "object_3", "object_4"))] + ["object_1_contacts", "ee_frame"]:
             setattr(s, k, None)
         spawns = [bc._benchmark_object_cfg(0, name).spawn for name in OBJECTS]
-        s.object_1.spawn = sim_utils.MultiAssetSpawnerCfg(assets_cfg=spawns, activate_contact_sensors=True)
+        # random_choice=False: env i gets object i (Isaac Lab 2.3 draws a random object per env by default; 3.0 assigns in order)
+        s.object_1.spawn = sim_utils.MultiAssetSpawnerCfg(assets_cfg=spawns, activate_contact_sensors=True, random_choice=False)
         s.wrist_camera, s.table_camera = s.camera_wrist, s.camera_overhead  # the trainer's camera names
         s.camera_wrist = s.camera_overhead = None
         s.wrist_camera.update_period = s.table_camera.update_period = 0.0  # rendered only on explicit sim.render()

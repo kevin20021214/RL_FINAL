@@ -21,9 +21,14 @@ BENCH_PKG = BENCH / "source/so101_bench"
 
 # env i always holds object i (the USD of an env is fixed at start-up). All: one rigid body, "seen" split, exactly 20
 # single-object bin demonstrations each in so101_bench_sim.
-OBJECTS = ("altoids container", "black pen", "black tape", "blue bowl", "blue pliers", "blue scissors", "flower pot",
-           "green clip", "grey toy car", "pink eraser", "red tape", "white pen", "yellow screwdriver", "yellow toy car",
-           "yellow wires", "cardboard box")
+KNOWN = ("altoids container", "black pen", "black tape", "blue bowl", "blue pliers", "blue scissors", "flower pot",
+         "green clip", "grey toy car", "pink eraser", "red tape", "white pen", "yellow screwdriver", "yellow toy car",
+         "yellow wires", "cardboard box")
+# BIN1_OBJECT=<name>: every env holds that object. No demonstration that SmolVLA was trained on shows the toothbrush.
+ALL_OBJECTS = (*KNOWN, "purple toothbrush")
+ONLY = os.environ.get("BIN1_OBJECT", "")
+assert not ONLY or ONLY in ALL_OBJECTS, ONLY
+OBJECTS = (ONLY,) * len(KNOWN) if ONLY else KNOWN
 N_ENV = len(OBJECTS)
 TASK = "Place each object in the plastic bin"  # the demonstrations' string for single-object bin episodes
 
