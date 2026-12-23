@@ -51,7 +51,6 @@ All versions use these settings:
 | `results/study4/gate1b_v3/f5b_env.py` | The training reset with the wider cup range of study 4 (`make_env_f5b`) |
 | `results/study6/conds/f5b_dev_h180_n120.json` | The same 120 placements with every wall at 0.18 m (study 6, fixed-wall evaluation) |
 | `results/study6/conds/fixwall_test_h180_n240.json` | The fixed-wall test set: 240 new placements with every wall at 0.18 m |
-| `results/study6/fixed_wall_results_20261211.md` | Results of the fixed-wall evaluation from the research repo (in Chinese) |
 
 ## What is not included
 
@@ -269,8 +268,6 @@ Caution: Do not use the test set to train a model, to select a checkpoint, or to
 | Joint model, 600k steps | 422/1200 (35.2%) | 59.7% | 24.6% |
 | 5-number residual, 600k steps | 366/1200 (30.5%) | 45.0% | 24.3% |
 | Two-stage model (DSRL, then residual), 600k steps | 366/1200 (30.5%) | 52.2% | 21.2% |
-
-`results/study6/fixed_wall_results_20261211.md` gives the full results in Chinese: the scores for each seed and each distance cell, and the comparison of the critic gate in training with the critic gate in evaluation.
 
 Read the scores with these limits:
 

@@ -1,1 +1,0 @@
-{"pid": 4083399, "cmdline": "python -u -m t1rl.vla.server --shm psm_27a470e2 --ckpt /mnt/scratch/rjhuang/RL_FINAL/large_files/checkpoints/smolvla_weak_n10_study2 --client_pid 4080940", "start": 1796115464.600211, "last_progress": 1796117575.9080608, "expected_gap_s": 600, "note": "seq 2952", "pgid": 3963913, "start_ticks": 268541808}
