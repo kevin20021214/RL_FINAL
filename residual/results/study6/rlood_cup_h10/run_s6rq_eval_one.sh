@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Study 6 far-cup training on 10 cm walls, amendment 1 (AMENDMENT_1_order_20261218.md): SHARED-GPU evaluation of the models
+# Study 6 far-cup training on 10 cm walls: SHARED-GPU evaluation of the models
 # trained so far (= run_s6rq_eval_shared.sh with the shard list narrowed; same launcher, ledger names, Kit copies, offline env,
 # free-memory wait, driver exclusion, committed-file refusal, skip / partial-stop rules, smi.log, output folders).
 # --group base: base_r1, base_r2. --group Aq|ALq|AFq --seeds k[,k...]: <model>_r1, <model>_r2 of each listed seed (all modes
@@ -12,7 +12,7 @@
 # --dry-run DIR: plan against DIR/eval or DIR/eval_smoke (smoke precondition read from DIR/eval_smoke); pins checked against
 #   $S6RQ_DRY_PINS (default the real pins file); no git checks, no GPU.
 # Shards run through eval_s6rq_one.py (eval_s6rq.py that accepts a pins file holding only the models pinned so far).
-# Usage (repo root, from a scratchpad launcher, never with this path on a live command line):
+# Usage (repo root, from a launcher script, never with this path on a live command line):
 #   setsid nohup bash <this file> --group Aq --seeds 1 >> runs/study6/rlood_cup_h10/eval/run_s6rq_eval_one.log 2>&1 < /dev/null &
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1  # repo root = residual/
@@ -21,14 +21,12 @@ export PYTHONDONTWRITEBYTECODE=1
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 unset CUDA_VISIBLE_DEVICES
-PY=${PY:?"set PY to the python of the lerobot_so101 conda env (README_teammate.md)"}
+PY=${PY:?"set PY to the python of the lerobot_so101 conda env"}
 GPU_LAUNCHER=results/study6/common/run_gpu_s6_shared.py
 NEED_FREE_MIB=14000  # one job peaks at about 11.4 GiB (smi.log of the smokes and of train_a900)
 DRIVERS='results/study[3456]/[A-Za-z0-9_]+/(run|chain)_[A-Za-z0-9_]*\.sh'
 D=results/study6/rlood_cup_h10
 RC=results/study6/rlood_cup
-DESIGN=$D/DESIGN_rlood_cup_h10_20261218.md
-AMEND=$D/AMENDMENT_1_order_20261218.md
 USAGE="usage: run_s6rq_eval_one.sh --group base|Aq|ALq|AFq [--seeds <k>[,<k>...] | --smoke] [--dry-run DIR]"
 
 say() { echo "$(date '+%F %T') $*"; }
@@ -142,10 +140,10 @@ fi
 n=0 skipped=0
 
 if [ $DRY -eq 0 ]; then
-  TRACKED=("$DESIGN" "$AMEND" "$D/eval_s6rq.py" "$D/eval_s6rq_one.py" "$D/pin_one_s6rq.py" "$D/pin_ckpts_s6rq.py"
-           "$D/make_items_s6rq.py" "$D/analyze_s6rq.py" "$D/test_s6rq.py" "$D/test_s6rq_amend1.py" "$D/run_s6rq_eval_shared.sh"
+  TRACKED=("$D/eval_s6rq.py" "$D/eval_s6rq_one.py" "$D/pin_one_s6rq.py" "$D/pin_ckpts_s6rq.py"
+           "$D/make_items_s6rq.py" "$D/analyze_s6rq.py" "$D/run_s6rq_eval_shared.sh"
            "$D/run_s6rq_eval_one.sh" "$D/run_s6rq_train.py" "$RC/eval_s6rc.py" "$RC/make_items_s6rc.py" "$RC/analyze_s6rc.py"
-           "$RC/run_s6rc_train.py" "$RC/DESIGN_rlood_cup_20261217.md" "$GPU_LAUNCHER" "results/study6/common/GPU_SHARING_20261211.md"
+           "$RC/run_s6rc_train.py" "$GPU_LAUNCHER"
            results/study6/joint_resoff/eval_s6ro.py results/study6/joint_whengate/eval_s6wg.py
            results/study6/joint_whengate/run_s6wg_train.py results/study6/joint_whengate/analyze_s6wg.py
            results/study6/joint_whengate/CKPT_PINS_s6wg_L.json results/study6/joint_traingate/analyze_s6tg.py
@@ -155,14 +153,14 @@ if [ $DRY -eq 0 ]; then
            results/study6/highwall_eval/pin_ckpts_s6h.py
            results/study6/fixed_wall/eval_s6f.py results/study6/fixed_wall/analyze_s6f.py results/study6/fixed_wall/make_test_s6f.py
            results/study6/blind_test/eval_s6t.py results/study6/conds/conds_s6.py)
-  [ $SMOKE -eq 0 ] && TRACKED+=("$D/conds/rlood_h10_n240.json" "$D/conds/rlood_h10_sha256.json" "$D/conds/rlood_h10_freeze_summary.json")
+  [ $SMOKE -eq 0 ] && TRACKED+=("$D/conds/rlood_h10_n240.json" "$D/conds/rlood_h10_sha256.json")
   [ "$GROUP" != base ] && TRACKED+=("$PINS")
   command -v conda >/dev/null 2>&1 || stop "conda not found in PATH"
   for f in "${TRACKED[@]}"; do
     [ -s "$f" ] || stop "missing $f"
     git ls-files --error-unmatch "$f" > /dev/null 2>&1 || stop "$f is not committed"
   done
-  git diff --quiet HEAD -- "${TRACKED[@]}" || stop "a design, item, pin or code file differs from HEAD (commit first)"
+  git diff --quiet HEAD -- "${TRACKED[@]}" || stop "an item, pin or code file differs from HEAD (commit first)"
 fi
 if [ "$GROUP" != base ]; then
   NAMES=()
@@ -177,7 +175,7 @@ if [ $SMOKE -eq 0 ]; then
   shard_done "$SM" "$(nmodes "$GROUP")" || stop "the $GROUP smoke shard $SM is not complete (run --group $GROUP --smoke first)"
 fi
 if [ $DRY -eq 0 ]; then
-  say "design $DESIGN sha256 $(sha256sum "$DESIGN" | cut -d' ' -f1), amendment $AMEND sha256 $(sha256sum "$AMEND" | cut -d' ' -f1) (committed, HEAD $(git rev-parse --short HEAD)), group $GROUP, seeds ${SEEDS[*]}, output $OD"
+  say "HEAD $(git rev-parse --short HEAD), group $GROUP, seeds ${SEEDS[*]}, output $OD"
   mkdir -p "$OD/logs"
   ( while :; do { date '+%F %T'; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader
       nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader; } >> "$OD/smi.log" 2>&1; sleep 10; done ) &

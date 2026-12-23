@@ -1,4 +1,4 @@
-"""actor 與 critic 用的 SmolVLA 特徵，v1（M4 探針選定，之後凍結，所有 run 共用）。只依賴 numpy。
+"""actor 與 critic 用的 SmolVLA 特徵，v1（凍結，所有 run 共用）。只依賴 numpy。
 
 選定：attention-pool（960 維）。在 VLA server 回傳的 32 個網格 token（2 台相機 × 4×4，每個 960 維，見 t1rl.vla.prefix）上，
 用單一 query 做 softmax 加權平均：權重 = softmax(((token − μ) / σ) · q / √960)，輸出 = Σ 權重 × 原始 token。

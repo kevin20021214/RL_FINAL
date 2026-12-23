@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Study 6 far-cup training on 10 cm walls, amendment 3 (AMENDMENT_3_smoke_seed_20261218.md): run_s6rq_eval_one.sh (amendment
-# 1) for the teammate's computer (amendment 2: seeds 3-5). Only change: --smoke-seed k (default 1): the smoke shard of a model
+# Study 6 far-cup training on 10 cm walls: run_s6rq_eval_one.sh for a second
+# computer (seeds 3-5). Only change: --smoke-seed k (default 1): the smoke shard of a model
 # group runs on model k (repeat 1, the same 16 calibration items), and a real evaluation of the group needs
 # eval_smoke/<model>_s<k>_r1. base is unchanged (base_r1 smoke; --smoke-seed refused). Shards run through eval_s6rq_tm.py
 # (eval_s6rq_one.py with the smoke seed lifted in memory). With the default every step is the one of run_s6rq_eval_one.sh.
@@ -13,7 +13,7 @@
 #   --analyze-smoke); final line "S6RQ eval-one smoke complete: ...".
 # --dry-run DIR: plan against DIR/eval or DIR/eval_smoke (smoke precondition read from DIR/eval_smoke); pins checked against
 #   $S6RQ_DRY_PINS (default the real pins file); no git checks, no GPU.
-# Usage (teammate, repo root, from a launcher script, never with this path on a live command line):
+# Usage (repo root, from a launcher script, never with this path on a live command line):
 #   setsid nohup bash <this file> --group Aq --smoke --smoke-seed 3 >> runs/study6/rlood_cup_h10/eval_smoke/run_s6rq_eval_tm_smoke.log 2>&1 < /dev/null &
 #   setsid nohup bash <this file> --group Aq --seeds 3 --smoke-seed 3 >> runs/study6/rlood_cup_h10/eval/run_s6rq_eval_tm.log 2>&1 < /dev/null &
 set -uo pipefail
@@ -23,14 +23,12 @@ export PYTHONDONTWRITEBYTECODE=1
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 unset CUDA_VISIBLE_DEVICES
-PY=${PY:?"set PY to the python of the lerobot_so101 conda env (README_teammate.md)"}
+PY=${PY:?"set PY to the python of the lerobot_so101 conda env"}
 GPU_LAUNCHER=results/study6/common/run_gpu_s6_shared.py
 NEED_FREE_MIB=14000  # one job peaks at about 11.4 GiB (smi.log of the smokes and of train_a900)
 DRIVERS='results/study[3456]/[A-Za-z0-9_]+/(run|chain)_[A-Za-z0-9_]*\.sh'
 D=results/study6/rlood_cup_h10
 RC=results/study6/rlood_cup
-DESIGN=$D/DESIGN_rlood_cup_h10_20261218.md
-AMEND=$D/AMENDMENT_3_smoke_seed_20261218.md
 USAGE="usage: run_s6rq_eval_tm.sh --group base|Aq|ALq|AFq [--seeds <k>[,<k>...] | --smoke] [--smoke-seed <k>] [--dry-run DIR]"
 
 say() { echo "$(date '+%F %T') $*"; }
@@ -147,11 +145,11 @@ fi
 n=0 skipped=0
 
 if [ $DRY -eq 0 ]; then
-  TRACKED=("$DESIGN" "$AMEND" "$D/AMENDMENT_1_order_20261218.md" "$D/AMENDMENT_2_split_20261218.md" "$D/eval_s6rq_tm.py"
-           "$D/run_s6rq_eval_tm.sh" "$D/test_s6rq_amend3.py" "$D/eval_s6rq.py" "$D/eval_s6rq_one.py" "$D/pin_one_s6rq.py" "$D/pin_ckpts_s6rq.py"
-           "$D/make_items_s6rq.py" "$D/analyze_s6rq.py" "$D/test_s6rq.py" "$D/test_s6rq_amend1.py" "$D/run_s6rq_eval_shared.sh"
+  TRACKED=("$D/eval_s6rq_tm.py"
+           "$D/run_s6rq_eval_tm.sh" "$D/eval_s6rq.py" "$D/eval_s6rq_one.py" "$D/pin_one_s6rq.py" "$D/pin_ckpts_s6rq.py"
+           "$D/make_items_s6rq.py" "$D/analyze_s6rq.py" "$D/run_s6rq_eval_shared.sh"
            "$D/run_s6rq_eval_one.sh" "$D/run_s6rq_train.py" "$RC/eval_s6rc.py" "$RC/make_items_s6rc.py" "$RC/analyze_s6rc.py"
-           "$RC/run_s6rc_train.py" "$RC/DESIGN_rlood_cup_20261217.md" "$GPU_LAUNCHER" "results/study6/common/GPU_SHARING_20261211.md"
+           "$RC/run_s6rc_train.py" "$GPU_LAUNCHER"
            results/study6/joint_resoff/eval_s6ro.py results/study6/joint_whengate/eval_s6wg.py
            results/study6/joint_whengate/run_s6wg_train.py results/study6/joint_whengate/analyze_s6wg.py
            results/study6/joint_whengate/CKPT_PINS_s6wg_L.json results/study6/joint_traingate/analyze_s6tg.py
@@ -161,14 +159,14 @@ if [ $DRY -eq 0 ]; then
            results/study6/highwall_eval/pin_ckpts_s6h.py
            results/study6/fixed_wall/eval_s6f.py results/study6/fixed_wall/analyze_s6f.py results/study6/fixed_wall/make_test_s6f.py
            results/study6/blind_test/eval_s6t.py results/study6/conds/conds_s6.py)
-  [ $SMOKE -eq 0 ] && TRACKED+=("$D/conds/rlood_h10_n240.json" "$D/conds/rlood_h10_sha256.json" "$D/conds/rlood_h10_freeze_summary.json")
+  [ $SMOKE -eq 0 ] && TRACKED+=("$D/conds/rlood_h10_n240.json" "$D/conds/rlood_h10_sha256.json")
   [ "$GROUP" != base ] && TRACKED+=("$PINS")
   command -v conda >/dev/null 2>&1 || stop "conda not found in PATH"
   for f in "${TRACKED[@]}"; do
     [ -s "$f" ] || stop "missing $f"
     git ls-files --error-unmatch "$f" > /dev/null 2>&1 || stop "$f is not committed"
   done
-  git diff --quiet HEAD -- "${TRACKED[@]}" || stop "a design, item, pin or code file differs from HEAD (commit first)"
+  git diff --quiet HEAD -- "${TRACKED[@]}" || stop "an item, pin or code file differs from HEAD (commit first)"
 fi
 if [ "$GROUP" != base ]; then
   NAMES=()
@@ -183,7 +181,7 @@ if [ $SMOKE -eq 0 ]; then
   shard_done "$SM" "$(nmodes "$GROUP")" || stop "the $GROUP smoke shard $SM is not complete (run --group $GROUP --smoke$([ "$GROUP" != base ] && echo " --smoke-seed $SMOKE_SEED") first)"
 fi
 if [ $DRY -eq 0 ]; then
-  say "design $DESIGN sha256 $(sha256sum "$DESIGN" | cut -d' ' -f1), amendment $AMEND sha256 $(sha256sum "$AMEND" | cut -d' ' -f1) (committed, HEAD $(git rev-parse --short HEAD)), group $GROUP, seeds ${SEEDS[*]}, output $OD"
+  say "HEAD $(git rev-parse --short HEAD), group $GROUP, seeds ${SEEDS[*]}, output $OD"
   mkdir -p "$OD/logs"
   ( while :; do { date '+%F %T'; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader
       nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader; } >> "$OD/smi.log" 2>&1; sleep 10; done ) &

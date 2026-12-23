@@ -1,10 +1,10 @@
-"""Study 6 far-cup training on 10 cm walls, 10 cm evaluation: training (DESIGN_rlood_cup_h10_20261218.md section 2).
+"""Study 6 far-cup training on 10 cm walls, 10 cm evaluation: training.
 Three existing joint-model recipes with TWO changes of the training distribution, in memory only:
-  wall_height (0.04, 0.20) -> (0.10, 0.10)   the mechanism of results/study6/joint_wall18/run_s6w_train.py (18 cm there)
+  wall_height (0.04, 0.20) -> (0.10, 0.10)   one wall height
   cup_x       (0.83, 1.05) -> (0.91, 1.05)   far cups only (cells 3-9), as results/study6/rlood_cup/run_s6rc_train.py
   Aq1000h_s<k>  = A1000h_s<k>  (run_s6h_train.patch_a1000: progressive, residual always on after 100,000 steps)
-  ALq1000h_s<k> = AL1000h_s<k> (run_s6wg_train.patch(smoke, "L"): teammate DCP-LCB beta 0.5 training gate)
-  AFq1000h_s<k> = AF1000h_s<k> (run_s6wg_train.patch(smoke, "F"): teammate QADV-floor training gate)
+  ALq1000h_s<k> = AL1000h_s<k> (run_s6wg_train.patch(smoke, "L"): DCP-LCB beta 0.5 training gate)
+  AFq1000h_s<k> = AF1000h_s<k> (run_s6wg_train.patch(smoke, "F"): QADV-floor training gate)
   k = 1-5; smoke Aq1000h_s0 / ALq1000h_s0 / AFq1000h_s0 (10,240 steps; gated arms hand over at 5,120).
 How (this process only; nothing on disk is edited):
   - Aq: patch_a1000(), RUN_ROOT -> runs/study6/rlood_cup_h10/train[_smoke], parse() accepts Aq1000h_s<k> (frozen arm A900);
@@ -13,9 +13,9 @@ How (this process only; nothing on disk is edited):
     names; WhenGateM6 unchanged;
   - then f5b_env.F5B["wall_height"] = (0.10, 0.10) and F5B["cup_x"] = (0.91, 1.05) in place (the frozen runner, make_env_f5b
     and check_s4b3.resets hold the same dict and read it at call time; config() records it under training_conditions.f5b).
-    The frozen reset draws uniform(0.10, 0.10) = 0.10 for every reset (as joint_wall18). run_s6h_train._common refuses a wall
+    The frozen reset draws uniform(0.10, 0.10) = 0.10 for every reset. run_s6h_train._common refuses a wall
     height it did not set, so a second patch in the same process first puts its 0.20 range back (then 0.10 again);
-  - CODE += this file + the design (code_sha256 in config.yaml); config keys wall10_train: true (as wall18_train of joint_wall18;
+  - CODE += this file (code_sha256 in config.yaml); config keys wall10_train: true (as wall18_train of joint_wall18;
     highwall_train: true of patch_a1000 stays, as there) and cup_far_train (the s6rc value).
 Seeds as the frozen runner derives them from k: seed = env_seed = k (run_s6a_train.main / config, make_env_f5b(16, k), runner
 seed k); gate_rng = default_rng([k, 5]) (results/study3/m5/dsrl_x.py line 84). The dev evaluations every 50,000 steps stay on
@@ -40,9 +40,8 @@ import run_s6rc_train as RC  # noqa: E402  (imports run_s6wg_train as RC.W, run_
 
 W, H = RC.W, RC.H
 D_REL = "results/study6/rlood_cup_h10"
-DESIGN = f"{D_REL}/DESIGN_rlood_cup_h10_20261218.md"
 RUN_ROOT = {False: "runs/study6/rlood_cup_h10/train", True: "runs/study6/rlood_cup_h10/train_smoke"}
-CODE = [f"{D_REL}/run_s6rq_train.py", DESIGN]
+CODE = [f"{D_REL}/run_s6rq_train.py"]
 NAME_RE = r"A(|L|F)q1000h_s(\d)"
 CUP_ALL, CUP_FAR, CUP_FAR_CFG = RC.CUP_ALL, RC.CUP_FAR, RC.CUP_FAR_CFG
 WALL10 = (0.10, 0.10)  # fixed 10 cm wall, set as joint_wall18/run_s6w_train sets its WALL18

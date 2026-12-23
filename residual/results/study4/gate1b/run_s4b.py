@@ -1,5 +1,4 @@
-"""Study 4 gate 1 stage 1B: one calibration training run (Isaac process, one GPU job). reports/S4_gate1b_design_20261203.md
-section 2; the user's authorisation reviews/S4_gate1b_request_20261203.md section 二 (transcript line 13520).
+"""Study 4 gate 1 stage 1B: one calibration training run (Isaac process, one GPU job).
 
 = results/study3/m6/run_m6.py's main (its sequence, SFT checkpoint check, config.yaml / status.json layout, asserts; that file
 is not touched) with these changes, fixed by the NAME:
@@ -13,19 +12,19 @@ is not touched) with these changes, fixed by the NAME:
 Runner class = S4BGuarded(EvalRngGuard, base) (guarded(); EvalRngGuard = results/study3/common/s3_guards.py unchanged, FIRST
 in the bases; built after M.launch because importing t1rl.rl.dsrl needs the app). Its constructor asserts that evaluate
 resolves to EvalRngGuard.evaluate (else refuses) and binds two instance recorders:
-  evaluate  sac.gen state before vs after each call -> {tag, env_steps, gen_state_equal}   (eval_s4a.py's recorder)
+  evaluate  sac.gen state before vs after each call -> {tag, env_steps, gen_state_equal}
   save      before vs after each call: sac.gen, torch CPU RNG, torch CUDA RNGs (if CUDA), gate_rng (RES), the C3 FAR zone
-            generator -> {env_steps, all_equal, differ}  (the reviewer's reply 20261203_072800 item 2: shown, not assumed)
+            generator -> {env_steps, all_equal, differ}
 status.json = run_m6's + name / total + "s4b" {guard {class, base, mro, mro_ok, evaluate_calls}, save_rng, smoke}.
 config.yaml = run_m6's + training_conditions (C3FAR, make_env), eval_conditions {path, sha256, n}, reference_run, guard,
-authorisation, code_sha256 incl. this file, c3far_env.py, s3_guards.py and the C3 file. The RES variant parameters and
+code_sha256 incl. this file, c3far_env.py, s3_guards.py and the C3 file. The RES variant parameters and
 EPS_STEPS are written here as constants (dsrl_x needs the app) and asserted = dsrl_x's after the launch.
 --smoke: --total <= 5,000 required; warm-up 64 decisions; eval_every = ckpt_every = --total (evaluations at 0 and at the
 end, a checkpoint at the end; the loop's first save at 256 steps also happens, as in every run); evaluation on the first 4
 conditions of the C3 file. Never a result.
 --config_only <path>: write the config.yaml the run would write (same function, no app, no run dir) and exit; every field
 is there (none needs the app).
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py s4b_<dsrl|res>_s0 -- scripts/env_sim.sh python \
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4b_<dsrl|res>_s0 -- scripts/env_sim.sh python \
     results/study4/gate1b/run_s4b.py --name <NAME> --run_dir runs/study4/gate1b/<NAME> --kit cache/kit_s4b_<lower NAME>
 """
 import argparse
@@ -50,9 +49,6 @@ THIS = f"{D}/run_s4b.py"
 GUARDS = "results/study3/common/s3_guards.py"
 CONDS = "results/study4/gate1a/conds/C3_frozen_n100.json"
 FROZEN_SHA = "results/study4/gate1a/conds/frozen_sha256.json"
-REQUEST = "reviews/S4_gate1b_request_20261203.md"
-REQUEST_QUOTED_SHA256 = "dabbfefaf234ab4185446cdbd315e30d3121366db65e06c0f198064d1df2bf66"
-LINE = 13520
 EVERY, N_ENV, SEED, SMOKE_CONDS = 50000, 16, 0, 4
 RES_PARAMS = {"extra": 5, "w_scale": 1.5, "alpha": 0.2, "target_entropy": -18.5}  # = dsrl_x.VARIANTS["RES_a020"] (asserted)
 EPS_STEPS = 100000  # = dsrl_x.EPS_STEPS (asserted)
@@ -108,7 +104,6 @@ def config(args, run_id, spec, total, cond_sha):
            "reference_run": spec["reference_run"],
            "guard": {"class": "run_s4b.S4BGuarded", "bases": ["s3_guards.EvalRngGuard", spec["base"]],
                      "records": "evaluate: sac.gen equal; save: sac.gen / torch / cuda / gate_rng / zone generator equal"},
-           "authorisation": {"request": REQUEST, "quoted_part_sha256": REQUEST_QUOTED_SHA256, "transcript_line": LINE},
            "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: R5.sha(c) for c in CODE},
            "git_status_short_lines": len(git("status", "--short").splitlines()),
            "python": platform.python_version(), "sys_executable": sys.executable}

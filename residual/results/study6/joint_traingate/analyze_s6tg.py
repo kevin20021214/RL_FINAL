@@ -1,4 +1,4 @@
-"""Study 6 joint training with a training-time gate, analysis (CPU; DESIGN_joint_traingate_20261212.md section 4).
+"""Study 6 joint training with a training-time gate, analysis (CPU).
 Descriptive, uncorrected.
 
 Reads the 10 new shards runs/study6/joint_traingate/eval/det/A900_s<k>_r<r>/ and, as reference, the A1000h shards of the
@@ -6,8 +6,7 @@ high-wall evaluation runs/study6/highwall_eval/test/JG/det/A900_s<k>_r<r>/ (same
 env seeds), each through analyze_s6j.read_mode (status complete, every termination_mismatch 0, pinned conds sha256, smoke false,
 eval json / dec_log sha256 == status.json, episode ids == the test file's) plus: status model / block / rep / env_seed, and
 status checkpoint == the AG1000h_s<k> pin (CKPT_PINS_s6tg.json) resp. the A1000h_s<k> p1000k pin (highwall_eval/CKPT_PINS.json).
-Unit = per model the mean strict-success rate of its 2 repeats. Writes runs/study6/joint_traingate/analysis_s6tg.json and
-report_s6tg_fragment.md (Traditional Chinese):
+Unit = per model the mean strict-success rate of its 2 repeats. Writes runs/study6/joint_traingate/analysis_s6tg.json:
   cells A/on (甲), A/lcb05 (乙), AG/on (丙), AG/lcb05 (丁): counts per model and repeat, pooled;
   Q1 丙 - 甲: independent trainings, analyze_s6h.welch (the high-wall analysis' method for two independent groups of 5
      trainings); verdict: interval excludes 0 -> 有效果（正/負）, else 看不出效果; same-seed differences listed, not paired;
@@ -54,8 +53,6 @@ OUT_ROOT = ROOT / "runs/study6/joint_traingate"
 SEEDS, REPS, MODES = E.SEEDS, E.REPS, SJ.MODES
 GROUPS = ("A", "AG")
 CELLS = {("A", "always_on"): "甲", ("A", "lcb05"): "乙", ("AG", "always_on"): "丙", ("AG", "lcb05"): "丁"}
-GROUP_LABEL = {"A": "沒有訓練閘門（A1000h，高牆評估）", "AG": "有訓練閘門（AG1000h，這次）"}
-MODE_LABEL = {"always_on": "殘差常開", "lcb05": "加評估閘門"}
 STAGE_GROUPS = {"lt2": "階段 0–1（還沒抬過牆頂）", "ge2": "階段 2–4（抬過牆頂之後）", "all": "全部"}
 BIN = 100000
 
@@ -131,14 +128,12 @@ def analyze(new_root: Path = NEW_ROOT, ref_root: Path = REF_ROOT, train_root: Pa
         p = AN.paired(rate(f"{g}/lcb05"), rate(f"{g}/always_on"))
         v, same = AJ.verdict(p)
         q2[g] = {**p, "verdict": v, "same_sign_models": same}
-    return {"what": "S6 joint training with a training-time gate, analysis (DESIGN_joint_traingate_20261212.md section 4); "
+    return {"what": "S6 joint training with a training-time gate, analysis; "
                     "descriptive, uncorrected",
             "conds": {"path": cpath, "sha256": csha, "n": len(conds)}, "cells": cells,
             "q1_AG_on_minus_A_on": q1, "AG_gate_minus_A_on_numbers_only": AH.welch(rate("AG/lcb05"), rate("A/always_on")),
             "q2_gate_minus_on": q2, "train_gate": train_gate(train_root)}
 
-
-# ---------------- report ----------------
 
 def _pp(x: float) -> str:
     return f"{round(100 * x, 1) + 0.0:+.1f}"  # + 0.0: no "-0.0" from float noise
@@ -146,81 +141,6 @@ def _pp(x: float) -> str:
 
 def _ci(c: list) -> str:
     return f"[{_pp(c[0])}, {_pp(c[1])}]"
-
-
-def _share(c: list, i: int) -> str:
-    return f"{100 * c[i] / c[3]:.1f}%" if c[3] else "—"
-
-
-def markdown(a: dict) -> str:
-    c, q1, q2 = a["cells"], a["q1_AG_on_minus_A_on"], a["q2_gate_minus_on"]
-    L = ["## 訓練時就帶閘門的共同訓練（18 公分等高牆）", "",
-         f"題目檔 `{a['conds']['path']}`（sha256 `{a['conds']['sha256']}`），240 題。兩組各 5 個訓練好的模型（訓練種子 1–5），"
-         "都訓練 100 萬步、牆高 4–20 公分。唯一的差別：「有訓練閘門」那組在 10 萬步之後，每次訓練決策先問 10 個評論家，"
-         "平均認為殘差有好處才加（另外隨機強制加 10%）；「沒有訓練閘門」那組 10 萬步之後殘差一律加上。"
-         "評估都用第 100 萬步存檔、演員取平均動作、每個模型 2 輪，每輪先跑「殘差常開」再跑「加評估閘門」"
-         "（10 個評論家平均好處減半個標準差仍大於 0 才加殘差）。每個模型取 2 輪平均成功率當一個單位。"
-         "成功＝嚴格成功。所有數字都是描述性、未校正。", "",
-         "### 1. 四格成功率（5 個模型、2 輪合計）", "",
-         "| 組別 | 殘差常開 | 加評估閘門 |", "| :--- | ---: | ---: |"]
-    for g in GROUPS:
-        L.append(f"| {GROUP_LABEL[g]} | {CELLS[g, 'always_on']}：{AJ._pct(c[g + '/always_on']['pooled'])} | "
-                 f"{CELLS[g, 'lcb05']}：{AJ._pct(c[g + '/lcb05']['pooled'])} |")
-    L += ["", "逐模型（成功題數／240，第 1 輪、第 2 輪）：", "",
-          "| 格 | " + " | ".join(f"模型 {k}" for k in SEEDS) + " |", "| :--- |" + " :--- |" * 5]
-    for (g, mode), lab in CELLS.items():
-        L.append(f"| {lab}：{GROUP_LABEL[g]}，{MODE_LABEL[mode]} | " + " | ".join(f"{x}、{y}" for x, y in c[f"{g}/{mode}"]["counts"]) + " |")
-    L += ["", "### 2. 問題一：訓練閘門有沒有讓共同訓練模型變好？（丙 減 甲）", "",
-          "兩組是各自獨立的訓練，同一個種子不配對，區間用 Welch 方法（95%），和高牆評估比較兩組獨立訓練的方法相同。"
-          "說法規則（事前寫定）：區間不含 0 才說「有效果」（正或負），否則說「看不出效果」。", "",
-          "| 丙 平均 | 甲 平均 | 差（百分點） | 95% 區間 | 說法 |", "| ---: | ---: | ---: | :--- | :--- |",
-          f"| {100 * q1['new_mean']:.1f}% | {100 * q1['old_mean']:.1f}% | {_pp(q1['diff'])} | {_ci(q1['ci95'])} | {q1['verdict']} |", "",
-          "同種子的差（只列出來；兩次訓練在 10 萬步之後規則不同，不是配對）："
-          + " ".join(f"模型 {k} {_pp(d)}" for k, d in zip(SEEDS, q1["same_seed_diffs"])), ""]
-    w = a["AG_gate_minus_A_on_numbers_only"]
-    L += [f"丁 減 甲（只報數字，不下結論）：{_pp(w['diff'])} 百分點，Welch 95% 區間 {_ci(w['ci95'])}。", "",
-          "### 3. 問題二：訓練時帶過閘門的模型，評估時再加閘門還會不會變差？（丁 減 丙）", "",
-          "同一個模型配對（加評估閘門 減 殘差常開），95% 區間用 t 分布、自由度 4。說法規則（事前寫定）："
-          "區間不含 0 且 5 個模型至少 4 個同號，才說「有效果」（正或負）；否則說「看不出效果」。", "",
-          "| 組別 | 平均差 | 95% 區間 | 逐模型差 | 同號模型數 | 說法 |", "| :--- | ---: | :--- | :--- | ---: | :--- |"]
-    for g, lab in (("AG", "丁 減 丙（有訓練閘門）"), ("A", "乙 減 甲（沒有訓練閘門，對照）")):
-        p = q2[g]
-        L.append(f"| {lab} | {_pp(p['mean'])} | {_ci(p['ci95'])} | " + " ".join(_pp(d) for d in p["per_seed"])
-                 + f" | {p['same_sign_models']}/5 | {p['verdict']} |")
-    L += ["", "### 4. 評估閘門的放行情形（加評估閘門那一格，只算回合還在進行的決策）", "",
-          "| 組別 | 全部 | " + " | ".join(f"階段 {s}：{lab}" for s, lab in enumerate(AJ.STAGE_LABEL)) + " | 夾到後頭 2 次都放行 | 相鄰決策翻轉比例 |",
-          "| :--- | ---: |" + " ---: |" * 7]
-    for g in GROUPS:
-        x = c[f"{g}/lcb05"]["gate"]
-        L.append(f"| {GROUP_LABEL[g]} | {AJ._pct(x['pooled'])} | " + " | ".join(AJ._pct(v) for v in x["by_stage"])
-                 + f" | {AJ._pct(x['first2_open'])} | {AJ._pct(x['flips'])} |")
-    L += ["", "「夾到後頭 2 次」：某次決策時階段已到 1 以上，且從那次起回合還進行至少 2 次決策的回合裡，頭 2 次都放行的比例。"
-          "翻轉比例：相鄰兩次決策一開一關（或一關一開）的比例。", "",
-          "### 5. 訓練閘門（有訓練閘門那組，5 個模型合計，每 10 萬步一段）", "",
-          "前 10 萬步是原本的規則（殘差以機率「步數／10 萬」隨機加上），閘門只記錄不決定；之後才由閘門決定。"
-          "「評論家認為有好處」＝ 10 個評論家的平均好處大於 0。", "",
-          "| 訓練步數 | 範圍 | 決策數 | 放行 | 強制開 | 評論家認為有好處 |", "| :--- | :--- | ---: | ---: | ---: | ---: |"]
-    for b, v in a["train_gate"]["bins"].items():
-        lo = int(b) * BIN
-        for g, lab in STAGE_GROUPS.items():
-            x = v[g]
-            L.append(f"| {lo // 10000}–{(lo + BIN) // 10000} 萬 | {lab} | {x[3]} | {_share(x, 0)} | {_share(x, 1)} | {_share(x, 2)} |")
-    L += ["", "### 6. 失敗類型", "",
-          "回合結果：`strict` 嚴格成功、`timeout` 時間到、`fall` 杯子掉落。失敗回合最遠到的階段："
-          "0 沒夾到、1 夾到但沒抬過牆頂、2 抬過牆頂但沒越過牆、3 越過牆但沒放進托盤、4 進托盤但不符合嚴格判定。", "",
-          "| 格 | 回合結果 | 失敗回合最遠階段 0/1/2/3/4 |", "| :--- | :--- | :--- |"]
-    for (g, mode), lab in CELLS.items():
-        x = c[f"{g}/{mode}"]
-        st = "/".join(str(x["fail_max_stage"].get(str(i), 0)) for i in range(5))
-        L.append(f"| {lab}：{GROUP_LABEL[g]}，{MODE_LABEL[mode]} | {', '.join(f'{kk} {vv}' for kk, vv in sorted(x['outcome'].items()))} | {st} |")
-    L += ["", "### 7. 限制", "",
-          "- 這批 240 題是第五次使用。",
-          "- 對照組（沒有訓練閘門）的數字來自今天稍早高牆評估的另一批程序；同一個模型重跑，成功題數本來就會差 0–10 題。",
-          "- 兩組各只有 5 個訓練好的模型，數字是描述性、未校正。",
-          "- 同種子的兩次訓練從 10 萬步之後規則不同，不構成配對。",
-          "- 評論家用了模擬器的特權狀態（含真實牆位置與高度），真機拿不到。",
-          "- 只測了一種訓練閘門（寬鬆）、一個切換點（10 萬步）、一個強制開機率（0.10）。"]
-    return "\n".join(L) + "\n"
 
 
 def smoke(sdir: Path = SMOKE_SHARD, **pins) -> int:
@@ -260,11 +180,9 @@ def main(argv=None, out_root: Path = OUT_ROOT, smoke_dir: Path = SMOKE_SHARD, **
     a = analyze(**kw, **pins)
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "analysis_s6tg.json").write_text(json.dumps(a, indent=1) + "\n")
-    (out_root / "report_s6tg_fragment.md").write_text(markdown(a))
     q1, q2 = a["q1_AG_on_minus_A_on"], a["q2_gate_minus_on"]["AG"]
     print(f"analyze_s6tg: Q1 AG on - A on {_pp(q1['diff'])} pp {_ci(q1['ci95'])} {q1['verdict']}; "
-          f"Q2 AG gate - on {_pp(q2['mean'])} pp {_ci(q2['ci95'])} {q2['verdict']} -> {out_root / 'analysis_s6tg.json'}, "
-          f"{out_root / 'report_s6tg_fragment.md'}")
+          f"Q2 AG gate - on {_pp(q2['mean'])} pp {_ci(q2['ci95'])} {q2['verdict']} -> {out_root / 'analysis_s6tg.json'}")
     return 0
 
 

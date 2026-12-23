@@ -1,5 +1,4 @@
-"""Study 5 module 2a: one GPU job (Isaac process), inference only, no training, no checkpoint written. DESIGN_2a.md;
-the user's authorisation reviews/S5_request_20261205.md section 二, phase 1, item 3 (transcript line 22103).
+"""Study 5 module 2a: one GPU job (Isaac process), inference only, no training, no checkpoint written.
   --job selfcheck   D_s1@300k behaviour; SELFCHECK rounds: snapshot 16 envs at a decision, run HORIZON chunks (original),
                     restore twice and replay the recorded targets open loop (A, B), one state into all 16 envs (parallel);
                     images / features / VLA raw after restore + rerenders vs the original -> selfcheck.json (pass / fail
@@ -18,7 +17,7 @@ the user's authorisation reviews/S5_request_20261205.md section 二, phase 1, it
 Every model file: sha256 = ckpt_pins.json and its committed manifest before torch.load (cp_core.verified_bytes); every
 Stage 1 actor: FrozenStage1 (study 4's reader) and its model sha256 = the pin. Nothing under src/, configs/, results/study3/,
 results/study4/ changes: dsrl_g2.Stage2 is subclassed, run_s4g2 (eval_conds, S3.verify_sft / SFT, M.launch / shutdown) imported.
-usage (repo root, via run_cp.sh): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5cp_<job> -- \
+usage (repo root): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5cp_<job> -- \
     scripts/env_sim.sh python results/study5/critic_probe/cp_sim.py --job <job> --kit cache/kit_s5_cp_<job>
 """
 import sys

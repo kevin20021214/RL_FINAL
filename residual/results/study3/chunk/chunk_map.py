@@ -1,5 +1,5 @@
 """Study 3 CHUNK: the actor output -> executed targets mapping (pure numpy; no Isaac / t1rl import, so the CPU health check
-can use it). Definitions: dsrl_chunk.py's docstring. Decision: the user, session c18c8ac2 line 18251, 「排在後面」.
+can use it). Definitions: dsrl_chunk.py's docstring.
 """
 import numpy as np
 

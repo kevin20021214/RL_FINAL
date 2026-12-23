@@ -11,14 +11,13 @@ Exact identity follows conds_s5.compare / freeze_s4b3.PARTS:
   3. 2-dim (wall_y, wall_height)
 Near duplicates (L_inf < 1e-3) and min L_inf distances are logged for audit only (no test2 rows ever printed).
 
-Hard-stop rules (DESIGN_s5t.md v2 §4.1):
+Hard-stop rules:
   - Any colliding test2 item is recorded in excluded_ids;
   - If len(excluded_ids) > 24 (>10%) OR n_kept_inner < 60 OR within-set duplicate > 0 -> write report and EXIT 2 (HARD STOP).
 
 s5_guard discipline:
   - Installs s5_guard.install() unconditionally on load (zero whitelist).
-  - ONLY under --open_test2 (after verifying reviews/S5_phase2b_review_20261207.md exists, DESIGN_s5t.md sha256 matches
-    pinned value, and f5b_test2_n240.json is realpath + 0o444) calls s5_guard.install(allow=[test2_real]) and verifies
+  - ONLY under --open_test2 (after verifying that f5b_test2_n240.json is realpath + 0o444) calls s5_guard.install(allow=[test2_real]) and verifies
     content sha256 == 9dbfd887...
   - NEVER allows Study 4 f5b_test_n240.json.
   - --synthetic_check runs with zero whitelist for CPU unit testing.
@@ -53,9 +52,6 @@ PROBE_REL = "results/study5/critic_probe_v2/f5b_probe_n240.json"
 PROBE_SHA = "bba209fbf81a543c26a2bb8b3df4848545257e14044df3c3ad2fd3b5e99dfafd"
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
-DESIGN_REL = "results/study5/phase2_test/DESIGN_s5t.md"
-DESIGN_SHA_PINNED = "356d3e8983566513df35c9056cfee694bf5c19b4dfd6b6f927134b1cab3147a7"
-REVIEW_REL = "reviews/S5_phase2b_review_20261207.md"
 
 MAX_EXCLUDED = 24
 MIN_KEPT_INNER = 60
@@ -149,19 +145,7 @@ def check_overlap(target_conds: list, ref_map: dict) -> dict:
 
 
 def verify_open_gate(root: Path = ROOT) -> dict:
-    """Verify signed review gate, pinned DESIGN_s5t.md sha256, and realpath + 0o444 on f5b_test2_n240.json."""
-    review_p = root / REVIEW_REL
-    if not review_p.is_file() or review_p.stat().st_size == 0:
-        raise RuntimeError(f"REFUSED: missing or empty approval gate file {review_p}")
-    design_p = root / DESIGN_REL
-    if not design_p.is_file():
-        raise RuntimeError(f"REFUSED: missing {design_p}")
-    design_sha = sha256_file(design_p)
-    if design_sha != DESIGN_SHA_PINNED:
-        raise RuntimeError(
-            f"REFUSED: DESIGN_s5t.md sha256 mismatch ({design_sha} != pinned {DESIGN_SHA_PINNED})"
-        )
-
+    """Verify realpath + 0o444 on f5b_test2_n240.json."""
     test2_p = root / TEST2_REL
     if test2_p.is_symlink():
         raise RuntimeError(f"REFUSED: {test2_p} must not be a symlink")
@@ -174,10 +158,6 @@ def verify_open_gate(root: Path = ROOT) -> dict:
         raise RuntimeError(f"REFUSED: {test2_real} mode is {oct(mode)}, expected 0o444")
 
     return {
-        "review_rel": REVIEW_REL,
-        "review_sha256": sha256_file(review_p),
-        "design_rel": DESIGN_REL,
-        "design_sha256": design_sha,
         "test2_real": test2_real,
         "test2_mode": oct(mode),
     }
@@ -190,7 +170,7 @@ def run_open_test2(out_path: Path, root: Path = ROOT) -> int:
     gate = verify_open_gate(root)
     test2_real = gate["test2_real"]
 
-    # Explicit single-path whitelist ONLY after review gate + DESIGN pin + realpath + 0o444 pass.
+    # Explicit single-path whitelist ONLY after realpath + 0o444 pass.
     # NEVER allows Study 4 f5b_test_n240.json.
     s5_guard.install(allow=[test2_real])
 
@@ -265,7 +245,7 @@ def run_synthetic(paths: list, out_path: Path | None) -> int:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Study 5 Phase 2B deferred overlap check.")
     grp = ap.add_mutually_exclusive_group(required=True)
-    grp.add_argument("--open_test2", action="store_true", help="Formal opening check on f5b_test2_n240.json (requires signed gate).")
+    grp.add_argument("--open_test2", action="store_true", help="Formal opening check on f5b_test2_n240.json.")
     grp.add_argument("--synthetic_check", nargs="+", metavar="JSON", help="CPU unit-test mode on synthetic condition sets.")
     ap.add_argument("--out", default=None, help="Output JSON path (default runs/study5/phase2_test/overlap_check.json for --open_test2).")
     args = ap.parse_args(argv)

@@ -3,7 +3,7 @@
                      chunk items) with its mode_of replaced so that CHUNKLIN-R0_s1 / _s2 / _s3 (and _retry) are accepted;
                      exit 0 pass, 3 crashed_or_interrupted, 4 nonfinite_or_mismatch.
 --smoke <run> <eval out>   check_run_chunk.smoke with the same mode_of; exit 0 / 1.
---ewide <out>      the E_wide post-check of run_chunk_s23.sh (as results/study3/ronly/run_ronly.sh's): status.json
+--ewide <out>      the E_wide post-check: status.json
                    complete, termination_mismatch 0, exactly 3 evaluations, each set ewide with n 100, exactly 3
                    <out>/ewide/eval/actions_*.npz, each with a[..., :32] == 0; plus check_run_chunk.chunk_items on those
                    npz (none False); exit 0 / 1. Only status.json and the npz files are read (no per-condition result).

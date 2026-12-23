@@ -111,5 +111,5 @@
    "check_s6rq_train_sha256": "fd679ff627937620487957963ab397b8639cf01a6d82358fef4c378b77c1d099"
   }
  },
- "what": "S6 far-cup training on 10 cm walls, checkpoint pins of the new models (DESIGN_rlood_cup_h10_20261218.md section 4)"
+ "what": "S6 far-cup training on 10 cm walls, checkpoint pins of the new models"
 }

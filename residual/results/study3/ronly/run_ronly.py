@@ -1,4 +1,4 @@
-"""Study 3 RONLY: one training run (Isaac process, env_isaaclab). reviews/S3_RONLY_request_20261124.md sections 1-3.
+"""Study 3 RONLY: one training run (Isaac process, env_isaaclab).
 
 = results/study3/m6/run_m6.py's sequence (SFT checkpoint, 120 development placements, evaluation and checkpoint every
 50,000 env steps, 16 envs, status.json / config.yaml layout) with dsrl_ronly.DSRLRonly; run_m6.main itself cannot be
@@ -6,7 +6,7 @@ reused because it builds the actor size and target entropy from dsrl_x.VARIANTS.
   RONLY-R0_s<k>   k in 1, 2, 3; arm R0, seed k, env seed k, 600,000 env steps.
 config.yaml = RES-R0's keys (variant RES_a020, so the P0 / M5 / M6 analysis code reads it unchanged) with
 variant_params.target_entropy, dsrl.target_entropy, dsrl.w_dim, dsrl_overrides -2.5 / 5, plus the markers ronly,
-actor_dim, w_sent, request (config_diff.py lists every difference against a RES-R0 config.yaml).
+actor_dim, w_sent.
 Smoke mode (--smoke, needs --total <= 5,000): as run_m6.py's (warm-up 64 decisions, no evaluation, one save at the end).
 usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3m6_<NAME> -- scripts/env_sim.sh python \
     results/study3/ronly/run_ronly.py --name <NAME> --run_dir runs/study3/ronly/<NAME> --kit cache/kit_s3ronly_<name>
@@ -30,7 +30,6 @@ import run_m6 as R6  # noqa: E402  (EVERY, N_ENV, CODE; R6.R5: sha, nonfinite, C
 
 R5, M = R6.R5, R6.M
 GROUP, VARIANT, R_DIM, TOTAL = "RONLY-R0", "RES_a020", 5, 600000
-REQUEST = "reviews/S3_RONLY_request_20261124.md"
 CODE = R6.CODE + ["results/study3/ronly/run_ronly.py", "results/study3/ronly/dsrl_ronly.py"]
 
 GATES = {
@@ -219,9 +218,7 @@ def config(args, run_id, seed, total, checkpoint=None, model_sha=None, artifact=
             "ronly": True, "actor_dim": R_DIM,
             "w_sent": "exact zeros [N, 50, 32] at every decision, training and evaluation",
             "residual_timing": timing,
-            "critic_init": critic_init,
-            "request": ({"path": REQUEST, "sha256": R5.sha(REQUEST)}
-                        if Path(ROOT, REQUEST).is_file() else None)}
+            "critic_init": critic_init}
 
 
 def main():

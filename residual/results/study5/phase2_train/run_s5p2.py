@@ -1,5 +1,4 @@
 """Study 5 Phase 2A: one training run (Isaac process, one GPU job; ZERO access to held-out blind evaluation sets).
-Authorisation: reviews/S5_request_20261205.md (line 22103) + reviews/S5_phase2_user_auth_20261206.md (Option B).
 Wraps frozen results/study4/gate2/run_s4g2.py and dsrl_g2.py unchanged; adds dsrl_s5p2.py for Dlcb05 and Eent185.
 
 Formal 27 runs (all written under runs/study5/phase2_train/<NAME>; --smoke uses seed 0 under runs/study5/phase2_train_smoke/):
@@ -18,7 +17,7 @@ Formal 27 runs (all written under runs/study5/phase2_train/<NAME>; --smoke uses 
 Sources: s1..s3 read frozen Study 4 S1/W from runs/study4/gate2/; s4..s5 read from runs/study5/phase2_train/ (read-only,
 re-hashed at end). Evaluation set: results/study4/conds/f5b_dev_n120.json (via run_s4g2.eval_conds).
 --config_only <path>: writes the exact config.yaml the run would emit without launching Isaac or creating run_dir.
-usage (repo root, via run_s5p2.sh): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5p2_<NAME> -- \
+usage (repo root): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5p2_<NAME> -- \
     scripts/env_sim.sh python results/study5/phase2_train/run_s5p2.py --name <NAME> \
     --run_dir runs/study5/phase2_train/<NAME> --kit cache/kit_s5_p2_<NAME> [--stage1_run <dir>] [--fork_run <dir>]
 """
@@ -50,9 +49,6 @@ F5B = G2R.F5B
 D_REL = "results/study5/phase2_train"
 RUN_ROOT = {False: "runs/study5/phase2_train", True: "runs/study5/phase2_train_smoke"}
 S4_RUN_ROOT = "runs/study4/gate2"
-REQUEST = "reviews/S5_request_20261205.md"
-USER_AUTH = "reviews/S5_phase2_user_auth_20261206.md"
-LINE = 22103
 EVERY, N_ENV, N_DEV, FORK_AT = G2R.EVERY, G2R.N_ENV, G2R.N_DEV, G2R.FORK_AT
 SMOKE_N, SMOKE_EVERY = G2R.SMOKE_N, G2R.SMOKE_EVERY
 ENT185 = -18.5
@@ -208,8 +204,6 @@ def config(args, run_id, arm, seed, total, cond_path, cond_sha, root=ROOT, stage
             "guard": {"class": "run_s4b.S4BGuarded", "bases": ["s3_guards.EvalRngGuard", spec["base"]],
                       "records": "evaluate: sac.gen equal; save: sac.gen / torch / cuda / gate_rng / warm_rng / filter_rng equal "
                       "(dsrl_g2.record_saves; W: around the write, after the flush)"},
-            "authorisation": {"phase1_request": REQUEST, "phase2_user_auth": USER_AUTH,
-                              "phase2_user_auth_sha256": sha(Path(root, USER_AUTH)), "transcript_line": LINE},
             "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: sha(Path(root, c)) for c in CODE},
             "git_status_short_lines": len(git("status", "--short").splitlines()),
             "python": platform.python_version(), "sys_executable": sys.executable,

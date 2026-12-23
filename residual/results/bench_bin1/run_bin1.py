@@ -1,5 +1,5 @@
 """bench_bin1 jobs in the simulator process. Run from residual/ as
-    scripts/gpu_isolate.sh <gpu> scripts/env_sim.sh python results/bench_bin1/run_bin1.py <command> ...
+    scripts/env_sim.sh python results/bench_bin1/run_bin1.py <command> ...
   base  --ckpt DIR --set dev|test|probe --out DIR [--record]   the frozen SmolVLA alone (zero noise, residual exactly 0); --record saves
                                                        features and true state for fit_features.py
   train --gate progressive|critic-value-target-floor|critic-lcb-target-floor --seed 1..5 --run_dir DIR [--resume] [--smoke]
@@ -28,7 +28,7 @@ TOTAL, EVERY = 1_000_000, 50_000
 ARMS = ("progressive", "critic-value-target-floor", "critic-lcb-target-floor")
 ALWAYS = {"mode": "value", "threshold": -1.0e9, "beta": 0.0, "score_source": "target"}  # eval_cross_gate.PRIMARY_1M_GATES "always"
 SMOKE = {"total": 2048, "warmup": 64, "handoff": 1024}
-ALPHAS = (0.05, 0.10, 0.20)  # residual bound in rad; 0.20 = When-gate (dsrl_ronly.V); 0.05 chosen after probe_bound.py (2026-12-18)
+ALPHAS = (0.05, 0.10, 0.20)  # residual bound in rad; 0.20 = When-gate (dsrl_ronly.V)
 
 
 def set_alpha(r, alpha):

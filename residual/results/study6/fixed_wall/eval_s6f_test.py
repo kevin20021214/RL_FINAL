@@ -1,5 +1,4 @@
-"""Study 6 fixed-wall add-on, stage 2 GPU entry point (one Isaac process per call; run via run_s6f_test.sh).
-DESIGN_fixed_wall_20261210.md sections 7-8 and DESIGN_fixed_wall_stage2_20261210.md sections 2-4.
+"""Study 6 fixed-wall add-on, stage 2 GPU entry point (one Isaac process per call).
 
   --settle : the frozen settle check (results/study4/gate1a/settle_s4a.py main(), unchanged, as eval_s6f.py --settle) on
              the 480 fixed-wall candidates -> runs/study6/fixed_wall/test/settle/f5b_fixwall_h{mm}.json
@@ -13,7 +12,7 @@ DESIGN_fixed_wall_20261210.md sections 7-8 and DESIGN_fixed_wall_stage2_20261210
      env_seed: k for A900 / A / B600 / E, 1000 + k for D / CD (as the study 6 blind-test inventory and study 5).
      Checkpoints: A900 = eval_s6f.CKPT pins; all others from results/study5/phase2_test/ckpt_inventory_s5t.json
      (sha256 pinned below; every file is re-hashed by the frozen functions before loading).
-  Conditions: the frozen fixed-wall test file at H* (make_test_s6f.load_test, --h must equal H_STAR.json), or with --smoke the
+  Conditions: the frozen fixed-wall test file at H* (make_test_s6f.load_test, --h must equal make_test_s6f.H_STAR), or with --smoke the
   first 16 items of a CALIBRATION file (eval_s6f.load_calib; never the test file).
   Output: runs/study6/fixed_wall/test/h{mm}/<job_id>/ (smoke: runs/study6/fixed_wall/test_smoke/h{mm}/<job_id>/).
 Nothing on disk outside the output dir is written; the frozen modules' CODE_TO_HASH tuples get this add-on's files appended
@@ -49,14 +48,12 @@ OUT_REL = "runs/study6/fixed_wall/test"
 SMOKE_REL = "runs/study6/fixed_wall/test_smoke"
 S5_INV_REL = "results/study5/phase2_test/ckpt_inventory_s5t.json"
 S5_INV_SHA = "1ff57b884f2f9941af505c0c5e589d5f390a9f1a2a6740237437a945ed19da8c"
-GROUPS = ("A900", "A", "D", "CD", "E", "B600")  # driver order (DESIGN_fixed_wall_stage2 section 5)
+GROUPS = ("A900", "A", "D", "CD", "E", "B600")  # driver order
 SMOKE_GROUPS = ("A", "B600", "E", "D", "CD")  # one shard per distinct path; A900 = calibration's own path
 SEEDS = (1, 2, 3, 4, 5)
 SFT0 = {"tag": "sft0", "window": "baseline", "nominal_step": 0, "env_steps": 0, "ckpt_rel": None, "ckpt_sha256": None}
 OWN_CODE = ("results/study6/fixed_wall/eval_s6f_test.py", "results/study6/fixed_wall/make_test_s6f.py",
-            "results/study6/fixed_wall/eval_s6f.py", "results/study6/fixed_wall/make_calib_s6f.py",
-            "results/study6/fixed_wall/DESIGN_fixed_wall_20261210.md",
-            "results/study6/fixed_wall/DESIGN_fixed_wall_stage2_20261210.md")
+            "results/study6/fixed_wall/eval_s6f.py", "results/study6/fixed_wall/make_calib_s6f.py")
 
 
 def s5_jobs(root: Path = ROOT) -> dict:
@@ -139,7 +136,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     mm = MC.height_mm(a.h)
     if not a.smoke:
-        assert mm == MT.h_star(), f"--h {a.h} is not H* of {MT.H_STAR}"
+        assert mm == MT.H_STAR, f"--h {a.h} is not H* = {MT.H_STAR} mm"
 
     if a.settle:
         assert not a.smoke, "--settle has no smoke mode here"

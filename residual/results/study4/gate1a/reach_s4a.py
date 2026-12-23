@@ -1,4 +1,4 @@
-"""Study 4 gate 1 stage 1A: the reachability pre-check (CPU, numpy; reports/S4_gate1a_design_20261202.md 流程 2).
+"""Study 4 gate 1 stage 1A: the reachability pre-check (CPU, numpy).
 results/study3/m1_screen/ik3.py and results/study3/screen4/reach2.py are imported, not changed.
 Per condition the grasp goal = (cup_x, wall_y + cup_clearance, K["cup_root_z"]) + K["cup_centre_rel"] + K["o_pre"]
 (K = reach2.load()); two residuals |FK(q) - goal| (m):

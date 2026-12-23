@@ -1,4 +1,4 @@
-"""Study 3 RONLY (reviews/S3_RONLY_request_20261124.md section 1): M6's RES-R0 with the learnt noise taken out.
+"""Study 3 RONLY: M6's RES-R0 with the learnt noise taken out.
 dsrl_m6.DSRLM6 / dsrl_x.DSRLX imported and subclassed; dsrl_x.py, dsrl_m6.py and src/ are unchanged.
 
 Three rows differ from RES_a020 (dsrl_x.VARIANTS):

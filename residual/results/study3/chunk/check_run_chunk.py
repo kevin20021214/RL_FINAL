@@ -11,7 +11,7 @@ step0_exec_eq_raw) plus the chunk items, judged on every eval/actions_*.npz; any
                      |d[t] - ((1 - t / 15) d[0] + (t / 15) d[15])| <= 1e-5
 The mode comes from the folder name (run_chunk.parse; _retry dropped).
 Prints the JSON; exit code 0 pass, 3 crashed_or_interrupted, 4 nonfinite_or_mismatch.
---smoke <run dir> <eval out>: the smoke checks of run_smoke_chunk.sh instead (status complete, non-finite 0, a checkpoint,
+--smoke <run dir> <eval out>: the smoke checks instead (status complete, non-finite 0, a checkpoint,
 actor dim, target entropy, every logged w_abs_max == 0, buffer action width; the evaluation complete without mismatch and
 the five chunk items on its actions npz, a[..., :32] all zero); exit 0 / 1.
 usage (repo root): PYTHONDONTWRITEBYTECODE=1 scripts/env_sim.sh python results/study3/chunk/check_run_chunk.py <run dir>

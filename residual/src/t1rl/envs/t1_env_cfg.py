@@ -30,7 +30,7 @@ from . import mdp
 from .so101 import SO101_CFG  # isort:skip
 
 ##
-# Local assets (copied into ROOT/assets; see PROVENANCE.md)
+# Local assets (copied into ROOT/assets)
 ##
 
 _ROOT = Path(__file__).resolve().parents[3]

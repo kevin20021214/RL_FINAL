@@ -1,9 +1,7 @@
 """Study 5 GPU launcher: results/study3/m6/run_gpu_rd.py, imported unchanged (RustDesk /usr/share/rustdesk/rustdesk is the
 only exempt process; any other compute process, leisaac python and .exe included, and the shared gpu.lock refuse the launch
 with exit 75), with its ledger moved to results/study5/gpu_ledger_s5.jsonl so nothing under results/study3/ changes.
-The user, 2026-12-05 transcript line 22103 (reviews/S5_request_20261205.md): 「研究五所有訓練、探針與評估一律嚴格獨佔 GPU，
-不允許與 soft_diag 或任何其他 leisaac 腳本共用 GPU（僅沿用原本 RustDesk 例外；不放行 leisaac 直譯器 ...）」.
-No date cutoff (same message, item 1). Waiting for a free GPU is the driver's job (exempt_re() below is its filter).
+No date cutoff. Waiting for a free GPU is the driver's job (exempt_re() below is its filter).
 usage: <lerobot_so101 python> results/study5/common/run_gpu_s5.py <name> -- <cmd ...>      (--selftest: the filter's test)
 """
 import sys

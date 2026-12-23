@@ -1,8 +1,8 @@
-"""Study 6 high-wall training (DESIGN_highwall_train_20261211.md): the frozen runners, unchanged on disk, with ONE change of
+"""Study 6 high-wall training: the frozen runners, unchanged on disk, with ONE change of
 the training distribution, wall height (0.04, 0.14) -> (0.04, 0.20), and the new names / output folders / source runs.
 
   A1000h_s1..5                       -> results/study6/train_a900/run_s6a_train.py   (= A900_s1..5 with total 1,000,000
-                                        steps, spec section 8; all model checkpoints are kept, 600k / 900k / 1,000k used)
+                                        steps; all model checkpoints are kept, 600k / 900k / 1,000k used)
   S1h / Wh / Ch / Dh / Dlcb05h_s1..5 -> results/study5/phase2_train/run_s5p2.py      (= S1 / W / C / D / Dlcb05)
   smoke: A1000h_s0 (10,240 steps), S1h_s0, Wh_s0, Ch_s0, Dh_s0, Dlcb05h_s0 (the frozen runners' smoke rules)
 
@@ -13,9 +13,9 @@ How (patched in memory, in this process only, before the frozen main runs):
     stays the frozen one; A1000h only: ARMS["A900"]["total"] = 1,000,000 (a new ARMS dict; total is only the stop step).
   - RUN_ROOT -> runs/study6/highwall_train[_smoke]; run_s5p2.expected_source_rel -> runs/study6/highwall_train[_smoke]/
     S1h_s<k> / Wh_s<k> for EVERY seed (studies 4/5 read s1..3 from runs/study4/gate2).
-  - CODE += this file + the design (code_sha256 in config.yaml); config() adds highwall_train: true.
+  - CODE += this file (code_sha256 in config.yaml); config() adds highwall_train: true.
 Same CLI as the frozen runners (incl. --config_only). Installs s6_guard first.
-usage (repo root, via run_s6h_train.sh): <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6h_<NAME> -- \
+usage (repo root): <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6h_<NAME> -- \
     scripts/env_sim.sh python results/study6/highwall_train/run_s6h_train.py --name <NAME> \
     --run_dir runs/study6/highwall_train/<NAME> --kit cache/kit_s6h_<NAME> [--stage1_run <dir>] [--fork_run <dir>]
 """
@@ -32,10 +32,9 @@ s6_guard.install()
 import re  # noqa: E402
 
 D_REL = "results/study6/highwall_train"
-DESIGN = f"{D_REL}/DESIGN_highwall_train_20261211.md"
 WALL_OLD, WALL_NEW = (0.04, 0.14), (0.04, 0.20)
 RUN_ROOT = {False: "runs/study6/highwall_train", True: "runs/study6/highwall_train_smoke"}
-CODE = [f"{D_REL}/run_s6h_train.py", DESIGN]
+CODE = [f"{D_REL}/run_s6h_train.py"]
 SEEDS = (1, 2, 3, 4, 5)
 A1000_TOTAL = 1000000
 

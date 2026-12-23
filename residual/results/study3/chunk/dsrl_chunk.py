@@ -1,13 +1,10 @@
 """Study 3 CHUNK: two new conditions = RONLY-R0 (results/study3/ronly/dsrl_ronly.DSRLRonly, imported and subclassed;
 nothing existing changes) with ONE change, the residual's output.
-Decision (session c18c8ac2 transcript line 18251, the user, verbatim): 「排在後面」, replying to the executor's proposal at
-line 18243 to run two chunked-residual versions, 1 seed each, 600k steps, after the current GPU chain. The user's request
-before that (line ~18239): 「可以做一個每16步看一次 一次吐接下來16步的修正量」.
 
 RONLY: actor 5 numbers a in (-1.5, 1.5) (1.5 tanh), r = a / 1.5, the same r on all 16 executed steps.
-  CHUNK80   (「完全自由版」) actor 80 = 16 x 5 numbers, step-major: a[:, 5 t + j] = step t, joint j. r = a / 1.5 as
+  CHUNK80   actor 80 = 16 x 5 numbers, step-major: a[:, 5 t + j] = step t, joint j. r = a / 1.5 as
             [N, 16, 5]; target entropy -40.
-  CHUNKLIN  (「平滑版」) actor 10 numbers = (start[5], end[5]); r[t] = (1 - t / 15) r_start + (t / 15) r_end, t = 0..15
+  CHUNKLIN  actor 10 numbers = (start[5], end[5]); r[t] = (1 - t / 15) r_start + (t / 15) r_end, t = 0..15
             (= r_start + (r_end - r_start) t / 15, written so that step 0 is r_start and step 15 is r_end bit for bit);
             target entropy -5.
 Both: executed target at step t, joint j (0-4) = raw[t, j] + 0.20 r[t, j] (float64 sum, cast to float32, as dsrl_x.apply_res);

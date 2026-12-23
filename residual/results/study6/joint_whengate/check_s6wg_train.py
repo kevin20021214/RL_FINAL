@@ -1,5 +1,5 @@
-"""Study 6 joint model with the teammate's three training gates: health check after each A<X>1000h run (CPU, read-only on
-the run folder; writes <run_dir>/check_s6wg_train.json). DESIGN_joint_whengate_20261215.md section 2.7.
+"""Study 6 joint model with the When-gate training rules: health check after each A<X>1000h run (CPU, read-only on
+the run folder; writes <run_dir>/check_s6wg_train.json).
 = what check_s6h_train applies to an A1000h run (its A1000h branch repeated here, as check_s6tg_train does):
   results/study6/train_a900/check_s6a_train.check (all items) + highwall_config + wall_height_above_0p14 + ckpt_1000k (not smoke)
 plus the training-gate items, from config.yaml when_gate and logs/train_gate.jsonl:

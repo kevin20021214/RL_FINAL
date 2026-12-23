@@ -1,12 +1,11 @@
-"""Study 3 CHUNK: evaluation of a CHUNK checkpoint (used by run_smoke_chunk.sh) through results/study3/m6/eval_final_m6.py
+"""Study 3 CHUNK: evaluation of a CHUNK checkpoint through results/study3/m6/eval_final_m6.py
 (imported, its main run unchanged) = results/study3/ronly/eval_ronly.py's four changes (copied; that file is not touched)
 with the CHUNK names and runner:
   1. E.parse_name: CHUNK80-R0_s1 -> ("CHUNK80-R0", "CHUNK80", "R0", 1); CHUNKLIN likewise.
   2. right after M.launch, dsrl_m6.DSRLM6 = dsrl_chunk.DSRLChunk in the loaded module (E.main passes variant = the mode).
   3. R5.CODE gets dsrl_ronly.py, dsrl_chunk.py, chunk_map.py and this file.
   4. before M.shutdown, status.json's runner_class -> "dsrl_chunk.DSRLChunk", wrapper = this file.
-Decision: dsrl_chunk.py's docstring (the user, session c18c8ac2 line 18251: 「排在後面」).
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py <ledger name> -- scripts/env_sim.sh \
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py <ledger name> -- scripts/env_sim.sh \
     python results/study3/chunk/eval_chunk.py --run_dir <training run> --name <NAME> --out <out dir> \
     --kit <fresh Kit copy> --steps <steps> --sets dev=<conds json> --env_seed 0
 """

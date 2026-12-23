@@ -4,9 +4,8 @@
 回應：50 步絕對 joint target，已換回 sim 單位 rad [n, 50, 6]。資料集單位只存在這一側（t1rl.vla.units）。
 由 t1rl.rl.vla_client.VLAClient 啟動；client 結束或送 STOP 時退出。
 
-兩段式（M5，DSRL 用）：PREFIX 只算 VLM prefix（影像、語言、狀態）並把 KV cache 留在 server，回傳特徵；actor 看特徵決定 w 後，
-DENOISE 用那份 cache 與 w 跑 10 步去噪。兩段合起來和 FULL 是同一串運算（lerobot SmolVLA sample_actions 拆成兩半），
-scripts/m05_integration.py 比對兩者的動作與特徵。
+兩段式（DSRL 用）：PREFIX 只算 VLM prefix（影像、語言、狀態）並把 KV cache 留在 server，回傳特徵；actor 看特徵決定 w 後，
+DENOISE 用那份 cache 與 w 跑 10 步去噪。兩段合起來和 FULL 是同一串運算（lerobot SmolVLA sample_actions 拆成兩半）。
 """
 import argparse
 import os

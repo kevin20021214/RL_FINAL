@@ -1,8 +1,8 @@
-"""凍結檔案的 sha256 清單（PI 2026-11-05 M06 決定 6）：phi/、eval_conditions/、checkpoints/sft_locked/ 設成唯讀，
+"""凍結檔案的 sha256 清單：phi/、eval_conditions/、checkpoints/sft_locked/ 設成唯讀，
 每個 run 啟動時核對 configs/frozen_sha256.json。新增凍結檔（例如新版 Φ 表）後重寫清單：
 scripts/env_sim.sh python -m t1rl.frozen --write
 
-git worktree（PI 2026-11-05 M7 簽核，M8 開發用）：worktree 只能在 MAIN/worktrees/ 底下；凍結檔一律從主工作樹（MAIN）唯讀引用
+git worktree：worktree 只能在 MAIN/worktrees/ 底下；凍結檔一律從主工作樹（MAIN）唯讀引用
 並核對清單；GPU 鎖 MAIN/run_state/gpu.lock 跨 worktree 共用（t1rl.app.launch 取得）。
 程式凍結：docs/code_freeze.json 記 DSRL 與 residual 各自的固定 commit；run 啟動與每次 resume 都核對 CODE_PATHS 相同。
 """
@@ -44,7 +44,7 @@ def scan():
 
 
 def require_clean(what="this script", paths=("src", "scripts")):
-    """paths 有未 commit 的修改或新檔就結束（PI 2026-11-05 M06 決定 6、M7 決定 4）。回傳已 commit 的 HEAD。"""
+    """paths 有未 commit 的修改或新檔就結束。回傳已 commit 的 HEAD。"""
     git = lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True).stdout  # noqa: E731
     dirty = git("status", "--porcelain", "--", *paths)
     if dirty:
@@ -58,7 +58,7 @@ def same_code(commit, paths=CODE_PATHS):
 
 
 def require_code(kind, start=None, what="this run"):
-    """程式凍結（PI 2026-11-05 M7 簽核第 4 條）：工作樹乾淨、與 docs/code_freeze.json[kind] 相同；resume 時另與 run 開始的 commit 相同。"""
+    """程式凍結：工作樹乾淨、與 docs/code_freeze.json[kind] 相同；resume 時另與 run 開始的 commit 相同。"""
     head = require_clean(what, CODE_PATHS)
     freeze = json.load(open(CODE_FREEZE)).get(kind)
     if not freeze or not same_code(freeze):

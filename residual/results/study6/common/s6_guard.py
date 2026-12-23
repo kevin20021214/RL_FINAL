@@ -2,10 +2,10 @@
 via sys.addaudithook("open") (which cannot be removed and intercepts builtins.open, io.open, os.open, pathlib, json,
 numpy, yaml, and torch.load).
 
-Authorisation: reviews/S6_request_20261208.md (Option B, 2026-12-08):
+Rules:
   - Study 4 f5b_test_n240.json and Study 5 f5b_test2_n240.json are NEVER used for any Study 6 training or evaluation.
-  - Study 6 f5b_test3_n240.json stays unopened (0o444) until blind_test/ and DESIGN_s6.md are locked and approved.
-  - Standing rules: never read holdout, T_wide, E_wide, s4test, final1129.
+  - Study 6 f5b_test3_n240.json stays unopened (0o444) until blind_test/ is locked.
+  - Never read holdout, T_wide, E_wide, s4test, final1129.
 
 Usage:
   import s6_guard; s6_guard.install()   # first thing in every Study 6 entry point before any other open()

@@ -1,5 +1,4 @@
-"""Study 3 M6: one training run (Isaac process, env_isaaclab). reviews/S3_M6_rules_20261123.md section 1,
-reviews/S3_M6_request_20261123.md sections 1-3.
+"""Study 3 M6: one training run (Isaac process, env_isaaclab).
 
 = results/study3/m5/run_m5.py (its sequence, SFT checkpoint, development placements and status / config layout) with
 dsrl_m6.DSRLM6 and everything else fixed by the run NAME:

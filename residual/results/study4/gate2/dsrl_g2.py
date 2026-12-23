@@ -1,5 +1,4 @@
-"""Study 4 gate 2: the second-stage runners (reports/S4_gate2_design_20261203.md sections 2-5; the user's authorisation
-reviews/S4_gate2_request_20261203.md, transcript line 17420). Nothing under src/ or results/study3/ changes: dsrl_x / dsrl_m6
+"""Study 4 gate 2: the second-stage runners. Nothing under src/ or results/study3/ changes: dsrl_x / dsrl_m6
 / dsrl_ronly are imported and subclassed. Built like dsrl_ronly.DSRLRonly (5-dim actor and critic action, scale 1.5, target
 entropy -2.5, alpha 0.20, buffer of 5 dims); the noise sent to the VLA is the frozen Stage 1's deterministic w*(s) instead
 of zeros, and the residual gate is a hook (_gate).
@@ -17,8 +16,7 @@ evaluate()). critic_step (TD target) is the frozen one in every class.
 J6: every evaluation decision asserts w sent == an independently rebuilt Stage 1 actor's w (all classes); an evaluation
 before any actor update (B step 0, W both) also asserts r == 0 and exec == raw on every decision (self.j6 -> status j6).
 Zones use the full-precision cup_x of self.priv at _new_episode. The classes do not resume (warm_rng / filter_rng are not in the
-frozen checkpoint): the one read of a checkpoint is the W -> C / D fork (load_shared). Reviewer's decisions: reviews/
-S4_gate2_design_decision_20261203.md.
+frozen checkpoint): the one read of a checkpoint is the W -> C / D fork (load_shared).
 Logs besides dsrl_x's (no NaN / Inf; undefined = null):
   eval_mu.jsonl (B W C D)  per evaluation and zone ||mu|| = ||a_r|| / 1.5 over the decisions before each condition's episode end
   warmup_episodes.jsonl (W)  one row per episode, interrupted ones too: episode_id, env_id, mode "zero" | "actor", cup_x, zone,
@@ -77,7 +75,7 @@ def same_state(a, b):
 
 
 def actor_sha256(sd):
-    """reviews/S4_gate2_J8_decision_20261203.md: sha256 over (key, dtype, shape, bytes) of a state dict, keys sorted."""
+    """sha256 over (key, dtype, shape, bytes) of a state dict, keys sorted."""
     h = hashlib.sha256()
     for k in sorted(sd):
         t = sd[k]

@@ -5,8 +5,7 @@ B600, Dlcb05, Eent185), adding:
   - Dlcb05 filter checks: a_std / lcb05 / shadow_pass_mean / shadow_pass_lcb05 non-null, shadow_pass == shadow_pass_lcb05,
     and (lcb05 > 0) == pass_by_adv on every training decision;
   - s5_config: study == "study5", arm / seed / total / target_entropy, dev eval set, and exploratory governance flags;
-  - entropy_stability summary (informative, with explicit known-entropy-exemption note for A and S1 matching Study 4
-    ratification line 18960, and target_entropy != realized entropy note for Eent185).
+  - entropy_stability summary (informative; A and S1 are exempt from the entropy warning; target_entropy != realized entropy note for Eent185).
 Exit codes match check_s4g2: 0 pass, 3 crashed_or_interrupted, 4 nonfinite_or_mismatch.
 usage (repo root): PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= scripts/env_sim.sh python \
     results/study5/phase2_train/check_s5p2.py <run_dir>
@@ -57,7 +56,7 @@ def _entropy_summary(arm, stab_rows, target_ent):
         "known_entropy_exemption": arm in ("A", "S1"),
     }
     if arm in ("A", "S1"):
-        out["note"] = "A/S1 known entropy warning exemption ratified by user (transcript line 18960)"
+        out["note"] = "A/S1 are exempt from the entropy warning"
     elif arm == "Eent185":
         out["note"] = "Module 3b dev-exploratory single-factor target_entropy=-18.5; target_entropy != realized entropy"
     return out

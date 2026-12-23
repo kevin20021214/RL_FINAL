@@ -1,4 +1,4 @@
-"""PI-approved run budget stop, polled by the owned external guard every 60s.
+"""Run budget stop, polled by the owned external guard every 60s.
 
 No signals or learning-based decisions: runners observe an owned stop request at
 chunk boundaries and save a paired generation. A persistent request also blocks
@@ -68,7 +68,7 @@ def finish_stop(runner, request):
     """Discard an interrupted evaluation only after archiving its full evidence.
 
     Restoring pre-evaluation log cutoffs/counters leaves next_eval pending, so a
-    future explicitly authorized resume can reproduce the whole evaluation.
+    later resume can reproduce the whole evaluation.
     """
     snapshot = getattr(runner, "_budget_eval_state", None)
     if snapshot is not None:

@@ -1,5 +1,4 @@
-"""Study 6 joint model with the residual switched off, GPU evaluation entry point (one Isaac process = one shard; run only via
-run_s6ro_eval_shared.sh). DESIGN_joint_resoff_20261215.md sections 2-3.
+"""Study 6 joint model with the residual switched off, GPU evaluation entry point (one Isaac process = one shard).
 = eval_s6j.run (deterministic actor, env seed det r1 = k, r2 = 100 + k) on A1000h_s<k> @ p1000k (the pin in
 results/study6/highwall_eval/CKPT_PINS.json, put into eval_s6j's checkpoint table by eval_s6h_test.redirect_jg), with two
 in-memory changes:
@@ -41,7 +40,7 @@ SEEDS = (1, 2, 3, 4, 5)
 PARTS = {"T": {"reps": (1, 2), "modes": ("res_off",)},
          "D": {"reps": (1,), "modes": ("always_on", "res_off")},
          "S": {"reps": (1,), "modes": ("always_on", "res_off")}}
-OWN_CODE = (f"{D_REL}/DESIGN_joint_resoff_20261215.md", f"{D_REL}/eval_s6ro.py", H.PINS_REL,
+OWN_CODE = (f"{D_REL}/eval_s6ro.py", H.PINS_REL,
             "results/study6/highwall_eval/eval_s6h_test.py", "results/study6/joint_gate/eval_s6j.py")
 FROZEN_GATE_CLS = SJ.gate_cls
 

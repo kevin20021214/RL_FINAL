@@ -1,4 +1,4 @@
-"""Study 6 far-cup training on 10 cm walls, amendment 1 (AMENDMENT_1_order_20261218.md): eval_s6rq.py with a pins file that
+"""Study 6 far-cup training on 10 cm walls: eval_s6rq.py with a pins file that
 may hold only the models trained so far. Run only via run_s6rq_eval_one.sh.
 Why a wrapper: the frozen eval_s6rq.load_pins asserts that CKPT_PINS_s6rq.json holds all 15 models, so with the new order
 (train one model, pin it, evaluate it, then train the next) the frozen entry point refuses every shard until the 15th model.
@@ -6,7 +6,7 @@ In memory only (nothing on disk is edited):
   - eval_s6rq.load_pins -> load_pins below: a full file goes to the frozen function unchanged; a partial file gets the same
     per-entry checks (one p1000k pin, the frozen key set, a 64-hex sha256, ckpt_rel under the model's own run folder) for
     the entries it holds, and must not name any other model. A model that is not pinned fails in eval_s6rq.pin (KeyError).
-  - eval_s6rq.OWN_CODE += the amendment, this file and pin_one_s6rq.py, so status.json code_sha256 records them too (the
+  - eval_s6rq.OWN_CODE += this file and pin_one_s6rq.py, so status.json code_sha256 records them too (the
     analysis does not compare code hashes).
 Everything else is eval_s6rq.main / eval_s6rq.run unchanged (items, modes, classes, env seeds, output folders).
 Usage (repo root):
@@ -32,7 +32,7 @@ import eval_s6rq as Q  # noqa: E402
 
 E = Q.E
 FROZEN_LOAD_PINS = Q.load_pins
-AMEND_CODE = (f"{Q.D_REL}/AMENDMENT_1_order_20261218.md", f"{Q.D_REL}/eval_s6rq_one.py", f"{Q.D_REL}/pin_one_s6rq.py")
+EXTRA_CODE = (f"{Q.D_REL}/eval_s6rq_one.py", f"{Q.D_REL}/pin_one_s6rq.py")
 
 
 def load_pins(path: Path | None = None) -> dict:
@@ -52,8 +52,8 @@ def patch() -> None:
     """In memory (module docstring); idempotent."""
     Q.install()
     Q.load_pins = load_pins
-    if AMEND_CODE[0] not in Q.OWN_CODE:
-        Q.OWN_CODE = Q.OWN_CODE + AMEND_CODE
+    if EXTRA_CODE[0] not in Q.OWN_CODE:
+        Q.OWN_CODE = Q.OWN_CODE + EXTRA_CODE
 
 
 def main(argv=None) -> int:

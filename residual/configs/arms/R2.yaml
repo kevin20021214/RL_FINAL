@@ -1,4 +1,4 @@
-# R2-frozen：Φ(s) = 凍結的 Φ_R2 v3 表（800 個 SFT rollout，每段每個 episode 一票，M7；v1、v2 保留唯讀），寫法二（critic 偏移），λ = 1。
+# R2-frozen：Φ(s) = 凍結的 Φ_R2 v3 表（800 個 SFT rollout，每段每個 episode 一票），寫法二（critic 偏移），λ = 1。
 name: R2
 phi: r2_table
 phi_file: phi/phi_r2_v3.json

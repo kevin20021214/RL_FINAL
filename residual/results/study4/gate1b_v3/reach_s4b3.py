@@ -1,9 +1,8 @@
-"""Study 4 gate 1 stage 1B-v3: the reachability pre-check of one F5-BRIDGE candidates file (CPU, numpy). The user, session
-4acc6f3a transcript line 15819 (reviews/S4_gate1b_v3_request_20261203.md 二.1); design reports/S4_gate1b_v3_design_20261203.md
-section 3. Runs results/study4/gate1a/reach_s4a.py's reach() (imported, unchanged: same_pose and workspace residuals,
+"""Study 4 gate 1 stage 1B-v3: the reachability pre-check of one F5-BRIDGE candidates file (CPU, numpy).
+Runs results/study4/gate1a/reach_s4a.py's reach() (imported, unchanged: same_pose and workspace residuals,
 reachable iff < 5 mm) and writes <stem>_reach.json next to the candidates file (f5b_calib_candidates.json ->
 f5b_calib_reach.json), adding "summary_cells" (per cell of the candidates file: n, same_pose_ok, workspace_ok) and
-"s4b3_code_sha256" (this file). Never overwritten. Pattern: results/study4/gate1b_v2/reach_s4b2.py.
+"s4b3_code_sha256" (this file). Never overwritten.
 usage (repo root): CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 <lerobot_so101 python> results/study4/gate1b_v3/reach_s4b3.py \
     <candidates json> [...]
 """

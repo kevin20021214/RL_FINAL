@@ -1,4 +1,4 @@
-"""Study 3 screen 4, REACH2 (reviews/S3_screen4_request_20261123.md section 3 "做法"): the scripted reach, pure numpy.
+"""Study 3 screen 4, REACH2: the scripted reach, pure numpy.
 Steps 0 .. T-1 replace the model's targets; from step T the model's targets run untouched (the caller's job).
   a(s) = min(1, (s + 1) / (T - 7)), s = 0 .. T-1  ->  a = 1 first at s = T - 8, then held (same convention as the third
          screen's REACH: step 0 already moves 1 / (T - 7) of the way; "step -1" is the start reading q0)

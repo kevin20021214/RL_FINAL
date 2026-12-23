@@ -1,5 +1,4 @@
-"""Study 6 joint model with the teammate's three training gates, GPU evaluation entry point (one Isaac process = one shard;
-run only via run_s6wg_eval_shared.sh). DESIGN_joint_whengate_20261215.md section 3.
+"""Study 6 joint model with the When-gate training rules, GPU evaluation entry point (one Isaac process = one shard).
 = eval_s6j.run (deterministic actor, env seed det r1 = k, r2 = 100 + k) on A<X>1000h_s<k> @ p1000k (the pin of
 CKPT_PINS_s6wg_<X>.json, put into eval_s6j's checkpoint table entry ("A900", k) in memory and re-hashed by eval_s6j.run before
 loading actor and critic), with two in-memory changes:
@@ -57,7 +56,7 @@ def pins_rel(arm: str) -> str:
 
 
 def own_code(arm: str) -> tuple:
-    return (f"{D_REL}/DESIGN_joint_whengate_20261215.md", f"{D_REL}/eval_s6wg.py", f"{D_REL}/run_s6wg_train.py",
+    return (f"{D_REL}/eval_s6wg.py", f"{D_REL}/run_s6wg_train.py",
             pins_rel(arm), "results/study6/joint_gate/eval_s6j.py")
 
 

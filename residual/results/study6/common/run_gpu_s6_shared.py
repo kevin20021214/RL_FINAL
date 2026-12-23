@@ -1,5 +1,4 @@
-"""Study 6 GPU launcher, shared-GPU variant (results/study6/common/GPU_SHARING_20261211.md: the user, 2026-12-11,
-「只要不影響就先共用」). = run_gpu_s6.py with ONE change: other compute processes on the GPU do not refuse the launch.
+"""Study 6 GPU launcher, shared-GPU variant = run_gpu_s6.py with ONE change: other compute processes on the GPU do not refuse the launch.
 The shared gpu.lock still refuses (exit 75); ledger (results/study6/gpu_ledger_s6.jsonl), deadline and kill guard are the
 frozen run_gpu.py's, unchanged. When other compute processes are present at launch, one extra ledger line (same name,
 seconds 0) records them. The driver, not this launcher, waits until enough GPU memory is free.
@@ -31,8 +30,7 @@ def main(name, cmd):
     frozen_busy = RG.gpu_busy
     apps = [x.strip() for x in subprocess.run(RD.QUERY, capture_output=True, text=True).stdout.splitlines() if x.strip()]
     if apps:
-        RG.LEDGER.open("a").write(json.dumps({"name": name, "seconds": 0, "gpu_shared": "other compute processes present "
-                                              "at launch (the user, 2026-12-11: 「只要不影響就先共用」)", "processes": apps}) + "\n")
+        RG.LEDGER.open("a").write(json.dumps({"name": name, "seconds": 0, "gpu_shared": "other compute processes present at launch", "processes": apps}) + "\n")
     RG.gpu_busy = lambda: lock_only(frozen_busy())
     return RG.main(name, cmd)
 

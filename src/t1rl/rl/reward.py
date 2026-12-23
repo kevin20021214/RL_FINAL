@@ -1,4 +1,4 @@
-"""Reward 與 PBRS（§3.4、§3.6）。torch，CPU/GPU 都可。buffer 只存原始 reward，shaping 在取樣時計算。
+"""Reward 與 PBRS。torch，CPU/GPU 都可。buffer 只存原始 reward，shaping 在取樣時計算。
 
 一筆 DSRL transition = 一次決策：k ≤ 16 個實際執行步、每步原始 reward r_j、起點與終點的階段（與剩餘時間）、
 終止旗標（success / fall / timeout，三者都不 bootstrap）、每步的 first-entry mask。residual 是 k = 1 的特例。
@@ -51,7 +51,7 @@ def r3_bonus(first_entry: torch.Tensor, k: torch.Tensor, gamma: float, n_stages:
 
 
 def r3_reward(r, first_entry, k, success, gamma, n_stages: int = K_STAGES):
-    """R3（PI 2026-11-05）：成功視為第五個里程碑。原始 reward（成功那一步 1）+ 首次進入階段 1..4 各 1/K + 成功時 1/K，
+    """R3：成功視為第五個里程碑。原始 reward（成功那一步 1）+ 首次進入階段 1..4 各 1/K + 成功時 1/K，
     K = 5；沒有 PBRS 的終端項，掉落與 timeout 不扣分。成功一定是 chunk 的最後一步（第 k 步），折扣 γ^(k−1)。"""
     succ = success.to(r.dtype) * gamma ** (k - 1).to(r.dtype) / n_stages
     return discounted_sum(r, k, gamma) + r3_bonus(first_entry, k, gamma, n_stages) + succ

@@ -1,4 +1,4 @@
-"""DSRL 訓練迴圈（§3.7、§4.3、§4.6、§4.7）。在 sim process（env_isaaclab）裡、Isaac Sim 啟動之後 import；SmolVLA 在 VLA server。
+"""DSRL 訓練迴圈。在 sim process（env_isaaclab）裡、Isaac Sim 啟動之後 import；SmolVLA 在 VLA server。
 
 每個決策點（16 個 env 同步，每 16 步一次）：
   1. 邊界渲染：上一個 chunk 有 env reset 就渲染 3 次（取代 Isaac Lab 的 num_rerenders_on_reset，訓練 env 設 0），否則 1 次。
@@ -422,7 +422,7 @@ class DSRL:
                                 "p_success_given_reached": [float(s / r) if r else None for s, r in zip(succ, reach)]})
 
     def stability_log(self, lo, hi):
-        """(lo, hi] 視窗的穩定性指標（PI M5 決定 2，修正 1）：train.jsonl 的 Q 平均、critic loss、熵、α；
+        """(lo, hi] 視窗的穩定性指標：train.jsonl 的 Q 平均、critic loss、熵、α；
         actor 的確定性 w 在這個視窗寫入 buffer 的狀態上 |w| > (1.4 / 1.5) × w_scale 的分量比例（w_scale 1.5 → 1.4，1.0 → 0.933）。"""
         tr = [r for r in map(json.loads, open(self._path("train"))) if lo < r["env_steps"] <= hi]
         mean = lambda k: float(np.mean([r[k] for r in tr if r[k] is not None])) if tr else None  # noqa: E731

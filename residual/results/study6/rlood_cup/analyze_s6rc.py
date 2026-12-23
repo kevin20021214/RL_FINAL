@@ -1,4 +1,4 @@
-"""Study 6 RL-unseen cup positions, analysis (CPU; DESIGN_rlood_cup_20261217.md section 5). Descriptive, uncorrected.
+"""Study 6 RL-unseen cup positions, analysis (CPU). Descriptive, uncorrected.
 Unit = one model; its rate in a zone = strict successes / (items of the zone x 2 repeats): near = cells 0-2 ("inner", 120
 items, 240 episodes per model), far = cells 3-9 ("outer", 120 items).
 Reads every shard of eval_s6rc.plan() under runs/study6/rlood_cup/eval/: model shards through analyze_s6j.read_mode (status
@@ -17,7 +17,7 @@ Reading rules (section 5; verdicts on the near items only):
 Numbers only: all items; per cell; every other mode minus always_on per group; every group minus base; new minus control for
 every mode both have; residual-on share at evaluation by zone (lcb05, native); dev curves by zone (training's own 120 dev
 items: 36 near, 84 far); training resets (check_s6rc_train.json); failures; models below 5%.
-Writes runs/study6/rlood_cup/analysis_s6rc.json and report_s6rc_fragment.md (Traditional Chinese). Exit 2 (nothing written)
+Writes runs/study6/rlood_cup/analysis_s6rc.json. Exit 2 (nothing written)
 while a shard is missing. --smoke: structure of the smoke shards (runs/study6/rlood_cup/eval_smoke/) only.
 Usage (repo root):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
@@ -49,12 +49,6 @@ OUT_ROOT = ROOT / "runs/study6/rlood_cup"
 TRAIN = {"Ao": ROOT / "runs/study6/rlood_cup/train", "ALo": ROOT / "runs/study6/rlood_cup/train",
          "A": ROOT / "runs/study6/highwall_train", "AL": ROOT / "runs/study6/joint_whengate/train"}
 CONTROL = {"Ao": "A", "ALo": "AL"}
-G_LABEL = {"Ao": "Ao（只練遠杯，殘差常開訓練）", "ALo": "ALo（只練遠杯，隊友 DCP-LCB 0.5 訓練閘門）",
-           "A": "A1000h（全範圍杯子，殘差常開訓練）", "AL": "AL1000h（全範圍杯子，DCP-LCB 0.5 訓練閘門）",
-           "base": "原始 VLA（雜訊 0、殘差 0）"}
-M_LABEL = {"always_on": "殘差常開", "res_off": "殘差關掉", "lcb05": "評估閘門 lcb05", "native": "自己的訓練閘門規則",
-           "sft0": "原始 VLA"}
-Z_LABEL = {"inner": "近杯（格 0–2，RL 訓練沒看過）", "outer": "遠杯（格 3–9，RL 訓練範圍內）"}
 EFFECT_TO_DIFF = {"有效果（正）": "有差別（正）", "有效果（負）": "有差別（負）", "看不出效果": "看不出差別"}
 
 
@@ -274,7 +268,7 @@ def analyze(root: Path = NEW_ROOT, new_pins=None, train: dict = TRAIN) -> dict:
     dev = T.load_conditions("dev", False)[0]
     dev_zone = [c["zone"] for c in dev]
     prefix = {g: GROUPS[g]["prefix"] for g in MODEL_GROUPS}
-    return {"what": "S6 RL-unseen cup positions, analysis (DESIGN_rlood_cup_20261217.md section 5); descriptive, uncorrected",
+    return {"what": "S6 RL-unseen cup positions, analysis; descriptive, uncorrected",
             "conds": {"path": cpath, "sha256": csha, "n": len(ids), "per_zone": n_zone},
             "base_rate": base, "cells": cells, "rules": rules, "numbers_only": extra,
             "dev_by_zone": {g: dev_by_zone(train[g], prefix[g], dev_zone) for g in MODEL_GROUPS},
@@ -282,94 +276,7 @@ def analyze(root: Path = NEW_ROOT, new_pins=None, train: dict = TRAIN) -> dict:
             "train_resets": train_resets(train["Ao"])}
 
 
-# ---------------- report ----------------
-
 _pp, _ci = AW._pp, AW._ci
-
-
-def _kn(c: list, n: int) -> str:
-    s, t = sum(map(sum, c)), n * sum(len(x) for x in c)
-    return f"{100 * s / t:.1f}%（{s}/{t}）" if t else "—"
-
-
-def _rule_row(label: str, p: dict) -> str:
-    if "per_seed" in p:
-        body = (f"{_pp(p['mean'])} | {_ci(p['ci95'])} | " + "、".join(_pp(d) for d in p["per_seed"])
-                + f" | {p['same_sign_models']}/5")
-    else:
-        body = f"{_pp(p['diff'])} | {_ci(p['ci95'])} | — | —"
-    return f"| {label} | {body} | {p['verdict'] or '只列數字'} |"
-
-
-RULE_LABEL = {"1a_Ao_on_minus_base": "1a Ao 殘差常開 − 原始 VLA（單樣本 t，df 4）",
-              "1b_Ao_on_minus_Ao_resoff": "1b Ao 殘差常開 − Ao 殘差關掉（同模型配對）",
-              "2a_ALo_native_minus_on": "2a ALo 自己的閘門 − ALo 殘差常開（配對）",
-              "2b_Ao_lcb05_minus_on": "2b Ao 評估閘門 lcb05 − Ao 殘差常開（配對）",
-              "2c_ALo_lcb05_minus_on": "2c ALo 評估閘門 lcb05 − ALo 殘差常開（配對）",
-              "3a_Ao_on_minus_A1000h_on": "3a Ao − A1000h，都殘差常開（Welch）",
-              "3b_ALo_on_minus_AL1000h_on": "3b ALo − AL1000h，都殘差常開（Welch）"}
-
-
-def markdown(a: dict) -> str:
-    c, nz = a["cells"], a["conds"]["per_zone"]
-    L = ["## RL 只練遠杯：近杯會不會被弄壞？", "",
-         f"評估題目 `{a['conds']['path']}`（sha256 `{a['conds']['sha256']}`）：240 題，近杯 {nz['inner']} 題、遠杯 "
-         f"{nz['outer']} 題，牆高 4–14 公分。每個模型 1,000k 的檢查點、確定性動作、每題跑 2 次。成功 = 嚴格成功。"
-         "所有數字都是描述性的，沒有做多重比較校正。", "",
-         "### 1. 成功率（5 個模型合計，2 次重複）", "",
-         "| 模型 | 模式 | 近杯 | 遠杯 | 全部 |", "| :--- | :--- | ---: | ---: | ---: |"]
-    for key, v in c.items():
-        g, m = key.split("/")
-        n_all = nz["inner"] + nz["outer"]
-        L.append(f"| {G_LABEL[g]} | {M_LABEL[m]} | {_kn(v['inner']['counts'], nz['inner'])} | "
-                 f"{_kn(v['outer']['counts'], nz['outer'])} | {_kn(v['all'], n_all)} |")
-    L += ["", "### 2. 事先寫好的判讀規則（近杯才下結論；遠杯只列數字）", "",
-          "配對 / 單樣本：95% t 區間（自由度 4），區間不含 0 而且 5 個模型裡至少 4 個同號才算。Welch：兩組各 5 個獨立訓練，"
-          "95% 區間不含 0 才算。單位是百分點（pp）。", ""]
-    for z in ZONES:
-        L += [f"#### {Z_LABEL[z]}", "", "| 比較 | 平均差 (pp) | 95% 區間 | 各模型 | 同號 | 判讀 |",
-              "| :--- | ---: | :--- | :--- | ---: | :--- |"]
-        L += [_rule_row(RULE_LABEL[k], p) for k, p in a["rules"][z].items()]
-        L.append("")
-    L += [f"原始 VLA 合併成功率：近杯 {100 * a['base_rate']['inner']:.1f}%、遠杯 {100 * a['base_rate']['outer']:.1f}%"
-          "（2 次重複；1a 把它當成固定值，沒有算進它自己的抽樣誤差）。", "",
-          "### 3. 只列數字", "", "| 區域 | 比較 | 差 (pp) | 95% 區間 |", "| :--- | :--- | ---: | :--- |"]
-    for z in ZONES:
-        for k, p in a["numbers_only"][z].items():
-            if k != "models_below_5pct":
-                d = p["mean"] if "mean" in p else p["diff"]
-                L.append(f"| {Z_LABEL[z][:2]} | {k} | {_pp(d)} | {_ci(p['ci95'])} |")
-    L += ["", "### 4. 每一格的成功率（合計）", "", "| 模型 / 模式 | " + " | ".join(f"格 {i}" for i in range(MI.N_CELLS)) + " |",
-          "| :--- |" + " ---: |" * MI.N_CELLS]
-    for key, v in c.items():
-        L.append(f"| {key} | " + " | ".join(f"{s}/{n}" for s, n in v["per_cell"]) + " |")
-    L += ["", "### 5. 評估時殘差真的有開的比例（episode 還在跑的決策）", "", "| 模型 / 模式 | 近杯 | 遠杯 |",
-          "| :--- | ---: | ---: |"]
-    for key, v in c.items():
-        if "open_by_zone" in v:
-            o = v["open_by_zone"]
-            L.append(f"| {key} | " + " | ".join(f"{100 * o[z][0] / o[z][1]:.1f}%（{o[z][0]}/{o[z][1]}）" if o[z][1] else "—"
-                                                 for z in ZONES) + " |")
-    di = a["dev_items_per_zone"]
-    L += ["", f"### 6. 訓練中的 dev 曲線（120 題 dev：近杯 {di['inner']}、遠杯 {di['outer']}；殘差常開；5 個模型合計嚴格成功）", "",
-          "| 步數 | Ao 近 | A1000h 近 | ALo 近 | AL1000h 近 | Ao 遠 | A1000h 遠 | ALo 遠 | AL1000h 遠 |",
-          "| :--- |" + " ---: |" * 8]
-    dv = a["dev_by_zone"]
-    for p in dv["Ao"] or dv["A"]:
-        cell = lambda g, z: str(sum(dv[g][p][z])) if p in dv.get(g, {}) else "—"  # noqa: E731
-        L.append(f"| {int(p):,} | " + " | ".join(cell(g, z) for z in ZONES for g in MODEL_GROUPS) + " |")
-    L += ["", "### 7. 訓練時杯子位置的檢查（check_s6rc_train.json）", "", "| 模型 | 重置次數 | 近杯 | 過渡帶 | 遠杯 | 超出範圍 |",
-          "| :--- | ---: | ---: | ---: | ---: | ---: |"]
-    for nm, x in a["train_resets"].items():
-        L.append(f"| {nm} | {x['n']} | {x['inner']} | {x['bridge']} | {x['outer']} | {x['out_of_range']} |")
-    L += ["", "### 8. 限制", "",
-          "- 近杯 / 遠杯的題目是新產生的（種子 47003），沒有給任何模型訓練或挑選用過；但它不是盲測集，報告完就算用過一次。",
-          "- 原始 VLA 的基準只有 2 次重複（240 個近杯 episode），1a 把它當固定值，沒有把它的抽樣誤差算進去。",
-          "- 每組 5 個訓練；同一個種子在 Ao / A1000h 之間不是配對（訓練資料不同），所以第 3 條用 Welch。",
-          "- A1000h / AL1000h 是 12/12、12/15–16 訓練好的舊模型，只在這批新題目上重新評估。",
-          "- critic 讀到模擬器的特權資訊（真實牆的位置和高度）；閘門只是模擬器裡的診斷。",
-          "- 基底 SmolVLA 只看過 8–10 公分的牆，沒有重新訓練。"]
-    return "\n".join(L) + "\n"
 
 
 def summary_line(a: dict) -> str:
@@ -411,8 +318,7 @@ def main(argv=None, out_root: Path = OUT_ROOT, **kw):
     res = analyze(**kw)
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "analysis_s6rc.json").write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n")
-    (out_root / "report_s6rc_fragment.md").write_text(markdown(res))
-    print(f"{summary_line(res)} -> {out_root / 'analysis_s6rc.json'}, {out_root / 'report_s6rc_fragment.md'}")
+    print(f"{summary_line(res)} -> {out_root / 'analysis_s6rc.json'}")
     return 0
 
 

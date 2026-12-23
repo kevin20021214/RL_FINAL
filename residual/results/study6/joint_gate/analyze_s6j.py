@@ -1,17 +1,17 @@
-"""Study 6 joint-model evaluation gate, analysis (CPU; DESIGN_joint_gate_20261211.md section 6).
+"""Study 6 joint-model evaluation gate, analysis (CPU).
 
 Reads the 25 shards under runs/study6/joint_gate/<block>/A900_s<k>_r<r>/ (status complete, every termination_mismatch 0, conds
 sha256 == the pinned test file, smoke false, eval json and dec_log sha256 == status.json, episode ids == the test file's) and
-writes runs/study6/joint_gate/analysis_s6j.json + report_s6j_fragment.md (Traditional Chinese). Per block (det, stoch):
+writes runs/study6/joint_gate/analysis_s6j.json. Per block (det, stoch):
   1. success (outcome == "strict") per mode: all / near (cells 0-2) / far (cells 3-9), per model per repeat;
   2. paired difference lcb05 - always_on: per model the mean rate over repeats, then the 5 differences: mean, 95% t(4)
-     interval (analyze_s6f.paired); verdict (DESIGN section 6): interval excludes 0 AND at least 4 of 5 models have the
+     interval (analyze_s6f.paired); verdict: interval excludes 0 AND at least 4 of 5 models have the
      sign of the mean -> "有效果（正）" / "有效果（負）", else "看不出效果";
   3. gate on-rate of the lcb05 mode, pooled and by the task stage at the decision;
   4. item flips: (model, repeat, item) with always_on fail + lcb05 success, and the reverse;
   5. outcome counts and the furthest stage of the failures (analyze_s6f.failures).
-Also det r=1 always_on vs the 12/10 per-model counts (results/study6/fixed_wall/results_h180/analysis_s6f.json).
---check-r1 K: the driver's stop check for model K only (exit 1 if |count - 12/10 count| > 24).
+Also det r=1 always_on vs the fixed-wall per-model counts (runs/study6/fixed_wall/test/analysis_s6f.json).
+--check-r1 K: the driver's stop check for model K only (exit 1 if |count - fixed-wall count| > 24).
 Descriptive, uncorrected.
 
 Usage (repo root):
@@ -37,15 +37,13 @@ sys.path.insert(0, str(HERE))
 import eval_s6j as J  # noqa: E402
 
 OUT_ROOT = ROOT / J.OUT_REL
-REF = ROOT / "results/study6/fixed_wall/results_h180/analysis_s6f.json"
+REF = ROOT / "runs/study6/fixed_wall/test/analysis_s6f.json"
 R1_TOL = 24
-MODE_LABEL = {"always_on": "常開", "lcb05": "加閘門"}
-BLOCK_LABEL = {"det": "甲：確定性演員（取平均動作）", "stoch": "乙：隨機演員（照分布取樣）"}
 STAGE_LABEL = ("還沒夾起杯子", "已夾起", "抬過牆頂", "越過牆", "在托盤上方或裡面")
 
 
 def verdict(p: dict) -> tuple[str, int]:
-    """DESIGN section 6: interval excludes 0 and >= 4 of the 5 per-model differences share the mean's sign."""
+    """Interval excludes 0 and >= 4 of the 5 per-model differences share the mean's sign."""
     s = (p["mean"] > 0) - (p["mean"] < 0)
     same = sum(d * s > 0 for d in p["per_seed"])
     if (p["ci95"][0] > 0 or p["ci95"][1] < 0) and same >= 4:
@@ -54,7 +52,7 @@ def verdict(p: dict) -> tuple[str, int]:
 
 
 def ref_counts(path: Path = REF) -> dict:
-    """12/10 per-model strict counts of A900 @900k on this test set (committed analysis_s6f.json)."""
+    """Per-model strict counts of A900 @900k on this test set (analysis_s6f.json, written by fixed_wall/analyze_s6f.py)."""
     a = json.loads(Path(path).read_text())
     assert a["conds"]["sha256"] == J.TEST_SHA and a["wall_height_mm"] == J.MM
     return {k: a["rows"]["A900"]["per_seed"][f"s{k}"]["all"][0] for k in J.MODELS}
@@ -134,7 +132,7 @@ def analyze(root: Path = OUT_ROOT, ref_path: Path = REF) -> dict:
     blocks = {b: block_result(root, b, csha, ids, cell) for b in J.BLOCKS}
     ref = ref_counts(ref_path)
     r1 = {f"s{k}": [blocks["det"]["modes"]["always_on"]["per_seed"][f"s{k}r1"]["all"][0], ref[k]] for k in J.MODELS}
-    return {"what": "S6 joint-model evaluation gate analysis (DESIGN_joint_gate_20261211.md section 6); descriptive, uncorrected",
+    return {"what": "S6 joint-model evaluation gate analysis; descriptive, uncorrected",
             "conds": {"path": cpath, "sha256": csha, "n": len(conds)}, "blocks": blocks,
             "det_r1_always_on_vs_20261210": r1}
 
@@ -146,81 +144,21 @@ def check_r1(k: int, root: Path = OUT_ROOT, ref_path: Path = REF) -> tuple[int, 
     return n, ref, abs(n - ref) <= R1_TOL
 
 
-# ---------------- report ----------------
-
-def _pct(kn) -> str:
-    return f"{100 * kn[0] / kn[1]:.1f}%（{kn[0]}/{kn[1]}）" if kn[1] else "—"
-
-
-def markdown(a: dict) -> str:
-    L = ["## 評估閘門加在共同訓練 90 萬步模型上（18 公分等高牆）", "",
-         f"題目檔 `{a['conds']['path']}`（sha256 `{a['conds']['sha256']}`），240 題；5 個訓練好的模型（訓練種子 1–5）。"
-         "「常開」＝每次決策都加上殘差；「加閘門」＝每次決策先問模型自己的 10 個評論家，"
-         "有把握（平均好處減半個標準差仍大於 0）才加殘差，否則這一次只用 DSRL 雜訊。"
-         "兩種模式用同一個存檔、同一批題目、同一組亂數。成功＝嚴格成功。所有數字都是描述性、未校正。", ""]
-    for b, x in a["blocks"].items():
-        reps = J.BLOCKS[b]
-        m = x["modes"]
-        L += [f"### 區塊{BLOCK_LABEL[b]}（每個模型 {len(reps)} 輪）", "", "#### 1. 成功率", "",
-              "| 模式 | 全部 | 近區（格 0–2） | 遠區（格 3–9） |", "| :--- | ---: | ---: | ---: |"]
-        for mode in J.MODES:
-            p = m[mode]["pooled"]
-            L.append(f"| {MODE_LABEL[mode]} | {_pct(p['all'])} | {_pct(p['near'])} | {_pct(p['far'])} |")
-        L += ["", "逐模型逐輪（成功題數／240）：", "",
-              "| 模型 | " + " | ".join(f"第 {r} 輪 {MODE_LABEL[md]}" for r in reps for md in J.MODES) + " |",
-              "| :--- |" + " ---: |" * (2 * len(reps))]
-        for k in J.MODELS:
-            L.append(f"| 模型 {k} | " + " | ".join(str(m[md]["per_seed"][f"s{k}r{r}"]["all"][0]) for r in reps for md in J.MODES) + " |")
-        p = x["paired_lcb05_minus_always_on"]
-        L += ["", "#### 2. 同模型配對差（加閘門 減 常開；每個模型先把各輪平均；百分點；95% 區間用 t 分布、自由度 4）", "",
-              "| 平均差 | 95% 區間 | 逐模型差 | 和平均同號的模型數 | 事前寫定的說法 |", "| ---: | :--- | :--- | ---: | :--- |",
-              f"| {100 * p['mean']:+.1f} | [{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] | "
-              + " ".join(f"{100 * d:+.1f}" for d in p["per_seed"]) + f" | {p['same_sign_models']}/5 | {p['verdict']} |",
-              "", "說法規則（事前寫定）：區間不含 0 且 5 個模型至少 4 個同號，才說「有效果」（正或負）；否則說「看不出效果」。", "",
-              "#### 3. 閘門放行比例（加閘門模式，只算回合還在進行的決策）", "",
-              "| 全部 | " + " | ".join(f"階段 {s}：{lab}" for s, lab in enumerate(STAGE_LABEL)) + " |", "| ---: |" + " ---: |" * 5,
-              f"| {_pct(x['gate_on']['pooled'])} | " + " | ".join(_pct(v) for v in x["gate_on"]["by_stage"]) + " |", "",
-              "#### 4. 題目層級（模型 × 輪 × 題）", "",
-              f"- 常開失敗、加閘門成功：{x['flips']['on_fail_gate_ok']} 次",
-              f"- 常開成功、加閘門失敗：{x['flips']['on_ok_gate_fail']} 次", "",
-              "#### 5. 失敗類型", "",
-              "回合結果：`strict` 嚴格成功、`timeout` 時間到、`fall` 杯子掉落。失敗回合最遠到的階段："
-              "0 沒夾到、1 夾到但沒抬過牆頂、2 抬過牆頂但沒越過牆、3 越過牆但沒放進托盤、4 進托盤但不符合嚴格判定。", "",
-              "| 模式 | 回合結果 | 失敗回合最遠階段 0/1/2/3/4 |", "| :--- | :--- | :--- |"]
-        for mode in J.MODES:
-            st = "/".join(str(m[mode]["fail_max_stage"].get(str(i), 0)) for i in range(5))
-            L.append(f"| {MODE_LABEL[mode]} | {', '.join(f'{kk} {v}' for kk, v in sorted(m[mode]['outcome'].items()))} | {st} |")
-        L.append("")
-    L += ["### 甲區塊第 1 輪「常開」和 12/10 晚上的重現", "",
-          "| 模型 | 這次 | 12/10 | 差 |", "| :--- | ---: | ---: | ---: |"]
-    for k in J.MODELS:
-        n, ref = a["det_r1_always_on_vs_20261210"][f"s{k}"]
-        L.append(f"| 模型 {k} | {n} | {ref} | {n - ref:+d} |")
-    L += ["", "### 限制", "",
-          "- 評論家吃的是模擬器的特權狀態（含真實牆位置與高度），真機拿不到。",
-          "- 共同訓練時，殘差只在前 10 萬步有機會被關掉，之後一律開著；評論家對「不加殘差」的估計來自很早期的資料。",
-          "- 模型和評論家都沒看過 18 公分的牆。",
-          "- 這批 240 題是第二次使用。",
-          "- 只有 5 個訓練好的模型；多輪評估只縮小評估雜訊，不縮小模型之間的差異。"]
-    return "\n".join(L) + "\n"
-
-
 def main(argv=None, root: Path = OUT_ROOT, ref_path: Path = REF):
     argv = sys.argv[1:] if argv is None else argv
     if argv:
         assert len(argv) == 2 and argv[0] == "--check-r1", "usage: analyze_s6j.py [--check-r1 K]"
         k = int(argv[1])
         n, ref, ok = check_r1(k, root, ref_path)
-        print(f"check-r1 A900_s{k}: det r1 always_on {n}/240 vs 12/10 {ref}/240, diff {n - ref:+d} (limit {R1_TOL}) "
+        print(f"check-r1 A900_s{k}: det r1 always_on {n}/240 vs fixed-wall {ref}/240, diff {n - ref:+d} (limit {R1_TOL}) "
               + ("ok" if ok else "EXCEEDED"))
         return 0 if ok else 1
     a = analyze(root, ref_path)
     (root / "analysis_s6j.json").write_text(json.dumps(a, indent=1) + "\n")
-    (root / "report_s6j_fragment.md").write_text(markdown(a))
     v = {b: x["paired_lcb05_minus_always_on"] for b, x in a["blocks"].items()}
     print("analyze_s6j: " + "; ".join(f"{b} gate-minus-on {100 * p['mean']:+.1f} pp [{100 * p['ci95'][0]:+.1f}, "
                                       f"{100 * p['ci95'][1]:+.1f}] {p['verdict']}" for b, p in v.items())
-          + f" -> {root / 'analysis_s6j.json'}, {root / 'report_s6j_fragment.md'}")
+          + f" -> {root / 'analysis_s6j.json'}")
     return 0
 
 

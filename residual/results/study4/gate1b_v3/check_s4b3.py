@@ -1,9 +1,6 @@
-"""Study 4 gate 1 stage 1B-v3: the health check after each training run (design sections 2, 4 and 5 item 3; the user's
-authorisation reviews/S4_gate1b_v3_request_20261203.md sections 一.2 and 三.3, transcript line 15819). CPU; reads the run
-folder and the evaluation condition file's ids only. = results/study4/gate1b_v2/check_s4b2.py (not touched) with the v3
-names, F5B, tolerance 5e-5, n >= 200 for a main run, the bridge band and the episode population (reviews/
-S4_gate1b_v3_design_decision_20261203.md items 2 and 6); that is results/study4/gate1b/check_s4b.py's items, kinds and exit
-codes (not touched; results/study3/m6/check_run_m6.py's ckpts / pick / jsonl / EXIT imported):
+"""Study 4 gate 1 stage 1B-v3: the health check after each training run (CPU; reads the run
+folder and the evaluation condition file's ids only). Items for the v3 names, F5B: tolerance 5e-5,
+n >= 200 for a main run, the bridge band and the episode population (results/study3/m6/check_run_m6.py's ckpts / pick / jsonl / EXIT imported):
   complete, logs_readable, nonfinite_0, mismatch_0, evaluations, eval_files, final_checkpoints, guard, save_rng  as 1B-v1
   eval_set           every eval json's episode cond ids = the calib file's own id list in order (run_s4b3.CALIB; not
                      assumed 0-99); smoke: the first 10 ids of the smoke candidates file
@@ -12,10 +9,9 @@ codes (not touched; results/study3/m6/check_run_m6.py's ckpts / pick / jsonl / E
                      rounding is monotone and the range ends have 4 decimals); zones on those 4-decimal cup_x values:
                      inner <= 0.89, bridge open (0.89, 0.91), outer >= 0.91, inner + bridge + outer = n asserted.
                      Main run: n >= 200 (else the item fails), cup_x KS distance to U[0.83, 1.05] < 1.63 / sqrt(n), and
-                     the bridge count within mu +- 4 sigma, mu = n / 11, sigma = sqrt(n (1/11) (10/11)) (design
-                     decision item 2). Smoke: n >= 1 and every dim in range; KS and the bridge band reported only (smoke
-                     decision item 1, design decision item 3).
-  episode_population episodes.jsonl holds training episodes only (design decision item 2): every row has episode_id,
+                     the bridge count within mu +- 4 sigma, mu = n / 11, sigma = sqrt(n (1/11) (10/11)).
+                     Smoke: n >= 1 and every dim in range; KS and the bridge band reported only.
+  episode_population episodes.jsonl holds training episodes only: every row has episode_id,
                      env_id, env_steps_at_end, initial_condition, outcome, length, first_entry_steps, stage_sequence; no
                      row has "cond" (the evaluation episodes' key, eval/eval_*.json); episode_id unique; env_id an int in
                      [0, 16); env_steps_at_end non-decreasing in file order and in (0, last evaluate() env_steps]; an
@@ -46,10 +42,10 @@ import check_run_m6 as CR  # noqa: E402
 from f5b_env import F5B, KS_C, ks, zones  # noqa: E402
 
 EVERY, TOL, MIN_N, N_ENV, SMOKE_N, P_BRIDGE = 50000, 5e-5, 200, 16, 10, 1 / 11  # SMOKE_N = run_s4b3's
-CALIB = "results/study4/gate1b_v3/conds/f5b_calib_n100.json"  # = run_s4b3.CALIB (asserted in test_s4b3.py)
+CALIB = "results/study4/gate1b_v3/conds/f5b_calib_n100.json"  # = run_s4b3.CALIB
 SMOKE_FILE = "results/study4/gate1b_v3/conds_smoke/f5b_smoke_candidates.json"  # = run_s4b3.SMOKE_FILE
 FINAL = {"S4-1B3-DSRL-s0": ("dsrl", 300000, (200000, 250000, 300000)),
-         "S4-1B3-RES-s0": ("res", 600000, (500000, 550000, 600000))}  # = run_s4b3.NAMES (asserted in test_s4b3.py)
+         "S4-1B3-RES-s0": ("res", 600000, (500000, 550000, 600000))}  # = run_s4b3.NAMES
 
 
 FIELDS = ("episode_id", "env_id", "env_steps_at_end", "initial_condition", "outcome", "length", "first_entry_steps",

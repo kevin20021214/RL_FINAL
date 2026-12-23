@@ -1,4 +1,4 @@
-"""Study 6 gate redesign (DESIGN_gate_redesign_20261211.md): one Isaac process = one shard (model k) running five gate modes
+"""Study 6 gate redesign: one Isaac process = one shard (model k) running five gate modes
 on the same checkpoint, conditions and seeds, in this order: off, rand42, ucb05, avg3, lift_open. Run only via the driver.
 
 Same path as eval_s6j (frozen DSRLX.evaluate, guarded runner, warm render, twin actor double-load check, strict critic load),
@@ -40,7 +40,7 @@ T = J.T
 OUT_REL, SMOKE_REL = "runs/study6/gate_redesign/test", "runs/study6/gate_redesign_smoke"
 MODES = ("off", "rand42", "ucb05", "avg3", "lift_open")
 P_RAND, RAND_TAG = 0.42, 7211
-OWN_CODE = ("results/study6/gate_redesign/DESIGN_gate_redesign_20261211.md", "results/study6/gate_redesign/eval_s6g.py",
+OWN_CODE = ("results/study6/gate_redesign/eval_s6g.py",
             "results/study6/joint_gate/eval_s6j.py") + J.OWN_CODE
 
 
@@ -138,7 +138,7 @@ def run(k: int, conds: list, cpath: str, csha: str, out: Path, kit_rel: str, smo
     out.mkdir(parents=True, exist_ok=False)
     (out / "logs").mkdir()
     rec = {"class": None, "base": None, "mro": None, "mro_ok": None, "evaluate_calls": [], "save_rng": []}
-    status = {"what": "S6 gate redesign (DESIGN_gate_redesign_20261211.md)", "model": f"A900_s{k}", "block": "det", "rep": 1,
+    status = {"what": "S6 gate redesign", "model": f"A900_s{k}", "block": "det", "rep": 1,
               "env_seed": es, "rand_seed": [k, 1, RAND_TAG], "smoke": smoke, "conds": {"path": cpath, "sha256": csha, "n": len(conds)},
               "checkpoint": ck, "code_sha256": {c: T.sha256_file(ROOT / c) for c in T.CODE_TO_HASH + OWN_CODE},
               "python": platform.python_version(), "numpy": np.__version__, "sys_executable": sys.executable,

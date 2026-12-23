@@ -1,8 +1,6 @@
-"""Study 4 gate 1 stage 1B-v3: one calibration training run (Isaac process, one GPU job). reports/S4_gate1b_v3_design_20261203.md
-section 4; the user's authorisation reviews/S4_gate1b_v3_request_20261203.md section 二 (transcript line 15819).
+"""Study 4 gate 1 stage 1B-v3: one calibration training run (Isaac process, one GPU job).
 
-= results/study4/gate1b_v2/run_s4b2.py (not touched) with F5-BRIDGE and the 10-cell calib set; that is
-results/study4/gate1b/run_s4b.py (accepted 1B-v1; not touched; its guarded / rng_states / same are IMPORTED) with:
+= results/study4/gate1b/run_s4b.py (its guarded / rng_states / same are IMPORTED) with F5-BRIDGE and the 10-cell calib set:
   S4-1B3-DSRL-s0  runner base: the frozen t1rl.rl.dsrl.DSRL, no dsrl_overrides (= study 2 DSRL-R0); 300,000 env steps
   S4-1B3-RES-s0   runner base: results/study3/m6/dsrl_m6.DSRLM6, variant RES_a020 (= RES-R0); 600,000 env steps
   both: arm R0, seed 0, env seed 0, 16 envs, env = f5b_env.make_env_f5b(16, 0) (F5-BRIDGE reset), evaluation and checkpoint
@@ -14,10 +12,10 @@ results/study4/gate1b/run_s4b.py (accepted 1B-v1; not touched; its guarded / rng
   Evaluation set: results/study4/gate1b_v3/conds/f5b_calib_n100.json, sha256 = the value under its path key in
   conds/f5b_calib_sha256.json (else refused); 100 conditions, ids strictly increasing (candidate ids, not assumed 0-99),
   10 per cell (f5b_env.CELLS; 30 zone "inner" + 70 "outer"). --smoke: the first 10 of conds_smoke/f5b_smoke_candidates.json
-  (20 conditions, ids 0-19; the first 10 = cells 0-9, one each, asserted; reviews/S4_gate1b_v3_smoke_decision_20261203.md).
+  (20 conditions, ids 0-19; the first 10 = cells 0-9, one each, asserted).
   Every condition used: its "cell" key = cell(cup_x) and its "zone" = that cell's zone (else refused). cell(x) = the strict
-  cell over the explicit 10-row table f5b_env.CELLS: ValueError for x in the bridge (0.89, 0.91) or outside [0.83, 1.05]
-  (reviews/S4_gate1b_v3_design_decision_20261203.md item 1); it is applied to the condition file's own full-precision cup_x
+  cell over the explicit 10-row table f5b_env.CELLS: ValueError for x in the bridge (0.89, 0.91) or outside [0.83, 1.05];
+  it is applied to the condition file's own full-precision cup_x
   (the dicts read from the file, i.e. joined by id), never to rounded values. Extra keys ("cell", "zone", "same_pose_ok")
   are ignored by the runner: evaluate reads c["id"] and t1rl.data.conditions.state_arrays reads joint_offset / cup_x /
   wall_y / cup_clearance / wall_height.
@@ -27,8 +25,8 @@ before / after; save records sac.gen, torch CPU / CUDA, gate_rng (RES) before / 
 None here: F5-BRIDGE draws no extra stream).
 status.json / config.yaml layout = run_s4b's ("s4b" block kept so the layout matches 1B-v1).
 --smoke: --total <= 10,240 (640 steps per env > the 592-step episode limit, so every env ends an episode before the
-last evaluation; smoke decision item 1); warm-up 64; eval_every = ckpt_every = --total. Never a result.
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py s4b3_<dsrl|res>_s0 -- scripts/env_sim.sh python \
+last evaluation); warm-up 64; eval_every = ckpt_every = --total. Never a result.
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4b3_<dsrl|res>_s0 -- scripts/env_sim.sh python \
     results/study4/gate1b_v3/run_s4b3.py --name <NAME> --run_dir runs/study4/gate1b_v3/<NAME> --kit cache/kit_s4b3_<lower NAME>
 """
 import argparse
@@ -60,9 +58,6 @@ SMOKE_FILE = f"{D}/conds_smoke/f5b_smoke_candidates.json"
 SFT = "checkpoints/sft_locked"
 FROZEN = "configs/frozen_sha256.json"
 SFT_MODEL_SHA256 = "f913c0b09aad2727756bc2d0174a02ed57e232c6d575986c9ab94774a1e658cd"
-REQUEST = "reviews/S4_gate1b_v3_request_20261203.md"
-REQUEST_QUOTED_SHA256 = "9d5ce28efab1c9f9d3c7777dc98ea0a3b15908f7b408d1c8c309e56b1185a48f"
-LINE = 15819
 EVERY, N_ENV, SEED, SMOKE_N, SMOKE_MAX = 50000, 16, 0, 10, 10240
 RES_PARAMS, EPS_STEPS = V1.RES_PARAMS, V1.EPS_STEPS
 NAMES = {
@@ -178,7 +173,6 @@ def config(args, run_id, spec, total, cond_path, cond_sha, root=ROOT):
             "reference_run": spec["reference_run"],
             "guard": {"class": "run_s4b.S4BGuarded", "bases": ["s3_guards.EvalRngGuard", spec["base"]],
                       "records": "evaluate: sac.gen equal; save: sac.gen / torch / cuda / gate_rng equal"},
-            "authorisation": {"request": REQUEST, "quoted_part_sha256": REQUEST_QUOTED_SHA256, "transcript_line": LINE},
             "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: sha(Path(root, c)) for c in CODE},
             "git_status_short_lines": len(git("status", "--short").splitlines()),
             "python": platform.python_version(), "sys_executable": sys.executable}

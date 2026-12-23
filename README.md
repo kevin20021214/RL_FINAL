@@ -3,7 +3,24 @@
 A SO-101 arm picks up a cup, moves it over a wall, and puts it in a tray. The task runs in Isaac Lab with 16 parallel envs.
 SmolVLA is frozen. An RL agent learns on top of SmolVLA.
 The default agent is DSRL: SAC chooses the noise that the SmolVLA flow-matching head starts from.
-Study 1 and study 2 of this project use this agent.
+
+## Critic gate on SO-101 Bench (main experiment)
+
+SmolVLA learns from the demonstrations of [SO-101 Bench](https://github.com/5hadytru/so101_bench) and is then frozen.
+RL learns on one object that no demonstration shows: a purple toothbrush.
+The test uses this object and 16 objects that SmolVLA knows and RL never saw.
+At every decision, the critic gate selects the RL correction or SmolVLA alone.
+
+To run all steps, from the demonstrations to the table of success rates, run this script:
+
+```sh
+residual/scripts/reproduce_bench_gate.sh
+```
+
+The first lines of the script list the conda envs and the downloads. The run takes about one day on one RTX 5090 (32 GB).
+[residual/README.md](residual/README.md) describes the code.
+
+The other sections of this file describe the cup task.
 
 ## Where to change the RL algorithm
 
@@ -19,15 +36,10 @@ Study 1 and study 2 of this project use this agent.
 Do not change `src/t1rl/envs/` (the simulator), `src/t1rl/vla/` (the SmolVLA server), or `src/t1rl/loop/` (the loop that connects them).
 The agent gets only tensors. It does not use Isaac Lab or LeRobot.
 
-The preregistered plan for adding and evaluating output Residual RL is in
-[docs/RESIDUAL_RL_EXPERIMENT.md](docs/RESIDUAL_RL_EXPERIMENT.md). It separates residual representation
-(latent/noise, joint, or Cartesian EE correction) from episode and training-time activation schedules, and records the
-approximately 4 cm EE-offset pilot observation together with the metadata still needed to reproduce it.
-
 ## Critic-gated Residual RL（Study 3）
 
 目前的 critic-gate 實作位於獨立的 [`residual/`](residual/) 子專案，不在 root `src/t1rl/rl/agents/` API 中。
-完整實驗結果、限制與 training curves 見 [`RESULTS.md`](RESULTS.md)。以下是新增或重跑 gate 時應遵守的介面與規範。
+以下是新增或重跑 gate 時應遵守的介面與規範。
 
 ### Residual 與 gate 的定義
 
@@ -159,8 +171,6 @@ fail closed。
    success、AUC、final evaluation on-rate、100k–1M training on-rate、跨 seed SD 與 paired differences。
 6. 新 gate 至少記錄 `gate_score`、`q_adv`、`q_unc`、`confident_on`、`coverage_sample`、executed action，並為
    training/evaluation branch、非法參數與 resume mismatch 補 CPU tests。
-7. 目前 1M×5 結果：QADV-floor 是 development performance candidate；DCP-LCB 用較低 intervention 換取
-   小幅 observed mean success tradeoff。它們仍需 held-out confirmation，詳見 [`RESULTS.md`](RESULTS.md)。
 
 ## How the parts communicate
 
@@ -178,7 +188,7 @@ fail closed。
 
 The agent makes one decision every 16 sim steps. The sim runs at 60 Hz, and an episode has 592 steps.
 `src/t1rl/rl/agents/base.py` defines the interface: `DecisionObs`, `ChunkOutcome`, and `Agent`.
-[docs/INTERFACE.md](docs/INTERFACE.md) gives the tensor shapes and the order of the calls.
+The file gives the tensor shapes and the order of the calls.
 
 ## Layout
 
@@ -186,8 +196,8 @@ The agent makes one decision every 16 sim steps. The sim runs at 60 Hz, and an e
 configs/            env.yaml (task), sac.yaml, arms/ (R0, R2, R2_study1, R3), study1.yaml, study2.yaml
 src/t1rl/rl/        agents/ (interface + agents), sac.py, buffer.py, reward.py, phi.py   ← the RL code
 src/t1rl/loop/      train.py (training + evaluation), chunk_env.py (the env, one decision at a time)
-src/t1rl/envs/      Isaac Lab task T1-SO101-RL-v0 and the stage machine (copied unchanged from the study)
-src/t1rl/vla/       SmolVLA server, shared-memory protocol, client (copied unchanged)
+src/t1rl/envs/      Isaac Lab task T1-SO101-RL-v0 and the stage machine
+src/t1rl/vla/       SmolVLA server, shared-memory protocol, client
 eval_conditions/    E_wide.json (100 conditions for evaluation during training), T_wide.json (held-out test)
 phi/                Φ tables: phi_r2_study2_weak.json (study 2), phi_r2_study1.json (study 1)
 assets/             table and cup USD
@@ -290,23 +300,7 @@ Strict success out of 100 conditions:
 |---|---|---|
 | `smolvla_weak_n10_study2` | 26, 29, 25 | 52, 49 |
 
-## Status and differences from the study code
+## Notes
 
-- This repo copies `envs/`, `vla/`, `rl/sac.py`, `rl/buffer.py`, `rl/reward.py`, and `rl/phi.py` from the study code without changes.
-- `loop/` and `rl/agents/sac_noise.py` put the DSRL loop of the study behind the agent interface.
-  The algorithm and the order of the calls are the same.
-- The runs are not bit-identical to the study runs. The buffer gets its rows at the end of the chunk.
-  The evaluation uses only the termination signals of the env.
-- The root pluggable-agent package does not include residual RL. The frozen Study 3 implementation, including its
-  original run guards, recovery code, RONLY/CHUNKLIN/CHUNK80 variants and screening tools, lives in `residual/` as a
-  separate subproject with its own `src/t1rl`.
-
-Caution: Before you use this layout for results, run one short job (`--total 50000`). We did not run this layout on a GPU yet.
-The CPU tests check the agent interface. We loaded the two shipped checkpoints offline to check the SmolVLA side.
-
-## Study 6 s6rq: 10 cm wall, RL on far cups only (branch `study6-rlood-h10`)
-
-This branch adds the code and the evaluation items of the s6rq experiment under `residual/`.
-The teammate trains and evaluates seeds 3-5 of the three arms on his computer.
-Read [residual/results/study6/rlood_cup_h10/README_teammate.md](residual/results/study6/rlood_cup_h10/README_teammate.md) first (in Chinese).
-
+- The root package does not include residual RL. The residual RL code is in `residual/`, a separate subproject with its own `src/t1rl`.
+- Caution: The root package was not tested on a GPU. Before you use it for results, run one short job (`--total 50000`).

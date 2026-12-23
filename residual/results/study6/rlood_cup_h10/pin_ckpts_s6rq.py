@@ -1,5 +1,5 @@
-"""Study 6 far-cup training on 10 cm walls: pin the checkpoints of the 15 new models (CPU, after all training;
-DESIGN_rlood_cup_h10_20261218.md section 4). Writes results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json, which the reviewer commits;
+"""Study 6 far-cup training on 10 cm walls: pin the checkpoints of the 15 new models (CPU, after all training).
+Writes results/study6/rlood_cup_h10/CKPT_PINS_s6rq.json; commit it:
 run_s6rq_eval_shared.sh refuses the new groups unless it is committed and identical to HEAD.
 = pin_ckpts_s6wg.pins for the runs runs/study6/rlood_cup_h10/train/{Aq,ALq,AFq}1000h_s1..5: status complete, smoke false;
 check_s6rq_train.json pass true, name == the run, smoke false; the first ckpt/step_*.pt with 1,000,000 <= step < 1,050,000
@@ -30,7 +30,7 @@ NOMINAL = 1000000
 
 
 def pins(root: Path = ROOT) -> dict:
-    out = {"what": "S6 far-cup training on 10 cm walls, checkpoint pins of the new models (DESIGN_rlood_cup_h10_20261218.md section 4)",
+    out = {"what": "S6 far-cup training on 10 cm walls, checkpoint pins of the new models",
            "runs": {}, "ckpts": {}}
     for pre in PREFIXES:
         for k in P.SEEDS:

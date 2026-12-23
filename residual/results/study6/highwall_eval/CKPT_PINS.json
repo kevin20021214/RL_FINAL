@@ -388,5 +388,5 @@
    "check_s6h_train_sha256": "a2b4cb8a95e593661a533d20ae26c66ece0089d878cbe5cfa5ca140384bf50e9"
   }
  },
- "what": "S6 high-wall evaluation checkpoint pins (DESIGN_highwall_eval_20261211.md section 3)"
+ "what": "S6 high-wall evaluation checkpoint pins"
 }

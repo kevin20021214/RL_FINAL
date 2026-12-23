@@ -1,15 +1,12 @@
 """Study 3 CHUNK s2 / s3: one training run of CHUNKLIN-R0_s<k> (k = 1, 2, 3; only s2 and s3 are trained, s1 exists).
-= results/study3/chunk/run_chunk.py's main (copied; that file is not touched) with the one change the user allowed: the
+= results/study3/chunk/run_chunk.py's main (copied; that file is not touched) with one change: the
 seed k comes from the name and goes where run_chunk.py has the literal 1 (config seed / env_seed, D.make_env(16, k),
 DSRLChunk(..., "R0", k, ...), so gate_rng [k, 5]). Same class (dsrl_chunk.DSRLChunk, variant CHUNKLIN), 600,000 steps,
 16 envs, R0, evaluation and checkpoint every 50,000 steps, same evaluate RNG behaviour.
-Decision (the user, 2026-11-28, verbatim, rule 1's first sentence): 「實作一致性：CHUNKLIN-R0_s2、s3 沿用與 s1 完全相同的
-DSRLChunk 訓練類別與設定（只換 seed，不另外改 evaluate RNG 行為，維持 3 個 seed 完全同碼；...）」.
 config.yaml = run_chunk.config (CHUNKLIN) with seed / env_seed = k and code_sha256 + this file;
-config_diff_chunk_s23.py lists every difference against runs/study3/chunk/CHUNKLIN-R0_s1/config.yaml.
 Smoke mode (--smoke, --total <= 5,000): as run_chunk.py. --config_only <yaml>: write the main-run config.yaml (no Isaac,
-no run dir; for config_diff_chunk_s23.py and prerun_numeric_check.py before the launch) and exit.
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py s3chunk_<NAME> -- scripts/env_sim.sh python \
+no run dir) and exit.
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3chunk_<NAME> -- scripts/env_sim.sh python \
     results/study3/chunk_s23/run_chunk_s23.py --name <NAME> --run_dir runs/study3/chunk/<NAME> --kit cache/kit_s3chunk_<name>
 """
 import argparse

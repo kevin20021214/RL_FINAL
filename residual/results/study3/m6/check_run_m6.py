@@ -1,4 +1,4 @@
-"""Study 3 M6: the health check after each training run (reviews/S3_M6_request_20261123.md section 3). CPU; reads
+"""Study 3 M6: the health check after each training run. CPU; reads
 the run folder only. Items:
   complete             status.json stopped == "complete"
   logs_readable        every line of the logs below parses (a crash can cut a last line short)

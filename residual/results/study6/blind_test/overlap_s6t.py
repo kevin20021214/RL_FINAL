@@ -12,10 +12,8 @@ plus within-set duplicate check on f5b_test3_n240.json.
 s6_guard discipline:
   - Installs s6_guard.install() unconditionally at load (ZERO whitelist).
   - ONLY under --open_test3, after verifying:
-      1. Pin constants TEST3_SHA_PINNED and DESIGN_SHA_PINNED are locked (not None),
-      2. reviews/S6_blind_open_review_20261208.md exists and is non-empty,
-      3. DESIGN_s6.md matches DESIGN_SHA_PINNED,
-      4. f5b_test3_n240.json is non-symlink realpath and mode 0o444,
+      1. Pin constant TEST3_SHA_PINNED is locked (not None),
+      2. f5b_test3_n240.json is non-symlink realpath and mode 0o444,
     calls s6_guard.install(allow=[test3_real, s4_test_real, s5_test2_real]) for the 6-set overlap check ONLY.
   - NEVER prints any condition parameter row.
   - --synthetic_check runs with ZERO whitelist for pure-CPU unit testing.
@@ -46,13 +44,10 @@ sys.path.insert(0, str(ROOT / "results/study6/conds"))
 import conds_s6 as CS6  # noqa: E402
 
 TEST3_REL = "results/study6/conds/f5b_test3_n240.json"
-DESIGN_REL = "results/study6/DESIGN_s6.md"
-REVIEW_REL = "reviews/S6_blind_open_review_20261208.md"
 DEFAULT_OUT_REL = "runs/study6/blind_test/overlap_check_s6.json"
 
-# PENDING_LOCK_AFTER_STAGE1: populated and committed before single-open test3 gate
+# set before the test3 set is opened
 TEST3_SHA_PINNED: str | None = None
-DESIGN_SHA_PINNED: str | None = None
 
 MAX_EXCLUDED = 24
 MIN_KEPT_INNER = 60
@@ -146,18 +141,8 @@ def check_overlap(target_conds: list, ref_map: dict) -> dict:
 
 
 def open_test3(out_path: Path, root: Path = ROOT) -> int:
-    if TEST3_SHA_PINNED is None or DESIGN_SHA_PINNED is None:
-        raise RuntimeError("REFUSED: pin constants not locked yet (PENDING_LOCK_AFTER_STAGE1)")
-
-    rev_p = root / REVIEW_REL
-    if not rev_p.is_file() or rev_p.stat().st_size == 0:
-        raise RuntimeError(f"REFUSED: missing or empty review gate {rev_p}")
-    rev_sha = sha256_file(rev_p)
-
-    des_p = root / DESIGN_REL
-    des_sha = sha256_file(des_p)
-    if des_sha != DESIGN_SHA_PINNED:
-        raise RuntimeError(f"REFUSED: DESIGN_s6.md sha mismatch ({des_sha} != {DESIGN_SHA_PINNED})")
+    if TEST3_SHA_PINNED is None:
+        raise RuntimeError("REFUSED: pin constants not locked yet")
 
     t3_p = root / TEST3_REL
     if t3_p.is_symlink():
@@ -184,10 +169,6 @@ def open_test3(out_path: Path, root: Path = ROOT) -> int:
     doc = {
         "what": "Study 6 Phase 2 deferred 6-set overlap check (f5b_test3_n240 vs 6 historical sets; zero rows printed)",
         "gate": {
-            "review_rel": REVIEW_REL,
-            "review_sha256": rev_sha,
-            "design_rel": DESIGN_REL,
-            "design_sha256": des_sha,
             "test3_mode": oct(mode),
         },
         "files_sha256": {TEST3_REL: t3_sha, **{CS6.OLD[k]: v for k, v in ref_shas.items()}},

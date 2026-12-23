@@ -1,5 +1,4 @@
 """Study 3 M6 final evaluation of one trained RL run (Isaac process, env_isaaclab). Inference only.
-Rules reviews/S3_M6_rules_20261123.md section 2; request reviews/S3_M6_request_20261123.md section 4.1 / 4.3.
 
 = run_m5.py's start-up (screen_m1.launch with a fresh Kit copy, the frozen make_env(16, env seed), VLA server on the
 weak SFT 010000) -> dsrl_m6.DSRLM6 (= dsrl_x.DSRLX; for evaluation only the actor matters) -> per nominal step the

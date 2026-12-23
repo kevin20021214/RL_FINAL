@@ -1,9 +1,9 @@
-"""Study 6 fixed-wall add-on, stage 2 analysis (CPU; DESIGN_fixed_wall_stage2_20261210.md section 6).
+"""Study 6 fixed-wall add-on, stage 2 analysis (CPU).
 
 Reads the shard outputs under runs/study6/fixed_wall/test/h{mm}/ (status.json complete, every termination_mismatch 0, conds
 sha256 == the frozen test file, eval json sha256 == the one status.json lists, episode ids == the test file's ids) and writes
-runs/study6/fixed_wall/test/analysis_s6f.json + report_s6f_fragment.md (Traditional Chinese tables).
-Per report row (11 rows: 5 single models + 3 two-stage models x 2 evaluation modes), success = outcome == "strict":
+runs/study6/fixed_wall/test/analysis_s6f.json.
+Per row (11 rows: 5 single models + 3 two-stage models x 2 evaluation modes), success = outcome == "strict":
   all / near zone (cells 0-2) / far zone (cells 3-9) / 10 cells, pooled k/n and per-seed raw counts; outcome counts; the
   furthest stage reached (0 nothing, 1 grasp, 2 lifted above the wall top, 3 over the wall, 4 in the tray) of the failures;
   evaluation-gate on-rate (on_k / dec_n from status.json) for the lcb05 rows.
@@ -155,73 +155,16 @@ def analyze(mm: int, out_root: Path = OUT_ROOT, random_root: Path = RANDOM_ROOT,
         pairs[n] = paired(rows[a]["seed_rate_all"], rows[b]["seed_rate_all"]) if ok else "not available (row not run)"
     rnd = {r: row_result({k: random_root / RANDOM[r][0].format(k=k) for k in SEEDS}, *RANDOM[r][1:], RANDOM_SHA, None,
                          lambda i: i % 10) if r in RANDOM else "none" for r in ROWS}
-    return {"what": "S6 fixed-wall test analysis (DESIGN_fixed_wall_stage2_20261210.md section 6); descriptive, uncorrected",
+    return {"what": "S6 fixed-wall test analysis; descriptive, uncorrected",
             "wall_height_mm": mm, "conds": {"path": cpath, "sha256": csha, "n": len(conds)},
             "rows": rows, "pairs": pairs, "random_wall_s5": rnd}
 
 
-# ---------------- report ----------------
-
-def _pct(kn) -> str:
-    return f"{100 * kn[0] / kn[1]:.1f}%（{kn[0]}/{kn[1]}）" if kn[1] else "—"
-
-
-def markdown(a: dict) -> str:
-    L = [f"## 等高牆評估（新增評估，牆高 {a['wall_height_mm'] / 10:g} 公分）", "",
-         f"題目檔 `{a['conds']['path']}`（sha256 `{a['conds']['sha256']}`），240 題 × 每組 5 個種子。"
-         "成功 = 回合結果為嚴格成功（杯子放進托盤且符合嚴格判定）。所有數字都是描述性、未校正。", "",
-         "### 1. 每組成功率", "",
-         "| 組別 | 全部 | 近區（格 0–2） | 遠區（格 3–9） | 逐種子（成功/240） |", "| :--- | ---: | ---: | ---: | :--- |"]
-    for r, (_, _, _, lab) in ROWS.items():
-        x = a["rows"][r]
-        if isinstance(x, str):
-            L.append(f"| {lab} | 未跑 | | | |")
-            continue
-        p = x["pooled"]
-        L.append(f"| {lab} | {_pct(p['all'])} | {_pct(p['near'])} | {_pct(p['far'])} | "
-                 + " ".join(f"{v['all'][0]}" for v in x["per_seed"].values()) + " |")
-    L += ["", "### 2. 10 格成功率（5 個種子合併）", "",
-          "| 組別 | " + " | ".join(f"格 {i}" for i in range(10)) + " |", "| :--- |" + " ---: |" * 10]
-    for r, (_, _, _, lab) in ROWS.items():
-        x = a["rows"][r]
-        if isinstance(x, dict):
-            L.append(f"| {lab} | " + " | ".join(f"{100 * k / n:.0f}" for k, n in (x["pooled"][f"cell{i}"] for i in range(10))) + " |")
-    L += ["", "### 3. 失敗類型", "",
-          "回合結果：`strict` 嚴格成功、`timeout` 時間到、`fall` 杯子掉落。失敗回合最遠到的階段："
-          "0 沒夾到、1 夾到但沒抬過牆頂、2 抬過牆頂但沒越過牆、3 越過牆但沒放進托盤、4 進托盤但不符合嚴格判定。", "",
-          "| 組別 | 回合結果 | 失敗回合最遠階段 0/1/2/3/4 | 評估閘門放行比例 |", "| :--- | :--- | :--- | ---: |"]
-    for r, (_, _, _, lab) in ROWS.items():
-        x = a["rows"][r]
-        if isinstance(x, dict):
-            st = "/".join(str(x["fail_max_stage"].get(str(i), 0)) for i in range(5))
-            g = _pct(x["gate_on"]["pooled"]) if "gate_on" in x else "—"
-            L.append(f"| {lab} | {', '.join(f'{k} {v}' for k, v in sorted(x['outcome'].items()))} | {st} | {g} |")
-    L += ["", "### 4. 同種子配對差（百分點；95% 區間用 t 分布、自由度 4；描述性、未校正）", "",
-          "| 比較 | 平均差 | 95% 區間 | 逐種子差 |", "| :--- | ---: | :--- | :--- |"]
-    for n, (_, _, lab) in PAIRS.items():
-        p = a["pairs"][n]
-        if isinstance(p, str):
-            L.append(f"| {lab} | 無法計算（有一組未跑） | | |")
-        else:
-            L.append(f"| {lab} | {100 * p['mean']:+.1f} | [{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] | "
-                     + " ".join(f"{100 * v:+.1f}" for v in p["per_seed"]) + " |")
-    L += ["", "### 5. 隨機牆與等高牆並列（同一存檔、同一種評估方式）", "",
-          "隨機牆 = 研究五已開箱的盲測（牆高 4–14 cm 隨機）。兩者測的不是同一件事（等高牆在訓練沒看過的高度，是外推），"
-          "不可合併成一個數字。「無」表示研究五沒有用同一種方式評估過這個存檔。", "",
-          "| 組別 | 隨機牆 全部 | 等高牆 全部 | 隨機牆 遠區 | 等高牆 遠區 |", "| :--- | ---: | ---: | ---: | ---: |"]
-    for r, (_, _, _, lab) in ROWS.items():
-        x, y = a["random_wall_s5"][r], a["rows"][r]
-        f = lambda z, k: _pct(z["pooled"][k]) if isinstance(z, dict) else ("無" if z == "none" else "未跑")  # noqa: E731
-        L.append(f"| {lab} | {f(x, 'all')} | {f(y, 'all')} | {f(x, 'far')} | {f(y, 'far')} |")
-    return "\n".join(L) + "\n"
-
-
-def main(out_root: Path = OUT_ROOT, random_root: Path = RANDOM_ROOT, cond_dir: Path = MT.COND_DIR, h_star_path=None):
-    a = analyze(MT.h_star(h_star_path), out_root, random_root, cond_dir)
+def main(out_root: Path = OUT_ROOT, random_root: Path = RANDOM_ROOT, cond_dir: Path = MT.COND_DIR):
+    a = analyze(MT.H_STAR, out_root, random_root, cond_dir)
     (out_root / "analysis_s6f.json").write_text(json.dumps(a, indent=1) + "\n")
-    (out_root / "report_s6f_fragment.md").write_text(markdown(a))
     print(f"analyze_s6f: h={a['wall_height_mm']}mm rows_run={sum(isinstance(v, dict) for v in a['rows'].values())}/{len(ROWS)} "
-          f"-> {out_root / 'analysis_s6f.json'}, {out_root / 'report_s6f_fragment.md'}")
+          f"-> {out_root / 'analysis_s6f.json'}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,4 @@
-"""Study 4 gate 1 stage 1A: the settle check of one candidate set (GPU, Isaac process; reports/S4_gate1a_design_20261202.md
-流程 3). Runs results/ext_eval/settle_check.py's main(cand_path, out_path) unchanged (loaded by path): sim only, no policy;
+"""Study 4 gate 1 stage 1A: the settle check of one candidate set (GPU, Isaac process). Runs results/ext_eval/settle_check.py's main(cand_path, out_path) unchanged (loaded by path): sim only, no policy;
 30 steps holding the reset joint targets; cup displacement > 5 mm or a termination -> infeasible.
 Kit root: settle_check calls t1rl.app.launch itself, which reads the module global KIT_ROOT. As every study-3 wrapper
 (results/study3/m1_screen/screen_m1.launch, used through M.KIT_ROOT by m5/run_m5.py and m6/eval_final_m6.py), this process
@@ -9,7 +8,7 @@ and calls the original launch with settle_check's own arguments. t1rl.app.close 
 was patched, code sha256 of settle_check.py and this file, candidates sha256, smoke) to the output json settle_check has
 just written, before the original close (which may end the process).
 --smoke: only the first 16 conditions, written to <out stem>_cands_smoke16.json next to the output (refused if present).
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py s4a_settle_<c> -- scripts/env_sim.sh python \
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4a_settle_<c> -- scripts/env_sim.sh python \
     results/study4/gate1a/settle_s4a.py --cands <candidates json> --out <json> --kit <fresh Kit copy> [--smoke]
 """
 import argparse

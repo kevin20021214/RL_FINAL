@@ -1,4 +1,4 @@
-"""Study 6 far-cup training on 10 cm walls: the new 10 cm evaluation items (DESIGN_rlood_cup_h10_20261218.md section 3).
+"""Study 6 far-cup training on 10 cm walls: the new 10 cm evaluation items.
 240 items = 120 near cups (cells 0-2, 40 each) + 120 far cups (cells 3-9: 18 in cell 3, 17 in each of cells 4-9), wall height
 fixed 0.10 m, every other field from the frozen ranges (freeze_s4b3.RANGES: wall_y, cup_clearance, cup_x by cell, joint offsets).
 = results/study6/rlood_cup/make_items_s6rc.py (cands / settle / freeze / load_items, imported) with, in memory only:

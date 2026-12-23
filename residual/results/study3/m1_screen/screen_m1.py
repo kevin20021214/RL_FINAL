@@ -1,8 +1,7 @@
 """Study 3 M1 screen, closed loop (Isaac process, env_isaaclab). Inference only: no training, no parameter changes.
 
 Policy: frozen SmolVLA checkpoints driven by the repo's own t1rl.rl.dsrl.DSRL.evaluate with the untrained R0 actor
-(zero output layer, deterministic w = 0), exactly as the pilot experiment 2 (probe2.py, branch probe/interface-probe2,
-ca3a57a4), whose isolation and wrapper pattern this file copies. Nothing under src/, configs/ or a study-1/2 folder is
+(zero output layer, deterministic w = 0). Nothing under src/, configs/ or a study-1/2 folder is
 written. Per batch (one evaluate() call, <= 16 episodes, each env its own spec) Screen wraps the VLA client and replaces
 runner._step:
   * push (REF4a, items 1, 2, 3, 6, 11, 12): after DENOISE every executed joint target of an env with a push vector d is
@@ -449,7 +448,7 @@ def main(plan_path, out):
                 D.CH = 16
             status["segments_done"].append({"name": name, "seconds": round(time.time() - t_seg, 1)})
             gate = seg.get("gate")
-            if gate:  # reference lines must fall inside the request's tolerance before anything else runs
+            if gate:  # reference lines must fall inside the tolerance before anything else runs
                 rows = [json.loads(x) for x in open(out / "episodes.jsonl")]
                 got = {st: {g: sum(r["grasp"] for r in rows if r["segment"] == name and r["setting"] == st
                                    and r["group"] == g) for g in rng} for st, rng in gate.items()}

@@ -1,7 +1,6 @@
 """Study 5 module 2a (critic calibration by paired rollouts + offline filter comparison): the pure part, CPU only, no Isaac.
-The user's authorisation reviews/S5_request_20261205.md (transcript line 22103) section 二, phase 1, item 3. Design draft:
-results/study5/critic_probe/DESIGN_2a.md. The GPU side is cp_sim.py; this file holds every rule the GPU side and the
-analysis share, so the CPU tests (test_cp.py) cover them:
+The GPU side is cp_sim.py; this file holds every rule the GPU side and the
+analysis share:
   pins          sha256 of the 9 study 4 model files used (W@50,176 / D@300,032 / S1@300,032, seeds 1-3), cross-checked
                 against the committed manifest (ckpt/commits) and study 4's status.json records -> ckpt_pins.json
   a_matrix      A_i = Q_i(s, a_r) - Q_i(s, 0) exactly as dsrl_g2.Stage2Filter._train_gate (same batch layout, bf16 feat)
@@ -10,8 +9,8 @@ analysis share, so the CPU tests (test_cp.py) cover them:
                 soft = + sum over later decisions gamma^(n_m) * (-alpha log pi)
   select        zone x |A_mean| quartile strata, equal allocation, at most EP_CAP states per episode
   stats         paired A_true, SE, split half, weighted Pearson / sign agreement / AUROC
-  filters       the 6 rules x 2 critics grid and the pre-registered choice of ONE rule (D_v2)
-  selfcheck     per-instance restore metrics and the pre-registered tolerances
+  filters       the 6 rules x 2 critics grid and the choice of ONE rule (D_v2)
+  selfcheck     per-instance restore metrics and the tolerances
 usage (repo root, CPU): CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 <lerobot_so101 python> \
     results/study5/critic_probe/cp_core.py pins | check | select | analyze
 """
@@ -36,7 +35,7 @@ import torch.nn.functional as F  # noqa: E402
 sys.path.insert(0, str(ROOT / "results/study4/gate1b_v3"))
 from f5b_env import INNER_MAX, OUTER_MIN  # noqa: E402  (pure python)
 
-# ---- fixed facts of the probed runs (verified in the code; DESIGN_2a.md section 2) ----
+# ---- fixed facts of the probed runs ----
 GAMMA, CH, SCALE, ALPHA_RES, R_DIM, N_CRIT, N_STAGES = 0.999, 16, 1.5, 0.20, 5, 10, 5
 N_ENV, K = 16, 8  # one state per batch: envs 0-7 execute a_r (rollout k = env), envs 8-15 execute 0 (k = env - 8)
 STEP = {"W": 50176, "D": 300032, "S1": 300032}
@@ -44,7 +43,7 @@ SEEDS = (1, 2, 3)
 CKPTS = [f"{a}_s{k}" for a in ("W", "D", "S1") for k in SEEDS]
 OUT = ROOT / "runs/study5/critic_probe"
 PINS = HERE / "ckpt_pins.json"
-# ---- pre-registered design numbers (DESIGN_2a.md sections 3-8) ----
+# ---- fixed numbers of the probe ----
 COLLECT_CHUNKS = 160            # decisions per env per checkpoint in the collection job (2,560 rows)
 N_BINS, EP_CAP = 4, 2           # |A_mean| quartiles per checkpoint x zone; states per episode at most
 PER_CELL = {"D": 8, "W": 3}     # states per (zone, bin) cell: D 64 per seed, W 24 per seed
@@ -89,7 +88,7 @@ def _commit(ck, steps):
 def make_pins(root=ROOT):
     """{name: {path, step, generation, sha256, manifest_sha256_match, study4_record}} of the 9 model files; refused on any
     mismatch. study4_record: the gate-2 status.json field that recorded the same hash (W: D_s<k> fork, S1: D_s<k> stage1;
-    D@300k: only the committed manifest, written at save time; see DESIGN_2a.md section 2)."""
+    D@300k: only the committed manifest, written at save time)."""
     out = {}
     for name in CKPTS:
         arm, k = name.split("_s")
@@ -342,7 +341,7 @@ def grid(A_src, a_true, a_succ, w):
 
 
 def choose(rows, min_pass=MIN_PASS):
-    """the pre-registered choice: the largest U among rules passing >= min_pass (weighted); ties -> first in grid order
+    """the choice: the largest U among rules passing >= min_pass (weighted); ties -> first in grid order
     (D before W, RULES order). None eligible -> the baseline (D, mean) = study 4's D rule."""
     ok = [r for r in rows if r["pass_w"] >= min_pass]
     if not ok:
@@ -367,7 +366,7 @@ def boot_diff(A_src, a_true, w, strata, pick, base=("D", "mean"), b=BOOT, seed=B
     return [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))]
 
 
-NEG_RULE = ("pre-registered (reviewer round 1): if every eligible rule (pass_w >= MIN_PASS) has U_vs_always_on <= 0, the "
+NEG_RULE = ("if every eligible rule (pass_w >= MIN_PASS) has U_vs_always_on <= 0, the "
             "offline conclusion is 'no filter rule above always-on' and phase 2 does not send a negative-gain filter to training")
 SELECTION_NOTE = ("the chosen rule's in-sample U is the maximum over 12 rules on the same states: an exploratory estimate "
                   "(winner's curse); loso_cv gives the held-out-seed estimate")
@@ -391,7 +390,7 @@ def loso_cv(A_src, a_true, a_succ, w, ck, min_pass=MIN_PASS):
 
 
 def filter_summary(A_src, a_true, a_succ, w, strata, ck, min_pass=MIN_PASS):
-    """-> (grid rows, D_v2 block) for the D states: the pre-registered choice, its comparison with always-on, the
+    """-> (grid rows, D_v2 block) for the D states: the choice, its comparison with always-on, the
     negative-result rule, the bootstrap intervals and the leave-one-seed-out check."""
     rows = grid(A_src, a_true, a_succ, w)
     pick = choose(rows, min_pass)

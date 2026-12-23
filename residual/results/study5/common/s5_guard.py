@@ -1,11 +1,10 @@
 """Study 5 data guard: once install() ran, opening a forbidden file from this Python process raises PermissionError
 (sys.addaudithook on the "open" event, which builtins.open, io.open, os.open, pathlib, json, numpy and torch.load all go
-through; a hook cannot be removed). The user, 2026-12-05 transcript line 22103: study 4's f5b_test_n240.json is never used
+through; a hook cannot be removed). Study 4's f5b_test_n240.json is never used
 for study 5 and f5b_test2_n240.json stays unopened until the phase-2 checkpoints and analysis scripts are locked in a commit;
 standing rules: never read holdout, T_wide, final, E_wide, m2_holdout.
 FORBIDDEN matches the resolved path (any mode, read or write). A script that must touch one (only the condition pipeline:
-make / reach / settle / freeze of test2, and the zero-overlap check against study 4's test file) names each path in allow=,
-and test_common_s5.py asserts which scripts do.
+make / reach / settle / freeze of test2, and the zero-overlap check against study 4's test file) names each path in allow=.
 usage: import s5_guard; s5_guard.install()            (first thing in every study 5 entry point, before any other open)
 """
 import os

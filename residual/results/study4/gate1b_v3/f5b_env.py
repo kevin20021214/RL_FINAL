@@ -52,7 +52,7 @@ def make_env_f5b(n_env, seed):
 
     cfg = envcfg.T1EnvCfg()
     cfg.scene.num_envs, cfg.seed = n_env, seed
-    cfg.observations.rgb_camera = None  # 相機直接讀，只在 chunk 邊界渲染（M3）
+    cfg.observations.rgb_camera = None  # 相機直接讀，只在 chunk 邊界渲染
     cfg.sim.render_interval = 10 ** 6
     cfg.num_rerenders_on_reset = 0  # 改成在下一個邊界補渲染，見 DSRL._observe
     old = cfg.events.reset_divided_workspace

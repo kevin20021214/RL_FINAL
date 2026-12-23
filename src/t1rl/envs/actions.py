@@ -1,4 +1,4 @@
-"""joint-position 動作的 substep 插值模式（M1 審查決定的實驗，configs/env.yaml 的 action_mode）。
+"""joint-position 動作的 substep 插值模式（configs/env.yaml 的 action_mode）。
 
 hold（Isaac Lab 預設）：decimation 個 substep 都用新 target。
 interp：第 i 個 substep（i = 1..decimation）用 prev + (new − prev)·i/decimation；decimation 2 時第一個

@@ -1,12 +1,11 @@
-"""Study 5 module 2a_v2: the pure part (CPU, no Isaac). Ruling reviews/S5_2a_selfcheck_ruling_20261206.md sections 2A-2C;
-design draft DESIGN_2a_v2.md. Mid-episode restore is dropped (self-check stop, commit bf5931a0): every episode runs in the
+"""Study 5 module 2a_v2: the pure part (CPU, no Isaac). No mid-episode restore: every episode runs in the
 unmodified F5B env from its own reset. results/study5/critic_probe/cp_core.py (committed, unchanged) is imported for the
 pins, a_matrix's batch layout, passes / grid / loso_cv, the returns and the metrics.
   2A calib    t* ~ U{0..36} and the coin Z from per-episode fixed streams (t_star, coin); b_soft; the A_hat estimators;
               the four integrity checks; Q calibration, the calibration slope (stratified bootstrap 10,000, per seed, LOSO),
               binned calibration, the descriptive 12-rule single-decision U_vs_always_on (ratio and HT versions)
   2B grid     the 7 frozen arms' pass logic (arm_pass), per (condition, seed) actor streams, per-arm summaries, the
-              pre-registered selection rule (select_rule), the probe-set pin check (probe_conds)
+              selection rule (select_rule), the probe-set pin check (probe_conds)
   2C verdict  the four locked criteria (verdict_2c), with the 240-condition cluster bootstrap of criterion 2
 usage (repo root, CPU): CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 <lerobot_so101 python> \
     results/study5/critic_probe_v2/cp2_core.py check_pins | check_calib | select | check_probe | analyze
@@ -53,7 +52,7 @@ FILTER_ARMS = ARMS[2:]           # the fixed tie-break order of the selection ru
 MODES = ("stoch", "det")
 PROBE = f"{D_REL}/f5b_probe_n240.json"
 PROBE_SHA_FILE = f"{D_REL}/f5b_probe_frozen_sha256.json"   # the freeze's {basename: sha256}
-PROBE_PIN = f"{D_REL}/probe_pin.json"                       # {"sha256": <64 hex>}, written by the conductor after the freeze
+PROBE_PIN = f"{D_REL}/probe_pin.json"                       # {"sha256": <64 hex>}, written after the freeze
 TEST_OUTPUT = HERE / "test_cp2_output.txt"
 
 
@@ -85,7 +84,7 @@ def b_soft(q_ar, q0):
 
 
 def a_hats(z, g_soft, g_hard, success, b):
-    """(A_hat_soft, A_hat_hard, A_hat_succ), the ruling's formulas: sign = 2 (2Z - 1); E[sign (Y - c) | s, a_r] =
+    """(A_hat_soft, A_hat_hard, A_hat_succ), sign = 2 (2Z - 1); E[sign (Y - c) | s, a_r] =
     E[Y | Z=1] - E[Y | Z=0] for any c fixed before the coin, so all three are unbiased; c = b (soft / hard), 0.5 b (succ)."""
     s = 2 * (2 * z - 1)
     return s * (g_soft - b), s * (g_hard - b), s * (success - 0.5 * b)
@@ -112,7 +111,7 @@ REQUIRED = ("Z", "G_soft", "G_hard", "success", "b_soft", "A_D", "A_W", "QD_ar",
 
 
 def integrity(rows, statuses, test_text, n_seed=EP_PER_SEED):
-    """the four hard checks of ruling 2A on the calib rows of all seeds. -> {"items", "values", "pass"}."""
+    """the four hard checks on the calib rows of all seeds. -> {"items", "values", "pass"}."""
     reached = [r for r in rows if r["reached"]]
     z = [r["Z"] for r in reached]
     p_z = binom_two_sided_p(sum(z), len(z))
@@ -257,7 +256,7 @@ def pooled(summ, mode, arm):
 
 
 def select_rule(summ):
-    """the pre-registered rule (ruling 2B): among the stoch filter arms with pooled pass share on_k / dec_n >= 0.25, the
+    """the selection rule: among the stoch filter arms with pooled pass share on_k / dec_n >= 0.25, the
     highest pooled strict k/360; ties -> higher mean G_soft, then FILTER_ARMS order. None eligible -> D_mean, flagged.
     Also the descriptive det extra arm: the det filter arm with the highest pooled k among those above det always_on
     (ties: mean G_hard, then order), or None."""
@@ -282,7 +281,7 @@ def probe_conds(root=ROOT):
     live file's sha256 equals it and the freeze's sha file entry, the file is 0o444, 240 conditions in id order, cell /
     zone = cup_x's, 24 per cell, 72 inner + 168 outer."""
     pin = Path(root, PROBE_PIN)
-    assert pin.is_file(), f"{PROBE_PIN}: missing (written by the conductor after the freeze)"
+    assert pin.is_file(), f"{PROBE_PIN}: missing (written after the freeze)"
     d = json.loads(pin.read_text())
     assert isinstance(d, dict) and set(d) == {"sha256"} and isinstance(d["sha256"], str) and \
         re.fullmatch(r"[0-9a-f]{64}", d["sha256"]), f"{PROBE_PIN}: malformed (want exactly {{\"sha256\": <64 hex>}})"

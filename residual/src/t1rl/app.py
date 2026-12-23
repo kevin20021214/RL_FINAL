@@ -6,8 +6,8 @@
 - 啟動前檢查清單內的舊 PID：已死就刪紀錄；仍存活且超過 2 倍預期間隔沒有進度就結束它。
   不在清單裡的 process 一律不碰，只印出來給便條用。
 - watchdog：本 process 超過 2 倍預期間隔沒有呼叫 heartbeat() 就記錄並結束。
-- hard_exit：os._exit 前在 ROOT/run_state/exits/<pid>.json 留紀錄。Isaac Sim 有時 os._exit 結束不了（M5 實測），
-  scripts/supervise_run.py 看到紀錄 60 秒後 PID 還在就 kill -9（PI 2026-11-05）。
+- hard_exit：os._exit 前在 ROOT/run_state/exits/<pid>.json 留紀錄。Isaac Sim 有時 os._exit 結束不了，
+  所以外部監看程式可在看到紀錄 60 秒後對仍存在的 PID 送 kill -9。
 """
 import json
 import os

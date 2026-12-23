@@ -1,15 +1,12 @@
-"""Study 4 gate 1 stage 1B-v3: the F5-BRIDGE stratified candidate files (CPU, numpy). The user, session 4acc6f3a transcript
-line 15819 (reviews/S4_gate1b_v3_request_20261203.md 二.1 / 三); design reports/S4_gate1b_v3_design_20261203.md sections 3, 5, 6.
-1A's results/study4/gate1a/make_cands_s4a.py generate() alternates 2 zones, so it is not used; this generator follows its
-style with 10 cells (freeze_s4b3.CELLS; ranges freeze_s4b3.RANGES): numpy default_rng(seed); condition k = 0 .. 10 n - 1:
+"""Study 4 gate 1 stage 1B-v3: the F5-BRIDGE stratified candidate files (CPU, numpy).
+10 cells (freeze_s4b3.CELLS; ranges freeze_s4b3.RANGES): numpy default_rng(seed); condition k = 0 .. 10 n - 1:
 cell = k mod 10 (inner if cell < 3 else outer); draws wall_y U, wall_height U, cup_x U(cell lo, cell hi), cup_clearance U,
 then 6 joint_offset draws U(t1rl.data.conditions NARROW["joint_offset"]) = 1A's order (a larger n keeps the prefix).
   calib seed 45001, 20 per cell -> results/study4/gate1b_v3/conds/f5b_calib_candidates.json      (frozen 10 per cell)
   smoke seed 45999,  2 per cell -> results/study4/gate1b_v3/conds_smoke/f5b_smoke_candidates.json (ids 0-19; never frozen)
-  dev   seed 45002, 24 per cell -> results/study4/conds/candidates/f5b_dev_candidates.json       (after the verdict; 12 per cell)
-  test  seed 45003, 48 per cell -> results/study4/conds/candidates/f5b_test_candidates.json      (after the verdict; 24 per cell)
-(dev / test 24 / 48 per cell: reviewer safeguard 5, reviews/S4_gate1b_v3_design_decision_20261203.md.)
-All 15 study-4 condition seeds asserted distinct (reviewer safeguard 4): 1A 41001..41004, 1B-v1 43001 / 43002 / 43999, 1B-v2
+  dev   seed 45002, 24 per cell -> results/study4/conds/candidates/f5b_dev_candidates.json       (12 frozen per cell)
+  test  seed 45003, 48 per cell -> results/study4/conds/candidates/f5b_test_candidates.json      (24 frozen per cell)
+All 15 study-4 condition seeds asserted distinct: 1A 41001..41004, 1B-v1 43001 / 43002 / 43999, 1B-v2
 44001 / 44002 / 44003 / 44999 and these 45001 / 45002 / 45003 / 45999 (smoke included). Every value is asserted inside F5-BRIDGE and its cell. Never overwritten.
 usage (repo root): CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 <lerobot_so101 python> results/study4/gate1b_v3/make_conds_s4b3.py \
     <calib|smoke|dev|test> [...] [--out_dir D]   (default: the set's folder above)

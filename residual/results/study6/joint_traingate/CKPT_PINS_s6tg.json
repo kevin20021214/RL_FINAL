@@ -63,5 +63,5 @@
    "check_s6tg_train_sha256": "a93cd809345dead79faa5f9035405b7b69199baf8d7ed388e646d02f82098e40"
   }
  },
- "what": "S6 joint training with a training-time gate, checkpoint pins (DESIGN_joint_traingate_20261212.md section 3)"
+ "what": "S6 joint training with a training-time gate, checkpoint pins"
 }

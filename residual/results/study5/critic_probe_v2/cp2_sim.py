@@ -1,5 +1,4 @@
-"""Study 5 module 2a_v2: one GPU job (Isaac process), inference only, no training, no mid-episode reset_to. Ruling
-reviews/S5_2a_selfcheck_ruling_20261206.md sections 2A / 2B; DESIGN_2a_v2.md.
+"""Study 5 module 2a_v2: one GPU job (Isaac process), inference only, no training, no mid-episode reset_to.
   --job calib --seed k  D_s<k>@300,032 in the UNMODIFIED make_env_f5b (env seed 5210 + k, enable_enhanced_determinism False
                         as configured), 1,200 counted episodes (start order; envs keep running until every counted one ended).
                         Every decision follows the critic's TD-target policy: the D actor sampled (sac.gen seeded), residual
@@ -15,7 +14,7 @@ reviews/S5_2a_selfcheck_ruling_20261206.md sections 2A / 2B; DESIGN_2a_v2.md.
                         always_on, off, the selected candidate (select/selection.json); det always_on + det_extra if selected
 Models: ckpt_pins.json (module 2a v1, committed) verified before every load (cp_sim.load_run / cp_core.verified_bytes).
 cp_sim.py and cp_core.py (committed, unchanged) are imported: decide, run_chunk, execute, load_run, a_matrix, passes.
-usage (repo root, via run_cp2.sh): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5cp2_<job> -- \
+usage (repo root): <lerobot_so101 python> results/study5/common/run_gpu_s5.py s5cp2_<job> -- \
     scripts/env_sim.sh python results/study5/critic_probe_v2/cp2_sim.py --job <job> [--seed k] --kit cache/kit_s5_cp2_<job>
 """
 import sys

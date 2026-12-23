@@ -1,13 +1,11 @@
-"""Study 3 M4/M5: one short run (Isaac process, env_isaaclab). TRAINING job: only after the reviewer's deployment
-decision is in reviews/ (the smoke mode below is the one exception the request allows).
+"""Study 3 M4/M5: one short run (Isaac process, env_isaaclab).
 
-= scripts/run_dsrl.py's sequence without the study-1/2 guards that do not apply (frozen-commit gate, E_wide, the locked
-strong SFT): launch (the screens' isolation, results/study3/m1_screen/screen_m1.launch, a fresh Kit copy) -> the frozen
+Sequence: launch (the screens' isolation, results/study3/m1_screen/screen_m1.launch, a fresh Kit copy) -> the frozen
 make_env (16 envs, the study-2 training condition distribution f = 4) -> VLA server on the weak SFT 010000 ->
 dsrl_x.DSRLX (variant) -> the frozen DSRL.run(conds = the 120 development placements, total, eval_every, ckpt_every).
 Writes config.yaml before the environment is built and status.json at the end (counters, wall time, steps/s, NaN / Inf
 scan of logs/train.jsonl, evaluation points, termination mismatches).
-Smoke mode (--smoke): no evaluation at all (the request: training conditions only) and warm-up 64 decisions instead
+Smoke mode (--smoke): no evaluation at all and warm-up 64 decisions instead
 of 2,000, so that the few thousand steps include SAC updates (2,000 warm-up decisions = 32,000 steps would leave a
 5,000-step smoke without a single update). Never used for a result.
 usage (repo root): <lerobot_so101 python> results/study3/m1_screen/run_gpu.py <name> -- scripts/env_sim.sh python \

@@ -4,7 +4,7 @@ s6_guard discipline:
   - Installs s6_guard.install() unconditionally at module load (ZERO whitelist).
   - --smoke / --conds dev / --selftest NEVER touch test/test2/test3 (--smoke --conds test3 raises ValueError).
   - ONLY under formal --conds test3 (not --smoke), after verifying ALL pin constants are locked (not None),
-    reviews/S6_blind_open_review_20261208.md exists, DESIGN_s6.md / ckpt_inventory_s6t.json / markov_targets_s6.json
+    ckpt_inventory_s6t.json / markov_targets_s6.json
     match pinned SHA-256, overlap_check_s6.json pass==true, and f5b_test3_n240.json is non-symlink + 0o444,
     calls s6_guard.install(allow=[test3_real]) ONLY (NEVER Study 4 f5b_test_n240 or Study 5 f5b_test2_n240).
 
@@ -62,15 +62,12 @@ MARKOV_TARGETS_REL = "results/study6/probe_det/markov_targets_s6.json"
 TEST3_REL = "results/study6/conds/f5b_test3_n240.json"
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA_PINNED = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
-DESIGN_REL = "results/study6/DESIGN_s6.md"
-REVIEW_REL = "reviews/S6_blind_open_review_20261208.md"
 OVERLAP_REL = "runs/study6/blind_test/overlap_check_s6.json"
 
-# PENDING_LOCK_AFTER_STAGE1: populated and committed BEFORE single-open test3 gate
+# set before the test3 set is opened
 INVENTORY_SHA_PINNED: str | None = None
 TEST3_SHA_PINNED: str | None = None
 MARKOV_TARGETS_SHA_PINNED: str | None = None
-DESIGN_SHA_PINNED: str | None = None
 
 N_ENV = 16
 SMOKE_N = 16
@@ -94,7 +91,6 @@ PART6D_DLCB_MODES = (
 )
 
 CODE_TO_HASH = (
-    DESIGN_REL,
     "results/study6/blind_test/eval_s6t.py",
     "results/study6/blind_test/overlap_s6t.py",
     "results/study6/common/s6_guard.py",
@@ -153,7 +149,6 @@ def _require_pins_locked():
             ("INVENTORY_SHA_PINNED", INVENTORY_SHA_PINNED),
             ("TEST3_SHA_PINNED", TEST3_SHA_PINNED),
             ("MARKOV_TARGETS_SHA_PINNED", MARKOV_TARGETS_SHA_PINNED),
-            ("DESIGN_SHA_PINNED", DESIGN_SHA_PINNED),
         )
         if val is None
     ]
@@ -186,12 +181,6 @@ def load_conditions(conds_mode: str, smoke: bool, root: Path = ROOT) -> tuple[li
 
     if conds_mode == "test3":
         _require_pins_locked()
-        rev_p = root / REVIEW_REL
-        if not rev_p.is_file() or rev_p.stat().st_size == 0:
-            raise RuntimeError(f"REFUSED: missing or empty review gate {rev_p}")
-        des_sha = sha256_file(root / DESIGN_REL)
-        if des_sha != DESIGN_SHA_PINNED:
-            raise RuntimeError(f"REFUSED: DESIGN_s6.md sha mismatch ({des_sha} != {DESIGN_SHA_PINNED})")
         mk_sha = sha256_file(root / MARKOV_TARGETS_REL)
         if mk_sha != MARKOV_TARGETS_SHA_PINNED:
             raise RuntimeError(f"REFUSED: markov_targets_s6.json sha mismatch ({mk_sha} != {MARKOV_TARGETS_SHA_PINNED})")

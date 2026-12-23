@@ -1,5 +1,5 @@
 """Study 5 step 0, CPU stage (before any GPU): the candidates and the IK reach pre-check of the two new condition sets, and
-the candidate-level zero-overlap check. The user, 2026-12-05 transcript line 22103 (reviews/S5_request_20261205.md 二.1):
+the candidate-level zero-overlap check:
   dev2   seed 46001, cells 0-2 (inner, cup_x [0.83, 0.89]), 80 candidates per cell -> 40 frozen per cell = f5b_dev2_inner_n120
   test2  seed 46002, cells 0-9, 48 candidates per cell -> 24 frozen per cell = f5b_test2_n240 (single-use holdout)
 Reused by import, unchanged: results/study4/gate1b_v3/make_conds_s4b3.py generate() (draw order, ranges), freeze_s4b3.py
@@ -15,7 +15,7 @@ test2 files are written with open(x), chmod 0o444 right after the write; their s
 script prints only paths, sha256, modes, counts, booleans and overlap distances, never a test2 row.
 Outputs (never overwritten): candidates/f5b_{dev2,test2}_{candidates,reach}.json, candidates/cands_s5_summary.json.
 usage (repo root): CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 <lerobot_so101 python> results/study5/conds/conds_s5.py
-    [--out_dir D --old_dir D --test_seeds A B]   (the three options are for test_conds_s5.py only)
+    [--out_dir D --old_dir D --test_seeds A B]
 """
 import argparse
 import contextlib

@@ -12,7 +12,7 @@ export TORCH_HOME="$MAIN/cache/torch"
 # in this writable workspace.
 export TMPDIR="${T1RL_TMPDIR:-$MAIN/cache/tmp}"
 mkdir -p "$TMPDIR"
-# 只用本機快取，不連 Hugging Face Hub（研究二 11/14 審查決定；smoke_eval_r3 曾連網改了 SmolVLM2 的 refs/main）
+# 只用本機快取，不連 Hugging Face Hub
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 # import 唯讀套件時 .pyc 不寫回套件旁的 __pycache__，改寫到 ROOT

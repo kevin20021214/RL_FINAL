@@ -1,11 +1,11 @@
-"""SAC（§3.6、§3.7；PI：隱藏層 512、2 層）。DSRL 與 residual 共用。
+"""SAC（隱藏層 512、2 層）。DSRL 與 residual 共用。
 
 critic：n_critics 個 LayerNorm MLP（批次矩陣乘的 ensemble），target 隨機取 critic_subset 個的最小值。
 actor：tanh 壓縮的 Gaussian，乘上 scale（DSRL：w = 1.5·tanh(·)；residual 另外處理上限）。
 PBRS：
   mode="offset"（寫法二，主）：Q_i = λΦ(s) + f_i，target critic 同樣加偏移；critic 學 f。
   mode="shaped"（寫法一）：reward 先加 λ(γ^k Φ' − Φ)，critic 直接學 f。
-兩者對 f、actor、α 的梯度數學上相同（Φ 對動作是常數），tests/test_pbrs_equivalence.py 驗證。
+兩者對 f、actor、α 的梯度數學上相同（Φ 對動作是常數）。
 所有隨機性（ensemble 子集合、actor 取樣雜訊）都走傳入的 generator，可重現。
 """
 import math

@@ -16,7 +16,7 @@ Usage (repo root):
     <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6a_smoke_A900_s0 -- scripts/env_sim.sh python \
         results/study6/train_a900/run_s6a_train.py --name A900_s0 --run_dir runs/study6/train_a900_smoke/A900_s0 \
         --kit cache/kit_s6_a900_smoke --smoke --total 10240
-  Formal run (via run_s6a_train.sh + run_gpu_s6.py):
+  Full run (via run_gpu_s6.py):
     <lerobot_so101 python> results/study6/common/run_gpu_s6.py s6a_A900_s1 -- scripts/env_sim.sh python \
         results/study6/train_a900/run_s6a_train.py --name A900_s1 --run_dir runs/study6/train_a900/A900_s1 \
         --kit cache/kit_s6_a900_A900_s1
@@ -49,8 +49,6 @@ S3, R5, V1, M, sha = G2R.S3, G2R.R5, G2R.V1, G2R.M, G2R.sha
 F5B = G2R.F5B
 D_REL = "results/study6/train_a900"
 RUN_ROOT = {False: "runs/study6/train_a900", True: "runs/study6/train_a900_smoke"}
-REQUEST = "reviews/S6_request_20261208.md"
-DESIGN = "results/study6/DESIGN_s6.md"
 EVERY, N_ENV, N_DEV = G2R.EVERY, G2R.N_ENV, G2R.N_DEV
 SMOKE_N, SMOKE_EVERY = G2R.SMOKE_N, G2R.SMOKE_EVERY
 RES = G2R.RES
@@ -158,12 +156,6 @@ def config(args, run_id: str, arm: str, seed: int, total: int, cond_path: str, c
             "bases": ["s3_guards.EvalRngGuard", spec["base"]],
             "records": "evaluate: sac.gen equal; save: sac.gen / torch / cuda / gate_rng / warm_rng / filter_rng equal "
                        "(dsrl_g2.record_saves; W: around the write, after the flush)",
-        },
-        "authorisation": {
-            "request": REQUEST,
-            "request_sha256": sha(Path(root, REQUEST)),
-            "design": DESIGN,
-            "design_sha256": sha(Path(root, DESIGN)),
         },
         "kit_root": args.kit,
         "head": git("rev-parse", "HEAD"),

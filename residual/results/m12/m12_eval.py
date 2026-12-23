@@ -1,18 +1,18 @@
-"""M12 最終評估（也是新增實驗 A 的評估核心）。放在凍結路徑 src/scripts/configs 以外，不改既有評估路徑。
+"""最終評估。
 
-用法（由 results/jobs/run_job.py 啟動，一個 process 跑一份計畫）：
+用法（一個 process 跑一份計畫）：
   scripts/env_sim.sh python -u results/m12/m12_eval.py --plan <plan.json> --out <輸出目錄>
-計畫（results/m12/build_plan.py 產生）：{"tag", "conds": {"path", "sha256"}, "vla_ckpt", "entries": [...]}，entries 依序評估：
+計畫：{"tag", "conds": {"path", "sha256"}, "vla_ckpt", "entries": [...]}，entries 依序評估：
   {"name", "kind": "dsrl"|"residual"|"sft_b"|"sft_a", "arm", "seed", "path", "sha256", "env_steps"}
-評估一律呼叫凍結版（806f8a9）的 DSRL.evaluate／Residual.evaluate，和訓練中每次評估是同一份程式：
+評估一律呼叫凍結版的 DSRL.evaluate／Residual.evaluate，和訓練中每次評估是同一份程式：
   - dsrl：讀 step_*.pt 的 actor 權重；w = actor 的平均值，沿 50 個位置重複當雜訊。
   - residual：讀 step_*.pt 的 actor 權重；方案 a 的雜訊以條件 id 播種；修正量上限照 checkpoint 的 env_steps（limit_at）。
   - sft_b：新建的 DSRL actor 輸出層全為 0，確定性輸出 w = 0，即方案 b（每個 DSRL run step 0 的評估）。
   - sft_a：新建的 residual actor 輸出層全為 0，tanh(u) = 0 時 a 與 b 逐位元相同，即方案 a（每個 residual run step 0 的評估）。
 開 Isaac 之前先做凍結檢查（frozen_gate，寫 frozen_check.json）；計畫必須有 vla_ckpt_sha256。
-checkpoint 讀檔規則（審查者 2026-11-08）：直接 torch.load 正式 run 的 step_*.pt（唯讀），讀前讀後都核對 sha256 與計畫相同；
+checkpoint 讀檔規則：直接 torch.load 正式 run 的 step_*.pt（唯讀），讀前讀後都核對 sha256 與計畫相同；
 不呼叫 load_latest、不在正式 run 目錄寫任何東西。每個 entry 的輸出（eval.jsonl、eval/eval_<步數>.json）寫在 <輸出目錄>/<name>/。
-env 與 dsrl.make_env 相同（16 env、只在 chunk 邊界渲染）；cfg_hook 讓新增實驗 A 在建立 env 前套用畫面變化（eval_shift.py）。
+env 與 dsrl.make_env 相同（16 env、只在 chunk 邊界渲染）；cfg_hook 讓呼叫者在建立 env 前改設定。
 """
 import argparse
 import hashlib
@@ -48,12 +48,12 @@ def check_plan(plan):
     if sha256(ROOT / plan["conds"]["path"]) != plan["conds"]["sha256"]:
         raise ValueError("條件檔 sha256 不符")
     if not plan.get("vla_ckpt_sha256") or sha256(ROOT / plan["vla_ckpt"] / "model.safetensors") != plan["vla_ckpt_sha256"]:
-        raise ValueError("VLA checkpoint 缺 sha256 或 sha256 不符")  # 必改 (a)；B 用來評估微調後的 SFT
+        raise ValueError("VLA checkpoint 缺 sha256 或 sha256 不符")
     return plan
 
 
 def frozen_gate(plan, out_dir):
-    """必改 (a)（審查者 2026-11-09）：開 Isaac 之前核對程式凍結（src/scripts/configs 乾淨且等於 docs/code_freeze.json 的
+    """開 Isaac 之前核對程式凍結（src/scripts/configs 乾淨且等於 docs/code_freeze.json 的
     dsrl；計畫有 residual 時也核對 residual）與凍結資料（frozen.check）。結果寫進 <輸出目錄>/frozen_check.json，不通過就結束。"""
     sys.path.insert(0, str(ROOT / "src"))
     from t1rl import frozen

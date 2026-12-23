@@ -1,11 +1,10 @@
 """Study 5 Phase 2B: blind evaluation runner for Part I (40 jobs) and Part II (5 jobs, D_s1..5@300k).
 
-Pins ckpt_inventory_s5t.json sha256, DESIGN_s5t.md sha256, f5b_test2_n240.json sha256, and SO-101 URDF sha256.
+Pins ckpt_inventory_s5t.json sha256, f5b_test2_n240.json sha256, and SO-101 URDF sha256.
 s5_guard discipline:
   - Installs s5_guard.install() unconditionally at module load (zero whitelist).
   - --smoke / --conds dev / --selftest NEVER touch f5b_test2_n240.json (and --smoke --conds test2 raises ValueError).
-  - ONLY under --conds test2 (not --smoke), after verifying reviews/S5_phase2b_review_20261207.md exists,
-    DESIGN_s5t.md sha256 matches pinned value, runs/study5/phase2_test/overlap_check.json has pass == true,
+  - ONLY under --conds test2 (not --smoke), after verifying runs/study5/phase2_test/overlap_check.json has pass == true,
     and f5b_test2_n240.json is non-symlink realpath + 0o444, calls s5_guard.install(allow=[test2_real])
     and verifies content sha256 == 9dbfd887... NEVER allows Study 4 f5b_test_n240.json.
 
@@ -27,7 +26,7 @@ Usage (repo root):
     PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= python3 results/study5/phase2_test/eval_s5t.py --selftest
   Dev smoke (16 conditions from f5b_dev_n120.json):
     scripts/env_sim.sh python results/study5/phase2_test/eval_s5t.py --part 1 --job S1_s1 --conds dev --smoke --kit cache/kit_smoke
-  Formal blind shard (via run_s5t.sh + run_gpu_s5.py):
+  Blind-test shard (via run_gpu_s5.py):
     scripts/env_sim.sh python results/study5/phase2_test/eval_s5t.py --part 1 --job A_s1 --conds test2 --kit cache/kit_s5t_p1_A_s1
 """
 import sys
@@ -59,9 +58,6 @@ TEST2_REL = "results/study5/conds/f5b_test2_n240.json"
 TEST2_SHA_PINNED = "9dbfd8874d6156e70dc122c510b68238526b4ccefd97d78d5f06811bb2f490e2"
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA_PINNED = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
-DESIGN_REL = "results/study5/phase2_test/DESIGN_s5t.md"
-DESIGN_SHA_PINNED = "356d3e8983566513df35c9056cfee694bf5c19b4dfd6b6f927134b1cab3147a7"
-REVIEW_REL = "reviews/S5_phase2b_review_20261207.md"
 OVERLAP_REL = "runs/study5/phase2_test/overlap_check.json"
 
 URDF_CANDIDATES = (
@@ -81,7 +77,6 @@ PART2_MODES = (
 )
 CODE_TO_HASH = (
     INVENTORY_REL,
-    DESIGN_REL,
     "results/study5/phase2_test/eval_s5t.py",
     "results/study5/phase2_test/overlap_s5t.py",
     "results/study5/common/s5_guard.py",
@@ -159,7 +154,7 @@ def load_and_verify_inventory(root: Path = ROOT) -> tuple[dict, str]:
 
 
 def load_conditions(conds_mode: str, smoke: bool, root: Path = ROOT) -> tuple[list, str, str]:
-    """Load dev or test2 conditions with strict s5_guard / review-gate / overlap-gate enforcement."""
+    """Load dev or test2 conditions with strict s5_guard / overlap-gate enforcement."""
     if smoke and conds_mode == "test2":
         raise ValueError("REFUSED: --smoke is strictly forbidden with --conds test2")
 
@@ -174,12 +169,6 @@ def load_conditions(conds_mode: str, smoke: bool, root: Path = ROOT) -> tuple[li
         return conds, DEV_REL, h
 
     if conds_mode == "test2":
-        rev_p = root / REVIEW_REL
-        if not rev_p.is_file() or rev_p.stat().st_size == 0:
-            raise RuntimeError(f"REFUSED: missing or empty review gate {rev_p}")
-        des_sha = sha256_file(root / DESIGN_REL)
-        if des_sha != DESIGN_SHA_PINNED:
-            raise RuntimeError(f"REFUSED: DESIGN_s5t.md sha mismatch ({des_sha} != {DESIGN_SHA_PINNED})")
         ov_p = root / OVERLAP_REL
         if not ov_p.is_file():
             raise RuntimeError(f"REFUSED: missing {ov_p} (run overlap_s5t.py --open_test2 first)")

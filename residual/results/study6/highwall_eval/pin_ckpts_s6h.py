@@ -1,6 +1,5 @@
-"""Study 6 high-wall evaluation: pin the checkpoints to evaluate (CPU, after the training; DESIGN_highwall_eval_20261211.md
-section 3). Writes results/study6/highwall_eval/CKPT_PINS.json, which the reviewer commits; run_s6h_test.sh refuses to start
-unless it is committed and identical to HEAD.
+"""Study 6 high-wall evaluation: pin the checkpoints to evaluate (CPU, after the training).
+Writes results/study6/highwall_eval/CKPT_PINS.json, which eval_s6h_test.py reads.
 
 Checks, for each of the 30 runs under runs/study6/highwall_train/<name>/ (A1000h, S1h, Wh, Ch, Dh, Dlcb05h x seeds 1..5):
   status.json stopped == "complete", smoke false; check_s6h_train.json pass true, name == the run, smoke false.
@@ -51,7 +50,7 @@ def steps(run: Path) -> list:
 
 
 def pins(root: Path = ROOT) -> dict:
-    out = {"what": "S6 high-wall evaluation checkpoint pins (DESIGN_highwall_eval_20261211.md section 3)", "runs": {}, "ckpts": {}}
+    out = {"what": "S6 high-wall evaluation checkpoint pins", "runs": {}, "ckpts": {}}
     for arm, noms in PICKS.items():
         for k in SEEDS:
             name, run = f"{arm}_s{k}", root / RUN_REL / f"{arm}_s{k}"
@@ -96,4 +95,4 @@ if __name__ == "__main__":
     d = pins()
     how = write(d)
     print(f"pin_ckpts_s6h: {len(d['runs'])} runs checked, {sum(map(len, d['ckpts'].values()))} checkpoints pinned; "
-          f"{PINS.relative_to(ROOT)} {how} (sha256 {sha256_file(PINS)}); commit it before run_s6h_test.sh")
+          f"{PINS.relative_to(ROOT)} {how} (sha256 {sha256_file(PINS)})")

@@ -1,5 +1,5 @@
-"""Run one study-3 GPU process and record it in results/study3/gpu_ledger.jsonl (stdlib only; the pilot's gpu_run.py
-with the 2 h probe budget replaced by a hang guard). Run it with the full lerobot_so101 python path (executor prompt 5).
+"""Run one study-3 GPU process and record it in results/study3/gpu_ledger.jsonl (stdlib only; with a
+hang guard). Run it with the full lerobot_so101 python path.
 
 GPU time = wall clock of the process from start to exit (its VLA servers are children, inside the same window).
 Before starting: the GPU must have no compute process and the shared GPU lock must be free, else exit 75 (no waiting).

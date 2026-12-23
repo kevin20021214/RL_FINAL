@@ -1,5 +1,4 @@
-"""Study 3 M6 (reviews/S3_M6_rules_20261123.md section 1): dsrl_x.DSRLX with one change, made in this new file because
-dsrl_x.py is frozen (request section 1): WIDE2's initial log-std = -1 + ln(1.5 / 3.5) on every actor output dimension,
+"""Study 3 M6: dsrl_x.DSRLX with one change: WIDE2's initial log-std = -1 + ln(1.5 / 3.5) on every actor output dimension,
 -1 being configs/sac.yaml's log_std_init. The variant "WIDE" is used in M6 by WIDE2 only, so the change keys on it;
 OURS and RES_a020 are DSRLX untouched (same constructor, same parameters, same RNG draws).
 

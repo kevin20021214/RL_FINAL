@@ -1,4 +1,4 @@
-"""Study 6 RL-unseen cup positions: the new evaluation item set (DESIGN_rlood_cup_20261217.md section 3).
+"""Study 6 RL-unseen cup positions: the new evaluation item set.
 240 items = 120 near cups (cells 0-2, 40 each) + 120 far cups (cells 3-9: 18 in cell 3, 17 in each of cells 4-9), wall height
 uniform 0.04-0.14 m, every other field as f5b_dev_n120 (frozen ranges freeze_s4b3.RANGES, frozen cells freeze_s4b3.CELLS).
 

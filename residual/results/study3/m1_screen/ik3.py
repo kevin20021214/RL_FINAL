@@ -1,10 +1,7 @@
 """SO-101 TCP forward kinematics (batched numpy) and the output-end TCP shift used by the study-3 M1 screen.
 
-Copied from the pilot experiment 2 (interface probe 2), branch probe/interface-probe2, commit ca3a57a4,
-experiments/interface_probe2/ik.py (sha256 95941387...). TCP, _origin and shift_x are unchanged; the only addition is
-shift(q, d), the same damped-least-squares loop with a 3-D TCP displacement d instead of (dx, 0, 0), for the M1 items
-that push along -z, +z and (+x -z)/sqrt(2). test_m1.py checks shift(q, (dx, 0, 0)) == shift_x(q, dx) bit for bit and
-that TCP() equals the pilot's FK.
+shift_x(q, dx) moves the TCP along x; shift(q, d) is the same damped-least-squares loop with a 3-D TCP displacement d instead of (dx, 0, 0), for the
+pushes along -z, +z and (+x -z)/sqrt(2). shift(q, (dx, 0, 0)) == shift_x(q, dx) bit for bit.
 
 TCP = URDF frame gripper_frame_link, in the env-local frame of critic_priv (x = cup_x direction, larger = farther from the
 base), URDF->env-local transform R_ENV, T_ENV fitted in the first probe (sim gripper body reproduced to 0.0016 mm).

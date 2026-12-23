@@ -1,4 +1,4 @@
-"""Study 6 far-cup training on 10 cm walls, amendment 1 (AMENDMENT_1_order_20261218.md): pin ONE finished model into
+"""Study 6 far-cup training on 10 cm walls: pin ONE finished model into
 CKPT_PINS_s6rq.json (CPU), right after its training passed check_s6rq_train.py, so it can be evaluated before the next model
 is trained.
 The pin is the frozen rule itself: pin_ckpts_s6rq.pins() run with its model list narrowed in memory to this one model
@@ -62,7 +62,7 @@ def write(d: dict, path: Path) -> str:
 
 
 def main(argv=None, root: Path = ROOT, path: Path = PC.PINS) -> str:
-    ap = argparse.ArgumentParser(description="Pin one finished s6rq model (amendment 1).")
+    ap = argparse.ArgumentParser(description="Pin one finished s6rq model.")
     ap.add_argument("--group", choices=tuple(PREFIX), required=True)
     ap.add_argument("--seed", type=int, choices=P.SEEDS, required=True)
     a = ap.parse_args(argv)

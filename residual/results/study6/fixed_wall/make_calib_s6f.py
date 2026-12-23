@@ -1,4 +1,4 @@
-"""Study 6 fixed-wall add-on, calibration sets (CPU; spec to_review/review_20261210_S6_fixed_wall_spec.md section 4.2).
+"""Study 6 fixed-wall add-on, calibration sets (CPU).
 
 What: one conditions file per wall height H = the 120 dev conditions of results/study4/conds/f5b_dev_n120.json (sha256
 pinned) with every field unchanged except wall_height = H. Top level: name, set and ranges.wall_height change, keys

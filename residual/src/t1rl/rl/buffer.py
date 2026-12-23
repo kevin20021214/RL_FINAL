@@ -1,4 +1,4 @@
-"""Replay buffer（§3.7、§3.8）。只存原始 reward、階段、mask，不存加過分的 reward（Φ 換表不影響 buffer）。
+"""Replay buffer。只存原始 reward、階段、mask，不存加過分的 reward（Φ 換表不影響 buffer）。
 
 DSRLBuffer：一列 = 一次決策。s' 用 next_idx 指向同一 env 下一次決策的那一列，不複製特徵；
   ring 覆寫後，指向被覆寫列的 transition 自動失效（以寫入戳記核對）。終止的 transition 不需要 s'。

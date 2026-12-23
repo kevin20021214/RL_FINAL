@@ -1,12 +1,11 @@
-"""階段機與 strict success（§3.2、§3.3）。純 torch，不依賴 Isaac Sim，CPU 可測。
+"""階段機與 strict success。純 torch，不依賴 Isaac Sim，CPU 可測。
 
 輸入只有 critic_priv（[N, 38]，欄位見 PRIV）。階段只看當下物理狀態；杯子掉了條件自然消失，階段自動退回。
-- 注意：M1 示範測試把「接觸造成的退回」一律算判定閃爍（scripts/m01_gate.py），那只適用於示範測試。
-  RL 與評估裡接觸消失代表真實掉杯或放手，階段照常退回，不套用那個分類。
-- 夾住（M1 審查決定）：雙指接觸連續 debounce_steps 步才進入；雙指接觸連續消失 grasp_exit_lost_steps 步，
+- 接觸消失代表真實掉杯或放手，階段照常退回。
+- 夾住：雙指接觸連續 debounce_steps 步才進入；雙指接觸連續消失 grasp_exit_lost_steps 步，
   或兩指都沒有接觸連續 grasp_exit_none_steps（5）步，任一成立就退出。「接觸」= 該指對杯子的力 > f_grasp_n。
 - 其他條件：連續 debounce_steps 步維持新值才翻轉。
-- 階段 4（M1 審查決定，對 spec 的細化）：杯底中心在托盤內緣 xy 範圍內，且杯底 z 不高於
+- 階段 4：杯底中心在托盤內緣 xy 範圍內，且杯底 z 不高於
   托盤底面（托盤 base 的頂面）+ tray_in_z_margin_m；拿在托盤上方算階段 3。
 strict success 的五個條件（不 debounce）連續 hold_steps 步成立才算成功。
 """

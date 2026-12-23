@@ -1,8 +1,8 @@
-"""Study 6 joint-model evaluation gate (DESIGN_joint_gate_20261211.md): one Isaac process = one shard (model k, block, repeat r)
-running two modes on the same checkpoint, conditions and seeds: always_on, then lcb05. Run only via run_s6j_gate.sh.
+"""Study 6 joint-model evaluation gate: one Isaac process = one shard (model k, block, repeat r)
+running two modes on the same checkpoint, conditions and seeds: always_on, then lcb05.
 
 Model: A900_s<k> @ step_00900096 (dsrl_m6.DSRLM6, variant RES_a020, actor output a = [w (32), a_r (5)], scale 1.5),
-sha256 pinned in eval_s6f.CKPT (= DESIGN section 3), re-hashed before loading actor and critic.
+sha256 pinned in eval_s6f.CKPT, re-hashed before loading actor and critic.
 Path: = eval_s6t.run_part6a (guarded runner, warm render, twin actor double-load check, frozen DSRLX.evaluate writing
 eval_*.json + actions_*.npz) with JointGateM6._act in place of the frozen DSRLX._act:
   - the RES_a020 branch of DSRLX._act (dsrl_x.py lines 87-123), copied;
@@ -56,7 +56,7 @@ MODES = ("always_on", "lcb05")
 BLOCKS = {"det": (1, 2), "stoch": (1, 2, 3)}
 MODELS = (1, 2, 3, 4, 5)
 W_DIM, A_DIM, N_STAGES, EPS_TAG = 32, 37, 5, 6111
-OWN_CODE = ("results/study6/joint_gate/DESIGN_joint_gate_20261211.md", "results/study6/joint_gate/eval_s6j.py",
+OWN_CODE = ("results/study6/joint_gate/eval_s6j.py",
             "results/study6/fixed_wall/eval_s6f.py", "results/study6/fixed_wall/make_test_s6f.py",
             "results/study3/m5/dsrl_x.py", "results/study3/m6/dsrl_m6.py", "results/study5/critic_probe/cp_core.py",
             "src/t1rl/rl/buffer.py")
@@ -73,7 +73,7 @@ def ckpt(k: int) -> dict:
 
 
 def plan() -> list:
-    """The 25 shards in driver order (DESIGN section 5): det models 1..5 x r 1..2, then stoch models 1..5 x r 1..3."""
+    """The 25 shards in driver order: det models 1..5 x r 1..2, then stoch models 1..5 x r 1..3."""
     return [(b, k, r) for b in BLOCKS for k in MODELS for r in BLOCKS[b]]
 
 
@@ -203,7 +203,7 @@ def run(k: int, block: str, rep: int, conds: list, cpath: str, csha: str, out: P
     out.mkdir(parents=True, exist_ok=False)
     (out / "logs").mkdir()
     rec = {"class": None, "base": None, "mro": None, "mro_ok": None, "evaluate_calls": [], "save_rng": []}
-    status = {"what": "S6 joint-model evaluation gate (DESIGN_joint_gate_20261211.md)", "model": f"A900_s{k}",
+    status = {"what": "S6 joint-model evaluation gate", "model": f"A900_s{k}",
               "block": block, "rep": rep, "env_seed": es, "eps_seed": [k, rep, EPS_TAG] if block == "stoch" else None,
               "smoke": smoke, "conds": {"path": cpath, "sha256": csha, "n": len(conds)}, "checkpoint": ck,
               "code_sha256": {c: T.sha256_file(ROOT / c) for c in T.CODE_TO_HASH + OWN_CODE},

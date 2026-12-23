@@ -1,17 +1,13 @@
 """Study 3 CHUNK: one training run (Isaac process, env_isaaclab) = results/study3/ronly/run_ronly.py's sequence (copied;
 that file is not touched) with dsrl_chunk.DSRLChunk. Names (seed 1 only, 600,000 env steps, arm R0, env seed 1):
-  CHUNK80-R0_s1   actor 80 = 16 x 5 per-step corrections   (「完全自由版」)
-  CHUNKLIN-R0_s1  actor 10 = start[5], end[5], linear in t (「平滑版」)
-Decision (session c18c8ac2 transcript line 18251, the user, verbatim): 「排在後面」, replying to the proposal at line 18243
-(two chunked-residual versions, 1 seed each, 600k steps, after the current GPU chain); the request at line ~18239:
-「可以做一個每16步看一次 一次吐接下來16步的修正量」.
+  CHUNK80-R0_s1   actor 80 = 16 x 5 per-step corrections
+  CHUNKLIN-R0_s1  actor 10 = start[5], end[5], linear in t
 config.yaml = run_ronly.config's keys and values (RONLY-R0_s1's) with: group CHUNK80-R0 / CHUNKLIN-R0, milestone, variant
 = the mode, variant_params.extra / target_entropy, dsrl.w_dim / target_entropy, dsrl_overrides.w_dim / target_entropy,
-actor_dim (80 / 10), code_sha256 + the chunk files, and chunk.* (base, mode, mapping, critic action, decision).
-config_diff_chunk.py lists every difference against runs/study3/ronly/RONLY-R0_s1/config.yaml.
+actor_dim (80 / 10), code_sha256 + the chunk files, and chunk.* (base, mode, mapping, critic action).
 Locked reading: see dsrl_chunk.py's docstring (far lift summed over 500k / 550k / 600k >= 36/180).
 Smoke mode (--smoke, needs --total <= 5,000): warm-up 64 decisions, no evaluation, one save at the end (as RONLY).
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py s3chunk_<NAME> -- scripts/env_sim.sh python \
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s3chunk_<NAME> -- scripts/env_sim.sh python \
     results/study3/chunk/run_chunk.py --name <NAME> --run_dir runs/study3/chunk/<NAME> --kit cache/kit_s3chunk_<name>
 """
 import argparse
@@ -33,11 +29,8 @@ from chunk_map import DIMS  # noqa: E402
 R6, R5, M = RR.R6, RR.R5, RR.M
 TOTAL = RR.TOTAL
 CHUNK_CODE = [f"results/study3/chunk/{f}.py" for f in ("run_chunk", "dsrl_chunk", "chunk_map")]
-DECISION = {"session": "c18c8ac2", "line": 18251, "quote": "排在後面", "proposal_line": 18243,
-            "proposal": "two chunked-residual versions, 1 seed each, 600k steps, after the current GPU chain",
-            "request_line": "~18239", "request_quote": "可以做一個每16步看一次 一次吐接下來16步的修正量"}
-MAPPING = {"CHUNK80": "完全自由版: a [N, 80] step-major (a[:, 5 t + j] = step t, joint j); r = a / 1.5 as [N, 16, 5]",
-           "CHUNKLIN": "平滑版: a [N, 10] = (start[5], end[5]); r[t] = (1 - t / 15) start / 1.5 + (t / 15) end / 1.5, t = 0..15"}
+MAPPING = {"CHUNK80": "a [N, 80] step-major (a[:, 5 t + j] = step t, joint j); r = a / 1.5 as [N, 16, 5]",
+           "CHUNKLIN": "a [N, 10] = (start[5], end[5]); r[t] = (1 - t / 15) start / 1.5 + (t / 15) end / 1.5, t = 0..15"}
 
 
 def parse(name):
@@ -60,8 +53,7 @@ def config(args, run_id, mode, total):
     cfg["chunk"] = {"base": "RONLY-R0_s1", "mode": mode, "mapping": MAPPING[mode],
                     "executed": "joints 0-4 of target t (0..15) = raw[t] + 0.20 r[t]; gripper and targets 16.. untouched",
                     "critic_action": f"the actor's {dim} numbers (zeros where the gate left the residual off)",
-                    "gate": "RONLY's: one draw per env per 16-step chunk, gate_rng [seed, 5], eps = min(1, env_steps / 100000)",
-                    "decision": DECISION}
+                    "gate": "RONLY's: one draw per env per 16-step chunk, gate_rng [seed, 5], eps = min(1, env_steps / 100000)"}
     return cfg
 
 

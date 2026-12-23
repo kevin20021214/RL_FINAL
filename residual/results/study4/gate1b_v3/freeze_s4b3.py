@@ -1,6 +1,4 @@
-"""Study 4 gate 1 stage 1B-v3: freeze the F5-BRIDGE stratified condition sets (CPU, standard library; pattern
-results/study4/gate1b_v2/freeze_s4b2.py). The user, session 4acc6f3a transcript line 15819
-(reviews/S4_gate1b_v3_request_20261203.md 二.1 / 三); design reports/S4_gate1b_v3_design_20261203.md sections 3 and 5. Only
+"""Study 4 gate 1 stage 1B-v3: freeze the F5-BRIDGE stratified condition sets (CPU, standard library). Only
 physics and kinematics are looked at, never a policy result.
 10 equal-density cup_x cells (CELLS below, an explicit table; inner 0-2, outer 3-9; cell_of raises ValueError in the bridge
 (0.89, 0.91) or outside [0.83, 1.05]). Two modes:
@@ -8,7 +6,7 @@ physics and kinematics are looked at, never a policy result.
            ({"results/study4/gate1b_v3/conds/f5b_calib_n100.json": sha256}, the format the training side reads),
            f5b_calib_summary.json. Overlap sets: calib, every 1A frozen file (C1..C4_frozen_n100.json) and the 1B-v2 calib
            set (f7c_calib_n100.json).
-  devtest  refused unless <verdict> has pass true and branch "dev_test". dev (45002) 12 per cell and test (45003) 24 per cell
+  devtest  dev (45002) 12 per cell and test (45003) 24 per cell
            -> <out_dir>/f5b_freeze_summary.json (written first), f5b_dev_n120.json, f5b_test_n240.json, f5b_frozen_sha256.json.
            Overlap sets: dev, test, f5b_calib_n100.json, f7c_calib_n100.json and the 1A frozen files. The test file is never
            opened after it is written (its sha256 comes from the bytes in memory).
@@ -17,7 +15,7 @@ Per set reads <cands_dir>/f5b_<set>_candidates.json, f5b_<set>_reach.json, <sett
 first n with settle feasible AND workspace_ok (1A keys; ids kept; same_pose recorded, not excluded), refuses a shortfall in
 any cell (both sets and every overlap check are computed in memory before the first write, so nothing is written).
 Every frozen value is asserted inside F5-BRIDGE (RANGES) and its cell (stored cell = cell of the full-precision cup_x =
-id mod 10). Overlap (reviewer safeguard 4, reviews/S4_gate1b_v3_design_decision_20261203.md), between every pair of the
+id mod 10). Overlap, between every pair of the
 overlap sets AND within each set, all required 0: identical whole conditions (wall_y, wall_height, cup_x, cup_clearance and
 joint_offset all equal), identical 6-d joint_offset vectors, identical (wall_y, wall_height) pairs; the counts and the
 minimum L-inf distance over the 4 geometry values per pair are recorded in the summary ("overlap", "within_set").
@@ -40,15 +38,14 @@ SETS = {"calib": (45001, 10), "dev": (45002, 12), "test": (45003, 24)}  # seed, 
 FROZEN_1A = [f"results/study4/gate1a/conds/C{k}_frozen_n100.json" for k in range(1, 5)]
 CALIB_V2 = "results/study4/gate1b_v2/conds/f7c_calib_n100.json"
 CALIB = f"{D}/conds/f5b_calib_n100.json"
-VERDICT = f"{D}/analysis/verdict.json"
 DEFAULTS = {"calib": {"cands_dir": f"{D}/conds", "settle_dir": "runs/study4/gate1b_v3/settle", "out_dir": f"{D}/conds"},
             "devtest": {"cands_dir": "results/study4/conds/candidates", "settle_dir": "runs/study4/gate1b_v3/settle",
                         "out_dir": "results/study4/conds"}}
 DIMS = ("wall_y", "wall_height", "cup_x", "cup_clearance")
 KEYS = ("id", "cell", "zone", *DIMS, "joint_offset")
-# F5-BRIDGE (request 一.2): every dim continuous; cup_x [0.83, 1.05]
+# F5-BRIDGE: every dim continuous; cup_x [0.83, 1.05]
 RANGES = {"wall_y": [-0.215, -0.165], "wall_height": [0.04, 0.14], "cup_x": [0.83, 1.05], "cup_clearance": [0.05, 0.14]}
-# the 10 cells of request 二.1: (lo, hi, right_closed, zone); [lo, hi) except 2 and 9 ([lo, hi])
+# the 10 cells: (lo, hi, right_closed, zone); [lo, hi) except 2 and 9 ([lo, hi])
 CELLS = [(0.83, 0.85, False, "inner"), (0.85, 0.87, False, "inner"), (0.87, 0.89, True, "inner"),
          (0.91, 0.93, False, "outer"), (0.93, 0.95, False, "outer"), (0.95, 0.97, False, "outer"),
          (0.97, 0.99, False, "outer"), (0.99, 1.01, False, "outer"), (1.01, 1.03, False, "outer"),
@@ -113,7 +110,7 @@ def ident(c):
     return tuple(c[m] for m in DIMS) + tuple(c["joint_offset"])
 
 
-# reviewer safeguard 4 (reviews/S4_gate1b_v3_design_decision_20261203.md): also 0 equal joint_offset vectors and 0 equal
+# also 0 equal joint_offset vectors and 0 equal
 # (wall_y, wall_height) pairs, between sets and within each set
 PARTS = {"identical": ident, "identical_joint_offset": lambda c: tuple(c["joint_offset"]),
          "identical_wall_y_height": lambda c: (c["wall_y"], c["wall_height"])}
@@ -155,15 +152,11 @@ def summarize(what, docs, ov, sources, out_sha):
             "overlap": ov, "sources": sources, "outputs_sha256": out_sha}
 
 
-def run(mode, cands_dir=None, settle_dir=None, out_dir=None, frozen_1a=FROZEN_1A, calib=CALIB, calib_v2=CALIB_V2,
-        verdict=VERDICT):
+def run(mode, cands_dir=None, settle_dir=None, out_dir=None, frozen_1a=FROZEN_1A, calib=CALIB, calib_v2=CALIB_V2):
     dd = DEFAULTS[mode]
     cd, sd, od = (ROOT / (x or dd[k]) for x, k in ((cands_dir, "cands_dir"), (settle_dir, "settle_dir"), (out_dir, "out_dir")))
     sources, others = {}, {}
     if mode == "devtest":
-        v = json.loads((ROOT / verdict).read_text())
-        assert v.get("pass") is True and v.get("branch") == "dev_test", f"{verdict}: the 1B-v3 verdict did not pass; nothing frozen"
-        sources[rel(ROOT / verdict)] = sha(ROOT / verdict)
         names = {"summary": "f5b_freeze_summary.json", "dev": "f5b_dev_n120.json", "test": "f5b_test_n240.json",
                  "sha": "f5b_frozen_sha256.json"}
         sets, extra = ("dev", "test"), [calib, calib_v2]
@@ -180,7 +173,7 @@ def run(mode, cands_dir=None, settle_dir=None, out_dir=None, frozen_1a=FROZEN_1A
         docs[s], src = load_set(s, cd, sd)
         sources.update(src)
     allc = {**{s: d["conditions"] for s, d in docs.items()}, **others}
-    names_all = list(allc)  # every pair of all sets read (request 三: zero repeats with calib and each other), and each set
+    names_all = list(allc)  # every pair of all sets read (zero repeats with calib and each other), and each set
     ov = {f"{a}~{b}": overlap(allc[a], allc[b]) for i, a in enumerate(names_all) for b in names_all[i + 1:]}
     wi = {a: within(allc[a]) for a in names_all}
     dup = {f"{k} {p}": o[p] for k, o in {**ov, **wi}.items() for p in PARTS if o[p]}

@@ -63,5 +63,5 @@
    "check_s6wg_train_sha256": "a10203767ca58e57cecb35343813d090c7202f119361f9729c4184601f6ef7e8"
   }
  },
- "what": "S6 joint model with training gate L, checkpoint pins (DESIGN_joint_whengate_20261215.md section 3)"
+ "what": "S6 joint model with training gate L, checkpoint pins"
 }

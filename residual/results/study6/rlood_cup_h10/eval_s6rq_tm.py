@@ -1,6 +1,6 @@
-"""Study 6 far-cup training on 10 cm walls, amendment 3 (AMENDMENT_3_smoke_seed_20261218.md): eval_s6rq_one.py with the
-smoke shard of a model group on model --smoke-seed k (default 1) instead of model 1, for the teammate's computer (seeds 3-5,
-amendment 2). Run only via run_s6rq_eval_tm.sh.
+"""Study 6 far-cup training on 10 cm walls: eval_s6rq_one.py with the
+smoke shard of a model group on model --smoke-seed k (default 1) instead of model 1, for a computer that
+trains seeds 3-5. Run only via run_s6rq_eval_tm.sh.
 In memory only, by the pattern of eval_s6wg.sj_run (frozen source, one literal replaced, compiled in the frozen module's
 namespace; refused if the frozen source changed):
   - eval_s6rq.run   "(k, rep) == (1, 1)"          -> "(k, rep) == (SMOKE_SEED, 1)"
@@ -22,7 +22,7 @@ import eval_s6rq_one as EW  # noqa: E402  (installs s6_guard)
 import inspect  # noqa: E402
 
 Q = EW.Q
-AMEND_CODE = (f"{Q.D_REL}/AMENDMENT_3_smoke_seed_20261218.md", f"{Q.D_REL}/eval_s6rq_tm.py")
+EXTRA_CODE = (f"{Q.D_REL}/eval_s6rq_tm.py",)
 
 
 def lift(fn, *pairs):
@@ -45,8 +45,8 @@ def patch(smoke_seed: int) -> None:
     assert smoke_seed in Q.SEEDS, smoke_seed
     EW.patch()
     Q.SMOKE_SEED, Q.run, Q.main = smoke_seed, RUN, MAIN  # MAIN calls run through Q's globals -> RUN
-    if AMEND_CODE[0] not in Q.OWN_CODE:
-        Q.OWN_CODE = Q.OWN_CODE + AMEND_CODE
+    if EXTRA_CODE[0] not in Q.OWN_CODE:
+        Q.OWN_CODE = Q.OWN_CODE + EXTRA_CODE
 
 
 def smoke_fn():

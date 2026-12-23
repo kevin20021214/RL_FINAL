@@ -1,10 +1,10 @@
-"""每步 residual（spec §7、plan §3.8–3.9）。residual 專用的新檔：共用的 env、階段機、reward、Φ、VLA、評估判定、SAC 都 import，不改。
+"""每步 residual。residual 專用的新檔：共用的 env、階段機、reward、Φ、VLA、評估判定、SAC 都 import，不改。
 
 a = clip(b + s ⊙ tanh(u))：b = SmolVLA chunk 這一步的 target（方案 a 的雜訊：訓練用 run 的 RNG、評估以條件 id 播種，同 m02_eval_sft）；
 s = 修正量上限（rad，configs/sac.yaml residual.correction_limit_rad，前 100k env steps 線性放寬）；
 clip 只擋修正量把 target 推得比 b 更超出關節軟限位：a ∈ [min(b, lo), max(b, hi)]，所以 tanh(u) = 0 時 a 與 b 逐位元相同。
 actor 輸入：features_v1（960）+ 低維 131 = 19（q、qd、剩餘秒數、上一個 target）+ 這個 chunk 執行的 16×6 個 b + 16 維 phase one-hot。
-critic 輸入：actor 輸入 + critic_priv 38 + 階段 one-hot 5，評估實際執行的 a（plan §3.9：1,091 / 1,134）。
+critic 輸入：actor 輸入 + critic_priv 38 + 階段 one-hot 5，評估實際執行的 a（1,091 / 1,134）。
 輸出層權重與 bias 全為 0（std = 1）；actor 損失另加 0.01 × ‖tanh(u)‖²。reward 與 Φ：同 DSRL（t1rl.rl.reward，寫法二 offset），
 每步一筆 transition（k = 1）。chunk 中途 reset 的 env 在下一個邊界前保持 reset 後的關節位置（同 DSRL），這些步不是 transition（valid = 0）。
 訓練迴圈、log、episode 統計、run() 繼承 t1rl.rl.dsrl.DSRL；只覆寫和接法有關的部分。
@@ -34,7 +34,7 @@ from t1rl.vla.features import DIM as FEAT_DIM
 from t1rl.vla.features import features_v1
 
 assert (LOW_DIM, CH) == (19, 16)  # residual_core 裡寫死的值
-SAT = 0.93  # 修正量貼邊門檻 |tanh(μ)| > 0.93（PI 2026-11-05 M8 決定 5 的明文；v1 smoke 用的是 1.4/1.5 = 0.9333…）
+SAT = 0.93  # 修正量貼邊門檻 |tanh(μ)| > 0.93
 
 
 class Residual(DSRL):
@@ -51,7 +51,7 @@ class Residual(DSRL):
         # reward 與 Φ：和 DSRL 同一份程式（t1rl.rl.reward），Φ 表從主工作樹讀並核對 sha256
         self.phi, self.mode, self.gamma, self.lam = R.make_phi(self.arm, frozen.MAIN), self.arm["pbrs_mode"], sc["gamma_per_step"], 1.0
         assert self.mode == "offset" and self.arm.get("reward") != "r3", "residual 只跑 R0、R2-frozen（寫法二）"
-        # TD target 的 f 空間裁切（PI 2026-11-06 M8 決定 1，同 preregistration A+ (a) 的範圍）：
+        # TD target 的 f 空間裁切：
         # [−λ·Φ_max − margin, 1 + λ + margin]，Φ_max = 這個 arm 凍結 Φ 表各階段的最大值（終端成功另由 λγ^k 項給，不算在內）
         assert self.arm["phi"] in ("zero", "r2_table"), self.arm["phi"]
         tc = d["td_target_clip_f"]
@@ -129,7 +129,7 @@ class Residual(DSRL):
         ar = torch.arange(len(b["r"]), device=self.dev)
         b["base"], b["base2"] = base(b["low_a"])[ar, j2(b["low_a"])], base(b["low_a2"])[ar, j2(b["low_a2"])]
         b["s"], b["lo"], b["hi"] = self.s(), self.lo, self.hi
-        if self.n_demo:  # 示範的目標照當下的上限 clip（PI 2026-11-05 M8 決定 4）
+        if self.n_demo:  # 示範的目標照當下的上限 clip
             d0, bd = len(b["r"]) - self.n_demo, b["base"][-self.n_demo:]
             b["act"][d0:] = compose(bd, ((b["act"][d0:] - bd) / b["s"]).clamp(-1, 1), b["s"], self.lo, self.hi)
         return b, self.phi(b.pop("stage"), b.pop("rem")), self.phi(b.pop("stage2"), b.pop("rem2"))
@@ -142,7 +142,7 @@ class Residual(DSRL):
             b, ps, ps2 = self._batch()
             for k, v in self.sac.critic_step(b, self.mode, ps, ps2).items():
                 self._acc[k] = self._acc.get(k, 0) + v
-            for k, v in self.sac.actor_step(b, self.mode, ps).items():  # residual：每次 critic 更新都更新 actor（spec §7.2 未分頻）
+            for k, v in self.sac.actor_step(b, self.mode, ps).items():  # residual：每次 critic 更新都更新 actor（未分頻）
                 self._acc[k] = self._acc.get(k, 0) + v
             self.c["n_critic"] += 1
             self.c["n_actor"] += 1

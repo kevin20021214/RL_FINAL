@@ -1,4 +1,4 @@
-"""Study 3 M4/M5 short runs (reviews/S3_M4M5_prep_request_20261122.md section 2): three actor interfaces on the
+"""Study 3 M4/M5 short runs: three actor interfaces on the
 study-2 DSRL trainer. t1rl.rl.dsrl.DSRL is imported and subclassed; nothing under src/ changes.
 
 The SAC, critic ensemble (ONE critic ensemble Q(s, a) on the actor's whole output; study 2 has no separate
@@ -35,7 +35,7 @@ from t1rl.rl import dsrl as D  # noqa: E402
 from t1rl.rl.buffer import DSRLBuffer  # noqa: E402
 
 W_DIM, M_HALF, EPS_STEPS, LOG_EVERY = 32, 0.03, 100000, 50
-# target entropy = -0.5 per actor dimension, study 2's rule (32 dims -> -16): reviewer's deployment decision 2.1
+# target entropy = -0.5 per actor dimension, study 2's rule (32 dims -> -16)
 VARIANTS = {"OURS": {"extra": 1, "w_scale": 1.5, "target_entropy": -16.5},
             "WIDE": {"extra": 0, "w_scale": 3.5, "target_entropy": -16.0},
             **{f"RES_a{int(round(a * 100)):03d}": {"extra": 5, "w_scale": 1.5, "alpha": a, "target_entropy": -18.5}

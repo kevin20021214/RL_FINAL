@@ -2,7 +2,7 @@
 
 Two known issues in the frozen base (src/t1rl/rl/sac.py, src/t1rl/rl/dsrl.py):
   (a) sac.Actor.forward draws eps from the generator even when deterministic=True, so every evaluation consumes
-      self.sac.gen and shifts the later training stream (reports/integrity_audit_20261128.json "eval_rng").
+      self.sac.gen and shifts the later training stream.
       EvalRngGuard saves self.sac.gen's state on entering evaluate() and restores it on exit (also on exception).
       get_state() returns a CPU ByteTensor for both CPU and CUDA generators, and set_state() takes it back, so the
       guard works on either device (the CUDA path is not exercised by the CPU test).

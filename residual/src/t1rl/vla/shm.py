@@ -1,4 +1,4 @@
-"""sim process 與 VLA process 之間的 CPU shared memory 通道（§3.10）。只依賴 numpy，兩個環境共用。
+"""sim process 與 VLA process 之間的 CPU shared memory 通道。只依賴 numpy，兩個環境共用。
 
 協定：client 寫完請求陣列後才把 req_seq 加一；server 只接受 req_seq == 上一次 + 1，處理完把 resp_seq 設成同值；
 client 只接受 resp_seq == 自己送出的序號。任何不符都報錯停止。不用 CUDA IPC（兩邊 torch 版本不同）。

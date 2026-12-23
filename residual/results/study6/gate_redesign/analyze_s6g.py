@@ -1,9 +1,9 @@
-"""Study 6 gate redesign, analysis (CPU; DESIGN_gate_redesign_20261211.md sections 6, 7, 9).
+"""Study 6 gate redesign, analysis (CPU).
 
 Reads the 5 shards runs/study6/gate_redesign/test/A900_s<k>/ (status complete, mismatch 0, pinned conds, eval json and dec_log
 sha256 == status.json, episode ids == the test file's) and the references runs/study6/joint_gate/det/A900_s<k>_r{1,2}/
-{always_on,lcb05} (per model: mean rate of the two repeats). Writes runs/study6/gate_redesign/analysis_s6g.json and
-report_s6g_fragment.md (Traditional Chinese). Per mode: strict success per model and pooled; paired differences vs both
+{always_on,lcb05} (per model: mean rate of the two repeats). Writes runs/study6/gate_redesign/analysis_s6g.json.
+Per mode: strict success per model and pooled; paired differences vs both
 references (mean, 95% t(4) interval, same-sign models, verdict rule of analyze_s6j); gate open share overall and by stage;
 first 2 decisions after the grasp both open; flip rate; outcomes and the furthest stage of failures. Descriptive, uncorrected.
 --smoke: checks the smoke shard's structure (no references) and prints open shares.
@@ -36,8 +36,6 @@ SHARDS = ROOT / G.OUT_REL
 SMOKE_SHARD = ROOT / G.SMOKE_REL / "A900_s1"
 REF_ROOT = ROOT / J.OUT_REL / "det"
 REFS = ("always_on", "lcb05")
-LABEL = {"off": "殘差全關", "rand42": "隨機放行 42%", "ucb05": "預設開、有把握才關", "avg3": "看最近三次",
-         "lift_open": "抬杯期間強制開", "always_on": "常開（12/11，兩輪平均）", "lcb05": "原本的閘門（12/11，兩輪平均）"}
 
 
 def running(dec_log: list, eps: list, n_env: int = 16) -> list:
@@ -109,85 +107,8 @@ def analyze(shards: Path = SHARDS, ref_root: Path = REF_ROOT) -> dict:
             p = AN.paired(res[mode]["model_rate"], res[ref]["model_rate"])
             v, same = AJ.verdict(p)
             res[mode][f"vs_{ref}"] = {**p, "verdict": v, "same_sign_models": same}
-    return {"what": "S6 gate redesign analysis (DESIGN_gate_redesign_20261211.md section 7); descriptive, uncorrected",
+    return {"what": "S6 gate redesign analysis; descriptive, uncorrected",
             "conds": {"path": cpath, "sha256": csha, "n": len(conds)}, "modes": res}
-
-
-# ---------------- report ----------------
-
-def reading(mode: str, ref: str, v: str) -> str:
-    """DESIGN section 7 pre-stated readings."""
-    if mode == "off":
-        return "只報數字（下限）"
-    if mode == "rand42" and ref == "lcb05":
-        return {"看不出效果": "看不出評論家挑時機比擲銅板好", "有效果（負）": "評論家有在挑"}.get(v, v)
-    if mode != "rand42" and ref == "always_on":
-        return {"看不出效果": "追平常開", "有效果（負）": "仍然比常開差", "有效果（正）": "比常開好"}[v]
-    return v
-
-
-def _pct(kn) -> str:
-    return AJ._pct(kn)
-
-
-def _n(c: list) -> str:
-    return str(c[0]) if len(c) == 1 else f"{sum(c) / len(c):g}"
-
-
-def markdown(a: dict) -> str:
-    m = a["modes"]
-    L = ["## 重新設計的評估閘門（共同訓練 90 萬步模型，18 公分等高牆）", "",
-         f"題目檔 `{a['conds']['path']}`（sha256 `{a['conds']['sha256']}`），240 題；5 個訓練好的模型（訓練種子 1–5），"
-         "每種模式每個模型評估 1 輪，演員取平均動作，環境種子＝模型編號（和 12/11 閘門實驗甲區塊第 1 輪相同）。"
-         "五種新模式在同一個程序裡依序跑：殘差全關、隨機放行 42%（每個環境每次決策擲一次）、預設開、有把握才關"
-         "（10 個評論家平均好處加半個標準差仍小於 0 才關）、看最近三次（這次和前兩次的平均好處大於 0 才開）、"
-         "抬杯期間強制開（原本的條件成立，或已夾起、還沒越過牆）。對照基準是 12/11 跑的常開和原本的閘門，各兩輪取平均。"
-         "成功＝嚴格成功。所有數字都是描述性、未校正。", "",
-         "### 1. 成功率", "",
-         "| 模式 | 全部 | " + " | ".join(f"模型 {k}" for k in J.MODELS) + " |", "| :--- | ---: |" + " ---: |" * 5]
-    for mode in G.MODES + REFS:
-        L.append(f"| {LABEL[mode]} | {_pct(m[mode]['pooled'])} | " + " | ".join(_n(c) for c in m[mode]["counts"]) + " |")
-    L += ["", "（基準兩列是兩輪的平均成功題數。）", "",
-          "### 2. 同模型配對差（新模式 減 基準；百分點；95% 區間用 t 分布、自由度 4）", "",
-          "| 模式 | 對照 | 平均差 | 95% 區間 | 逐模型差 | 和平均同號的模型數 | 事前寫定的說法 | 讀法 |",
-          "| :--- | :--- | ---: | :--- | :--- | ---: | :--- | :--- |"]
-    for mode in G.MODES:
-        for ref in REFS:
-            p = m[mode][f"vs_{ref}"]
-            v = "—" if mode == "off" else p["verdict"]
-            L.append(f"| {LABEL[mode]} | {LABEL[ref]} | {100 * p['mean']:+.1f} | [{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] | "
-                     + " ".join(f"{100 * d:+.1f}" for d in p["per_seed"]) + f" | {p['same_sign_models']}/5 | {v} | "
-                     + reading(mode, ref, p["verdict"]) + " |")
-    L += ["", "說法規則（事前寫定）：區間不含 0 且 5 個模型至少 4 個同號，才說「有效果」（正或負）；否則說「看不出效果」。"
-          "殘差全關只報數字，當作下限。三種新設計之間不排名，除非區間不重疊。", "",
-          "### 3. 閘門放行比例（只算回合還在進行的決策）", "",
-          "| 模式 | 全部 | " + " | ".join(f"階段 {s}：{lab}" for s, lab in enumerate(AJ.STAGE_LABEL)) + " |", "| :--- | ---: |" + " ---: |" * 5]
-    for mode in G.MODES + ("lcb05",):
-        g = m[mode]["gate"]
-        L.append(f"| {LABEL[mode]} | {_pct(g['pooled'])} | " + " | ".join(_pct(v) for v in g["by_stage"]) + " |")
-    L += ["", "### 4. 夾到杯子之後", "",
-          "「夾到杯子的回合」＝某次決策時階段已到 1 以上，且從那次起回合還進行至少 2 次決策。翻轉比例＝所有回合裡，"
-          "相鄰兩次決策一開一關（或一關一開）的比例。", "",
-          "| 模式 | 夾到後頭 2 次都放行 | 相鄰決策翻轉比例 |", "| :--- | ---: | ---: |"]
-    for mode in G.MODES + ("lcb05",):
-        g = m[mode]["gate"]
-        L.append(f"| {LABEL[mode]} | {_pct(g['first2_open'])} | {_pct(g['flips'])} |")
-    L += ["", "### 5. 失敗類型", "",
-          "回合結果：`strict` 嚴格成功、`timeout` 時間到、`fall` 杯子掉落。失敗回合最遠到的階段："
-          "0 沒夾到、1 夾到但沒抬過牆頂、2 抬過牆頂但沒越過牆、3 越過牆但沒放進托盤、4 進托盤但不符合嚴格判定。"
-          "基準兩列是兩輪合計（480 回合 × 5 個模型）。", "",
-          "| 模式 | 回合結果 | 失敗回合最遠階段 0/1/2/3/4 |", "| :--- | :--- | :--- |"]
-    for mode in G.MODES + REFS:
-        st = "/".join(str(m[mode]["fail_max_stage"].get(str(i), 0)) for i in range(5))
-        L.append(f"| {LABEL[mode]} | {', '.join(f'{kk} {v}' for kk, v in sorted(m[mode]['outcome'].items()))} | {st} |")
-    L += ["", "### 限制", "",
-          "- 基準是 12/11 在別的程序裡跑的；同一個模型、同一批題目、同一個種子重跑，成功題數會差 0–10 題（240 題中）。",
-          "- 這批 240 題是第三次使用；新設計是看過這批題目上的紀錄之後才設計的，所以這次的結果偏樂觀，不能當成沒看過題目的成績。",
-          "- 評論家吃的是模擬器的特權狀態，真機拿不到。",
-          "- 「抬杯期間強制開」還需要「現在是哪個階段」的訊號，模擬器裡有，真機要另外判斷。",
-          "- 模型和評論家都沒看過 18 公分的牆。",
-          "- 只有 5 個訓練好的模型，每種模式只評估 1 輪。"]
-    return "\n".join(L) + "\n"
 
 
 def smoke(sdir: Path = SMOKE_SHARD) -> int:
@@ -223,11 +144,10 @@ def main(argv=None, shards: Path = SHARDS, ref_root: Path = REF_ROOT, out_root: 
         return smoke(smoke_dir)
     a = analyze(shards, ref_root)
     (out_root / "analysis_s6g.json").write_text(json.dumps(a, indent=1) + "\n")
-    (out_root / "report_s6g_fragment.md").write_text(markdown(a))
     print("analyze_s6g: " + "; ".join(f"{mode} {100 * a['modes'][mode]['pooled'][0] / a['modes'][mode]['pooled'][1]:.1f}% "
                                       f"vs on {100 * a['modes'][mode]['vs_always_on']['mean']:+.1f} pp "
                                       f"vs gate {100 * a['modes'][mode]['vs_lcb05']['mean']:+.1f} pp" for mode in G.MODES)
-          + f" -> {out_root / 'analysis_s6g.json'}, {out_root / 'report_s6g_fragment.md'}")
+          + f" -> {out_root / 'analysis_s6g.json'}")
     return 0
 
 

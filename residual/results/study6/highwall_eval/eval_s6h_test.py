@@ -1,5 +1,5 @@
-"""Study 6 high-wall evaluation, GPU entry point (one Isaac process = one shard; run only via run_s6h_test.sh).
-DESIGN_highwall_eval_20261211.md sections 3-5. The models trained with wall heights 4-20 cm are evaluated on the 12/10
+"""Study 6 high-wall evaluation, GPU entry point (one Isaac process = one shard).
+The models trained with wall heights 4-20 cm are evaluated on the
 18 cm test set through the SAME frozen functions, env seeds and modes as results/study6/fixed_wall/eval_s6f_test.py and
 results/study6/joint_gate/eval_s6j.py; only the checkpoints (from the committed CKPT_PINS.json) and the output folder change:
   J  : eval_s6t.run_part6a, A1000h_s<k> @ p600k, p900k, p1000k in one shard (deterministic actor; arm "A900" = the frozen
@@ -45,7 +45,7 @@ OUT_REL = {False: "runs/study6/highwall_eval/test", True: "runs/study6/highwall_
 GROUPS = ("J", "D", "CD", "JG")
 SEEDS = (1, 2, 3, 4, 5)
 J_TAGS = ("p600k", "p900k", "p1000k")
-OWN_CODE = ("results/study6/highwall_eval/DESIGN_highwall_eval_20261211.md", "results/study6/highwall_eval/eval_s6h_test.py",
+OWN_CODE = ("results/study6/highwall_eval/eval_s6h_test.py",
             PINS_REL, "results/study6/joint_gate/eval_s6j.py", "results/study6/fixed_wall/eval_s6f_test.py")
 CK_KEYS = ("tag", "nominal_step", "env_steps", "ckpt_rel", "ckpt_sha256")
 

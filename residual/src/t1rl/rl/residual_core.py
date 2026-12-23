@@ -21,7 +21,7 @@ CFG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", 
 
 
 def load_cfg():
-    """configs/residual.yaml（PI 2026-11-05 M8 決定 2：residual 的超參數只從這裡讀）。"""
+    """configs/residual.yaml（residual 的超參數只從這裡讀）。"""
     return yaml.safe_load(open(CFG_PATH))
 
 
@@ -52,7 +52,7 @@ class ResidualSAC(SAC):
         self.penalty, self.f_clip = penalty, f_clip  # f_clip = (lo, hi)：TD target 在 f 空間的裁切範圍；None = 不裁
 
     def clip_target(self, y, phi_s):
-        """寫法二 q = λΦ(s) + f：y_f = y − λΦ(s) 裁到 [lo, hi] 後再平移回 Q 空間（PI 2026-11-06 M8 決定 1）。回傳 (y, 被裁比例)。"""
+        """寫法二 q = λΦ(s) + f：y_f = y − λΦ(s) 裁到 [lo, hi] 後再平移回 Q 空間。回傳 (y, 被裁比例)。"""
         if self.f_clip is None:
             return y, torch.zeros((), device=y.device)
         yf = y - self.lam * phi_s

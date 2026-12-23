@@ -1,6 +1,5 @@
 """Study 3 M6 / screen 4: results/study3/m1_screen/run_gpu.py with ONE exception to its "no compute process on the GPU"
-rule: the remote-desktop process /usr/share/rustdesk/rustdesk is ignored (the user, 2026-11-23: 「RustDesk 當例外」; the
-reviewer's rule is an empty GPU, so every job launched this way is a disclosed departure). Any other compute process and
+rule: the remote-desktop process /usr/share/rustdesk/rustdesk is ignored. Any other compute process and
 the shared GPU lock still refuse the launch (exit 75). Ledger, deadline and kill guard are run_gpu.py's, unchanged; when
 a RustDesk process is present at launch, one extra ledger line (same name, seconds 0) records it.
 usage: <lerobot_so101 python> results/study3/m6/run_gpu_rd.py <name> -- <cmd ...>      (--selftest: the filter's test)
@@ -35,8 +34,7 @@ def main(name, cmd):
 
     ex, other = split(subprocess.run(QUERY, capture_output=True, text=True).stdout)
     if ex and not other:
-        RG.LEDGER.open("a").write(json.dumps({"name": name, "seconds": 0, "gpu_exception": "RustDesk ignored at launch "
-                                              "(the user, 2026-11-23: 「RustDesk 當例外」)", "processes": ex}) + "\n")
+        RG.LEDGER.open("a").write(json.dumps({"name": name, "seconds": 0, "gpu_exception": "RustDesk ignored at launch", "processes": ex}) + "\n")
     RG.gpu_busy = busy
     return RG.main(name, cmd)
 

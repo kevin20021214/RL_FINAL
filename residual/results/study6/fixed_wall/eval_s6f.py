@@ -1,11 +1,9 @@
-"""Study 6 fixed-wall add-on, calibration GPU entry point (one Isaac process per call; run via run_s6f_calib.sh).
+"""Study 6 fixed-wall add-on, calibration GPU entry point (one Isaac process per call).
 
 Two modes, both on one calibration file results/study6/fixed_wall/conds/calib_dev_h{mm}.json (rebuilt from the pinned dev
 set by make_calib_s6f.build and byte-compared, sha256 = calib_sha256.json index, mode 0o444):
-  --settle : the existing settle check (cup rests: <= 5 mm in 30 steps, no termination), i.e. what
-             results/study6/conds/settle_s6.py does (s6_guard + verified URDF, then the frozen
-             results/study4/gate1a/settle_s4a.py main() unchanged). settle_s6.py itself is hard-wired to the blind-set candidates, so it is
-             not called; its 5 working lines are repeated here.
+  --settle : the existing settle check (cup rests: <= 5 mm in 30 steps, no termination), i.e.
+             s6_guard + verified URDF, then the frozen results/study4/gate1a/settle_s4a.py main() unchanged.
              Output runs/study6/fixed_wall/calib/h{mm}/settle/settle.json.
   --eval   : one model x one seed through the frozen blind-test Part 6A path, eval_s6t.run_part6a (deterministic actor
              via runner.evaluate, EvalRngGuard + twin-load check, make_env_f5b(16, env_seed) with
@@ -13,8 +11,8 @@ set by make_calib_s6f.build and byte-compared, sha256 = calib_sha256.json index,
              one-checkpoint job instead of the inventory's multi-checkpoint job:
                A900_s<k> @ step_00900096 (900k, calibration target), A_s<k> @ step_00600064 (600k, side column).
              Output runs/study6/fixed_wall/calib/h{mm}/<model>_s<k>/ (status.json, <tag>/eval/eval_<step>.json).
-Checkpoint sha256 values are pinned below (A_s<k> = results/study5/phase2_test/ckpt_inventory_s5t.json, A900 = measured
-2026-12-10 and written into DESIGN_fixed_wall_20261210.md). s6_guard is installed with an empty allow list.
+Checkpoint sha256 values are pinned below (A_s<k> = results/study5/phase2_test/ckpt_inventory_s5t.json, A900 = the finished
+training runs). s6_guard is installed with an empty allow list.
 
 Usage (repo root; GPU only through the driver):
   <lerobot_so101 python> results/study6/common/run_gpu_s6.py <name> -- scripts/env_sim.sh python \
@@ -114,8 +112,7 @@ def main(argv=None):
     import eval_s6t as T
 
     # in-memory only: also hash this add-on's code into status.json (eval_s6t.py on disk is untouched)
-    T.CODE_TO_HASH = T.CODE_TO_HASH + ("results/study6/fixed_wall/eval_s6f.py", "results/study6/fixed_wall/make_calib_s6f.py",
-                                       "results/study6/fixed_wall/DESIGN_fixed_wall_20261210.md")
+    T.CODE_TO_HASH = T.CODE_TO_HASH + ("results/study6/fixed_wall/eval_s6f.py", "results/study6/fixed_wall/make_calib_s6f.py")
     j = job(a.model, a.seed)
     job_sha = hashlib.sha256(json.dumps(j, sort_keys=True).encode()).hexdigest()
     print(f"[eval_s6f] h={mm}mm job={json.dumps(j)} job_sha256={job_sha} conds={cpath} sha256={csha}", flush=True)

@@ -1,4 +1,4 @@
-"""Study 4 gate 2: the health check after each run (design sections 4-7). CPU; reads the run folder and the evaluation
+"""Study 4 gate 2: the health check after each run. CPU; reads the run folder and the evaluation
 condition file's ids. = results/study4/gate1b_v3/check_s4b3.py (not touched; its resets / population / CR helpers are IMPORTED)
 for the gate-2 arms. Items as there, with:
   evaluations, eval_set      C, D: 100k-300k (smoke: 20,480); others every 50k (smoke 10,240) from 0; E cut_tail: to 300k; dev set ids / smoke's 10

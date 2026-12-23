@@ -1,15 +1,15 @@
-"""Study 3 RONLY: the health check after each training run (reviews/S3_RONLY_request_20261124.md section 3). CPU;
+"""Study 3 RONLY: the health check after each training run. CPU;
 reads the run folder only (and results/study3/m5/dev_conds.json for the groups).
 = results/study3/m6/check_run_m6.check (imported: complete, logs readable, non-finite 0, mismatch 0, 13 evaluations,
 evaluation files, final checkpoints) plus three items; any of them false -> kind nonfinite_or_mismatch (exit 4):
-  step0_no_intervention  (request) eval/eval_00000000.json: A lifts in 12..26 and C + D lifts <= 3 (lift = max stage
+  step0_no_intervention  eval/eval_00000000.json: A lifts in 12..26 and C + D lifts <= 3 (lift = max stage
                          >= 2; groups from dev_conds.json)
-  w_sent_0               (request) every eval/actions_*.npz has a[..., :32] all zero and every logs/m5_train.jsonl
+  w_sent_0               every eval/actions_*.npz has a[..., :32] all zero and every logs/m5_train.jsonl
                          row has w_abs_max == 0 (a row without the key fails)
   step0_exec_eq_raw      eval/actions_00000000.npz: exec == raw bit for bit
 The two step-0 items are None (not judged) when the step-0 files are missing; the base check then already fails.
 Prints the JSON; exit code 0 pass, 3 crashed_or_interrupted, 4 nonfinite_or_mismatch.
---smoke <run dir> <eval out>: the smoke checks of run_smoke_ronly.sh instead (status complete, non-finite 0, a checkpoint,
+--smoke <run dir> <eval out>: the smoke checks instead (status complete, non-finite 0, a checkpoint,
 actor dim 5, target entropy -2.5, every logged w_abs_max == 0, buffer action width 5; the evaluation complete without
 mismatch, its actions a[..., :32] all zero, joints 0-4 of exec - raw within +-0.20 rad, gripper exec == raw); exit 0 / 1.
 usage (repo root): PYTHONDONTWRITEBYTECODE=1 scripts/env_sim.sh python results/study3/ronly/check_run_ronly.py <run dir>

@@ -1,5 +1,4 @@
-"""Study 6 joint training with a training-time gate, GPU evaluation entry point (one Isaac process = one shard; run only via
-run_s6tg_eval_shared.sh). DESIGN_joint_traingate_20261212.md section 3.
+"""Study 6 joint training with a training-time gate, GPU evaluation entry point (one Isaac process = one shard).
 = the JG path of results/study6/highwall_eval/eval_s6h_test.py for --block det: eval_s6j.run (modes always_on, then lcb05;
 deterministic actor; env_seed det r1 = k, r2 = 100 + k), with eval_s6j's checkpoint table entry ("A900", k) replaced in memory
 by the AG1000h_s<k> p1000k pin of CKPT_PINS_s6tg.json (re-hashed by eval_s6j.run before loading actor and critic). The
@@ -35,7 +34,7 @@ PINS_REL = f"{D_REL}/CKPT_PINS_s6tg.json"
 OUT_REL = {False: "runs/study6/joint_traingate/eval", True: "runs/study6/joint_traingate/eval_smoke"}
 SEEDS = (1, 2, 3, 4, 5)
 REPS = (1, 2)
-OWN_CODE = (f"{D_REL}/DESIGN_joint_traingate_20261212.md", f"{D_REL}/eval_s6tg.py", PINS_REL,
+OWN_CODE = (f"{D_REL}/eval_s6tg.py", PINS_REL,
             "results/study6/joint_gate/eval_s6j.py")
 CK_KEYS = ("tag", "nominal_step", "env_steps", "ckpt_rel", "ckpt_sha256")
 

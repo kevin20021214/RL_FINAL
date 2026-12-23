@@ -50,7 +50,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-# ---------------- Pure Mathematical Primitives (Tested in test_s6b.py) ----------------
+# ---------------- Statistics ----------------
 
 def oneway_random_effects_anova(mat) -> dict:
     """Balanced one-way random-effects ANOVA on shape [S>=2, K>=2] (S seeds x K replicates)."""

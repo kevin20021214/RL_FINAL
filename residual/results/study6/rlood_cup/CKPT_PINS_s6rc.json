@@ -123,5 +123,5 @@
    "check_s6rc_train_sha256": "9ec258df12cae1bbadaab88ab3a7e1784b73ed7e95a7cc96b19ff4ca364960a7"
   }
  },
- "what": "S6 RL-unseen cup positions, checkpoint pins of the new models (DESIGN_rlood_cup_20261217.md section 4)"
+ "what": "S6 RL-unseen cup positions, checkpoint pins of the new models"
 }

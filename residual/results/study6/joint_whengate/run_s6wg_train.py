@@ -1,20 +1,20 @@
-"""Study 6 joint model with the teammate's three training gates (DESIGN_joint_whengate_20261215.md section 2).
+"""Study 6 joint model with the When-gate training rules.
 A<X>1000h_s<k> (X = Q, U, L, F, M; k 1-5, smoke 0) = A1000h_s<k> (results/study6/highwall_train/run_s6h_train.py, i.e. the frozen
 run_s6a_train with walls 0.04-0.20 m and 1,000,000 steps) with ONE change, the residual on / off rule of TRAINING decisions,
-ported from the teammate's DSRLCriticGate._act (When-gate branch, residual/results/study3/ronly/dsrl_critic_gate.py):
+ported from DSRLCriticGate._act (results/study3/ronly/dsrl_critic_gate.py):
   delta_i = Q_i(s, [w, a_r]) - Q_i(s, [w, 0]) for the action the actor just sampled, i = 1..10 critics of the scorer;
   mu = mean_i, sigma = std_i with ddof 0 (critic_gate.score, unbiased=False).
   Q (critic-value):            scorer online critic; bootstrap while n_critic == 0; then on = mu > 0.
   U (critic-uncertainty-high): scorer online critic; bootstrap while n_critic == 0; then on = sigma > 0.025.
   L (critic-lcb-target-floor): scorer SAC target critic; bootstrap while env_steps < 100,000 (smoke 5,120); then
                                confident = mu - 0.5 sigma > 0, coverage = not confident and u < 0.20, on = confident | coverage.
-  F (critic-value-target-floor, Amendment 1): as L with confident = mu > 0 (L with beta 0).
-  M (critic-lcb100-target-floor, Amendment 2): as L with confident = mu - 1.0 sigma > 0 (L with beta 1.0).
+  F (critic-value-target-floor): as L with confident = mu > 0 (L with beta 0).
+  M (critic-lcb100-target-floor): as L with confident = mu - 1.0 sigma > 0 (L with beta 1.0).
   Bootstrap = the frozen DSRLX rule: on = gate_rng.random(16) < min(1, env_steps / 100,000), gate_rng = default_rng([seed, 5]).
   gate_rng is drawn in the bootstrap branch (all arms) and for u (L / F / M after the hand-over, 16 draws per decision); it is not
   drawn in the Q / U gate branch. No other generator is drawn by the gate.
-  n_critic is the frozen DSRL counter (dsrl.py _update), read after during() = after this chunk's updates, as the teammate's
-  critic_trained = n_critic > 0. The first update happens at the decision with env_steps 32,000 (warm-up 2,000 rows = 125
+  n_critic is the frozen DSRL counter (dsrl.py _update), read after during() = after this chunk's updates, as
+  critic_trained = n_critic > 0 in DSRLCriticGate. The first update happens at the decision with env_steps 32,000 (warm-up 2,000 rows = 125
   chunks of 16 rows; smoke warm-up 64 -> 1,024).
   Critic input as TrainGateM6 / eval_s6j.critic_q / DSRL._batch: feat through bfloat16, low_c = [low, priv, one_hot(stage, 5)].
   Off rows: executed chunk = the VLA chunk (X.apply_res on=False), buffer row a_r = 0 (as the frozen eps phase).
@@ -23,7 +23,7 @@ ported from the teammate's DSRLCriticGate._act (When-gate branch, residual/resul
 Every training decision is logged: logs/train_gate.jsonl, one row per training chunk, lists over the 16 envs: env_steps,
 phase ("bootstrap" | "gate"), n_critic, stage, on, confident, coverage, a_mean, a_std (ddof 0); non-finite -> null.
 How: run_s6h_train.patch_a1000() and then, in memory only: names A<X>1000h_s<k>, RUN_ROOT runs/study6/joint_whengate/
-train[_smoke], CODE += this file + the design, config key when_gate, and run_s6a_train's V1 -> a proxy whose
+train[_smoke], CODE += this file, config key when_gate, and run_s6a_train's V1 -> a proxy whose
 guarded(DSRLM6, ...) returns run_s4b.guarded(WhenGateM6, ...). Same CLI as the frozen runner (incl. --config_only).
 usage (repo root, via the driver): <lerobot_so101 python> results/study6/common/run_gpu_s6_shared.py s6wg_<NAME> -- \
     scripts/env_sim.sh python results/study6/joint_whengate/run_s6wg_train.py --name <NAME> \
@@ -46,9 +46,8 @@ sys.path.insert(0, str(ROOT / "results/study6/highwall_train"))
 import run_s6h_train as H  # noqa: E402
 
 D_REL = "results/study6/joint_whengate"
-DESIGN = f"{D_REL}/DESIGN_joint_whengate_20261215.md"
 RUN_ROOT = {False: "runs/study6/joint_whengate/train", True: "runs/study6/joint_whengate/train_smoke"}
-CODE = [f"{D_REL}/run_s6wg_train.py", DESIGN]
+CODE = [f"{D_REL}/run_s6wg_train.py"]
 NAME_RE = r"A([QULFM])1000h_s(\d)"
 EPS_STEPS, W_DIM, N_STAGES, N_ENV, CHUNK_STEPS = 100000, 32, 5, 16, 256
 U_THRESHOLD, L_BETA, L_FLOOR = 0.025, 0.5, 0.20

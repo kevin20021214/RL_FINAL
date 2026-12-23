@@ -1,5 +1,4 @@
-"""Study 6 RL-unseen cup positions, GPU evaluation entry point (one Isaac process = one shard; run only via
-run_s6rc_eval_shared.sh). DESIGN_rlood_cup_20261217.md section 4.
+"""Study 6 RL-unseen cup positions, GPU evaluation entry point (one Isaac process = one shard).
 Groups (checkpoint p1000k of each model, deterministic actor, env seed det r1 = k, r2 = 100 + k as eval_s6j.env_seed):
   Ao   Ao1000h_s<k>  (new, pins CKPT_PINS_s6rc.json)                    modes always_on, res_off, lcb05
   ALo  ALo1000h_s<k> (new, pins CKPT_PINS_s6rc.json)                    modes always_on, res_off, lcb05, native
@@ -60,7 +59,7 @@ ON_ONLY = ("always_on",)
 CK_KEYS = WG.CK_KEYS
 SFT0 = {"tag": "sft0", "window": "rlood_base", "nominal_step": 0, "env_steps": 0, "ckpt_rel": None, "ckpt_sha256": None}
 BASE_K = 1
-OWN_CODE = (f"{D_REL}/DESIGN_rlood_cup_20261217.md", f"{D_REL}/eval_s6rc.py", f"{D_REL}/make_items_s6rc.py",
+OWN_CODE = (f"{D_REL}/eval_s6rc.py", f"{D_REL}/make_items_s6rc.py",
             "results/study6/joint_resoff/eval_s6ro.py", "results/study6/joint_whengate/eval_s6wg.py",
             "results/study6/joint_whengate/run_s6wg_train.py", WG.pins_rel("L"), HT.PINS_REL,
             "results/study6/highwall_eval/eval_s6h_test.py", "results/study6/joint_gate/eval_s6j.py")

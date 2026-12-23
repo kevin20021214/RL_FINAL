@@ -1,5 +1,5 @@
 """Study 6 far-cup training on 10 cm walls: health check after each Aq / ALq / AFq run (CPU, read-only on the run folder; writes
-<run_dir>/check_s6rq_train.json). DESIGN_rlood_cup_h10_20261218.md section 2.4.
+<run_dir>/check_s6rq_train.json).
 = results/study6/rlood_cup/check_s6rc_train.check with the high-wall items replaced (its body repeated here for the new names
 and ranges): results/study6/train_a900/check_s6a_train.check (all items) + ckpt_1000k (not smoke); gated runs also the
 training-gate items of check_s6wg_train.gate_items with the run's arm (L or F) and buffer_off_rows (imported, unchanged).

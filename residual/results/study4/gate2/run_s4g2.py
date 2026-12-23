@@ -1,6 +1,4 @@
-"""Study 4 gate 2: one run (Isaac process, one GPU job). reports/S4_gate2_design_20261203.md sections 1-6; the user's
-authorisation reviews/S4_gate2_request_20261203.md (transcript line 17420: code, tests and short smokes only; the formal
-3-seed runs need a later authorisation, which run_s4g2.sh's receipt check enforces).
+"""Study 4 gate 2: one run (Isaac process, one GPU job).
 
 = results/study4/gate1b_v3/run_s4b3.py (not touched; its verify_sft / sft_expected / cells_ok / eval_conds and run_s4b.guarded
 are IMPORTED) with the gate-2 arms. NAME = <arm>_s<k>, k = 1-3 (--smoke: k = 0 only):
@@ -17,13 +15,12 @@ conditions in id order, 12 per cell, 36 inner + 84 outer, cell / zone = cup_x's.
 "f5b_test" is refused. --smoke: run_s4b3's smoke set (the first 10 of f5b_smoke_candidates.json); --total 10,240
 (C, D: 20,480, from W's 10,240); warm-up 64 (not W: it has its own rule); eval_every = ckpt_every = 10,240. Never a result.
 C / D continue W's counters as saved (next_eval = next_ckpt = 100,000; smoke 20,480); total >= next_eval is asserted.
---total 300000 without --smoke: E only, the pre-registered cut of the E tail (reviews/S4_gate2_design_decision_20261203.md
-addition 6; cut_register.json must hold the seed; config.yaml cut_tail: true).
+--total 300000 without --smoke: E only, the cut of the E tail (cut_register.json must hold the seed; config.yaml cut_tail: true).
 logs/episodes.jsonl is created empty if missing before runner.run (the frozen phi_window opens it unchecked).
-status.json / config.yaml = run_s4b3's plus the blocks stage1 / fork / warmup / filter / s4g2 / j6, base_id and step0_head (reviews/S4_gate2_J8_decision_20261203.md).
+status.json / config.yaml = run_s4b3's plus the blocks stage1 / fork / warmup / filter / s4g2 / j6, base_id and step0_head.
 --config_only <path>: the config.yaml the run would write (no app, no run dir; the stage1 / fork dirs need not exist: the
 blocks say "pending").
-usage (repo root): <lerobot_so101 python> results/study3/rw_fid/run_gpu_game.py s4g2_s<k>_<arm> -- scripts/env_sim.sh python \
+usage (repo root): <lerobot_so101 python> results/study3/m6/run_gpu_rd.py s4g2_s<k>_<arm> -- scripts/env_sim.sh python \
     results/study4/gate2/run_s4g2.py --name <NAME> --run_dir runs/study4/gate2/<NAME> --kit cache/kit_s4g2_<NAME> [--stage1_run
     <dir>] [--fork_run <dir>]
 """
@@ -48,15 +45,12 @@ R5, V1, M, sha = S3.R5, S3.V1, S3.M, S3.sha
 D = "results/study4/gate2"
 DEV = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA = "results/study4/conds/f5b_frozen_sha256.json"
-REQUEST = "reviews/S4_gate2_request_20261203.md"
-REQUEST_QUOTED_SHA256 = "349ecb9931fb62d0c838752f70ebabd5eb40de0e0b15e2943bafe94a5be9e705"
-LINE = 17420
 EVERY, N_ENV, N_DEV, FORK_AT = 50000, 16, 120, 50000
 SMOKE_N, SMOKE_EVERY, CUT_TOTAL = S3.SMOKE_N, 10240, 300000
 CUT_REGISTER = f"{D}/cut_register.json"
 RES, RES5 = S3.RES_PARAMS, {**S3.RES_PARAMS, "target_entropy": -2.5}  # RES5 = dsrl_ronly.V (asserted in main)
 R_M6, R_RONLY = "runs/study3/m6/RES-R0_s1/config.yaml", "runs/study3/ronly/RONLY-R0_s1/config.yaml"
-R_S2, R_B = "results/study2/jobs/s2_dsrl_R0_s1/run/config.yaml", f"{D}/prerun_config_B_s1.yaml"
+R_S2, R_B = "results/study2/jobs/s2_dsrl_R0_s1/run/config.yaml", "runs/study4/gate2/B_s1/config.yaml"
 ARMS = {
     "S1": {"kind": "dsrl", "base": "t1rl.rl.dsrl.DSRL", "total": 300000, "act_dim": 32, "reference_run": R_S2},
     "W": {"kind": "stage2", "base": "dsrl_g2.Stage2Warmup", "total": 50000, "act_dim": 5, "reference_run": R_B},
@@ -181,7 +175,6 @@ def config(args, run_id, arm, seed, total, cond_path, cond_sha, root=ROOT, stage
             "guard": {"class": "run_s4b.S4BGuarded", "bases": ["s3_guards.EvalRngGuard", spec["base"]],
                       "records": "evaluate: sac.gen equal; save: sac.gen / torch / cuda / gate_rng / warm_rng / filter_rng equal "
                       "(dsrl_g2.record_saves; W: around the write, after the flush)"},
-            "authorisation": {"request": REQUEST, "quoted_part_sha256": REQUEST_QUOTED_SHA256, "transcript_line": LINE},
             "kit_root": args.kit, "head": git("rev-parse", "HEAD"), "code_sha256": {c: sha(Path(root, c)) for c in CODE},
             "git_status_short_lines": len(git("status", "--short").splitlines()),
             "python": platform.python_version(), "sys_executable": sys.executable,

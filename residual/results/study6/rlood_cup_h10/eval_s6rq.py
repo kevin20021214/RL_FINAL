@@ -1,5 +1,5 @@
 """Study 6 far-cup training on 10 cm walls: GPU evaluation entry point (one Isaac process = one shard; run only via
-run_s6rq_eval_shared.sh). DESIGN_rlood_cup_h10_20261218.md section 4.
+run_s6rq_eval_shared.sh).
 Groups (checkpoint p1000k of CKPT_PINS_s6rq.json, deterministic actor, env seed det r1 = k, r2 = 100 + k by eval_s6j.env_seed):
   Aq   Aq1000h_s1..5    modes always_on, res_off, lcb05
   ALq  ALq1000h_s1..5   modes always_on, res_off, lcb05, native (arm L: mu - 0.5 sigma > 0, SAC target critic, ddof 0, no coverage)
@@ -13,7 +13,7 @@ memory only (install()):
   - eval_s6j's checkpoint table entry ("A900", k) -> the pin (re-hashed by eval_s6j.run before loading);
   - the class: eval_s6ro.gate_cls (res_off) over eval_s6wg.gate_cls_for(arm) (native, arm L or F) or over the frozen
     JointGateM6 (Aq); always_on and lcb05 are the frozen paths; eval_s6j.run compiled by eval_s6wg.sj_run.
-eval_s6t.CODE_TO_HASH gets this folder's design, this file and make_items_s6rq.py, then eval_s6rc.OWN_CODE, appended once.
+eval_s6t.CODE_TO_HASH gets this file and make_items_s6rq.py, then eval_s6rc.OWN_CODE, appended once.
 Conditions: the 240 items of conds/rlood_h10_n240.json (make_items_s6rq.load_items: 0o444, sha256 == index, counts, wall 0.10 m),
 or with --smoke the first 16 items of calib_dev_h160.json. Output runs/study6/rlood_cup_h10/eval/<model>_r<r>/ or base_r<r>/
 (smoke: runs/study6/rlood_cup_h10/eval_smoke/...).
@@ -50,7 +50,7 @@ NEW_GROUPS = {"Aq": {"prefix": "Aq1000h", "gated": False, "modes": E.MODES3, "co
               "ALq": {"prefix": "ALq1000h", "gated": True, "modes": MODES4, "control": False},
               "AFq": {"prefix": "AFq1000h", "gated": True, "modes": MODES4, "control": False}}
 NATIVE_ARM = {"Aq": None, "ALq": "L", "AFq": "F"}
-OWN_CODE = (f"{D_REL}/DESIGN_rlood_cup_h10_20261218.md", f"{D_REL}/eval_s6rq.py", f"{D_REL}/make_items_s6rq.py") + E.OWN_CODE
+OWN_CODE = (f"{D_REL}/eval_s6rq.py", f"{D_REL}/make_items_s6rq.py") + E.OWN_CODE
 FROZEN_PIN = E.pin
 _Q = {"pins": None}  # CKPT_PINS_s6rq.json path; None = the committed file
 

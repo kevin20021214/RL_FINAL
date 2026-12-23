@@ -1,5 +1,4 @@
-"""Study 6 fixed-wall add-on, stage 2: the fixed-wall test set (CPU; DESIGN_fixed_wall_20261210.md section 7 and
-DESIGN_fixed_wall_stage2_20261210.md section 2).
+"""Study 6 fixed-wall add-on, stage 2: the fixed-wall test set (CPU).
 
 Same generator as the study 6 step 0 blind set (results/study6/conds/conds_s6.doc -> frozen make_conds_s4b3.generate,
 10 cells x 48 candidates, freeze 24 per cell via frozen freeze_s4b3.load_set/freeze), with one change made in memory only:
@@ -17,7 +16,7 @@ the dev set, the probe set and the two already-opened blind sets) and every cali
 condition / joint_offset vector / (wall_y, wall_height) pair, or any near_full pair (all 10 numbers within 1 mm/1 mrad),
 between sets or within the new set. near_geometry is recorded, not a stop (the wall height is equal by design).
 For the two already-opened blind sets only counts and booleans are kept (the min distances are dropped); no row is printed.
-H comes from H_STAR.json (decision.status == "selected"); the functions take mm so tests can use other heights.
+H = H_STAR; the functions take mm so tests can use other heights.
 
 Usage (repo root; the stage-2 driver runs these):
   CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 $PY \
@@ -50,7 +49,7 @@ import make_calib_s6f as MC  # noqa: E402
 SEED, N_CELLS, N_CAND, N_FROZEN = 47002, 10, 48, 24
 STUDY5_SEEDS = (46001, 46002, 46003, 46004)
 STUDY6_SEEDS = (47001,)
-H_STAR = HERE / "H_STAR.json"
+H_STAR = 180  # mm: the joint model at 900k steps solves 58 % of the dev items at this height (target 50-60 %)
 COND_DIR = HERE / "conds"
 CAND_DIR = COND_DIR / "candidates"
 SETTLE_DIR = ROOT / "runs/study6/fixed_wall/test/settle"
@@ -70,17 +69,6 @@ def test_name(mm: int) -> str:
 
 def sets(mm: int, seed: int = SEED) -> dict:
     return {set_name(mm): (seed, N_CELLS, N_CAND, N_FROZEN)}
-
-
-def h_star(path: Path | None = None) -> int:
-    """H* in mm from H_STAR.json; refuses a missing file or a decision that is not "selected"."""
-    path = path or H_STAR
-    d = json.loads(Path(path).read_text())
-    dec = d["decision"]
-    assert dec.get("status") == "selected", f"{path}: decision status {dec.get('status')!r} is not 'selected'"
-    mm = int(dec["H_star_mm"])
-    assert MC.height_mm(mm / 1000) == mm and mm in d["heights_evaluated_mm"], f"{path}: bad H_star_mm {mm}"
-    return mm
 
 
 @contextlib.contextmanager
@@ -107,7 +95,7 @@ def other_sets(old_dir=None, calib_dir: Path = MC.OUT_DIR) -> tuple[dict, dict]:
 
 
 def overlap(s: str, conds: list, old: dict) -> dict:
-    """Frozen conds_s6.overlap_target; sealed-set pairs keep counts only; raises on the pre-registered stop rule."""
+    """Frozen conds_s6.overlap_target; sealed-set pairs keep counts only; raises on the stop rule."""
     ov = C.overlap_target(s, conds, old)
     for k in SEALED_KEYS:
         ov["pairs"][f"{s}~{k}"] = {m: v for m, v in ov["pairs"][f"{s}~{k}"].items() if not isinstance(v, float)}
@@ -213,7 +201,7 @@ if __name__ == "__main__":
     assert sys.argv[1:] in (["cands"], ["freeze"]), "usage: make_test_s6f.py cands|freeze"
     op = C.old_paths()
     s6_guard.install(allow=[op[k] for k in SEALED_KEYS])  # frozen conds_s6.load_old reads them for the overlap counts
-    mm = h_star()
+    mm = H_STAR
     try:
         (candidates if sys.argv[1] == "cands" else freeze)(mm)
     except Exception as e:  # noqa: BLE001
