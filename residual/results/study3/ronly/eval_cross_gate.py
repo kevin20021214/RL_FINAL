@@ -1,7 +1,7 @@
 """Evaluation-only cross-gate study for a final RONLY checkpoint.
 
 Loads a final actor/critic checkpoint, never the replay or optimizers, then
-evaluates the same 120 conditions under a registered execution-gate set.  One
+evaluates one frozen condition set under a registered execution-gate set.  One
 simulator and VLA process are reused for every gate of a policy/seed.  Source
 training runs are read-only; all artifacts go below ``--out``.
 """
@@ -19,6 +19,7 @@ import traceback
 from pathlib import Path
 
 import torch
+import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -57,6 +58,20 @@ LCB_BETA_ABLATION_GATES = PRIMARY_1M_GATES + [
     {"label": "target_lcb_b100", "mode": "lcb", "threshold": 0.0, "beta": 1.0,
      "score_source": "target", "rule": "mean target-critic delta-Q - 1.0 * ensemble std > 0"},
 ]
+BASE_ONLY_GATES = [
+    {"label": "residual_off", "mode": "value", "threshold": 1.0e30, "beta": 0.0,
+     "score_source": "target", "rule": "base VLA only: never execute the proposed residual"},
+]
+NATIVE_GATE_BY_GROUP = {
+    "RONLY-R0": PRIMARY_1M_GATES[0],
+    "RONLY-HARD-F5B-R0": PRIMARY_1M_GATES[0],
+    "RONLY-QADV-FLOOR020-R0": PRIMARY_1M_GATES[1],
+    "RONLY-QADV-FLOOR020-HARD-F5B-R0": PRIMARY_1M_GATES[1],
+    "RONLY-DCP-LCB050-FLOOR020-R0": PRIMARY_1M_GATES[2],
+    "RONLY-DCP-LCB050-FLOOR020-HARD-F5B-R0": PRIMARY_1M_GATES[2],
+    "RONLY-DCP-LCB100-FLOOR020-R0": LCB_BETA_ABLATION_GATES[3],
+    "RONLY-DCP-LCB100-FLOOR020-HARD-F5B-R0": LCB_BETA_ABLATION_GATES[3],
+}
 
 
 def sha(path):
@@ -111,7 +126,8 @@ def main():
     p.add_argument("--seed", required=True, type=int)
     p.add_argument("--env_seed", type=int)
     p.add_argument("--gate-set", choices=("standard", "frozen_ablation", "primary_1m",
-                                           "lcb_beta_ablation_1m"), default="standard")
+                                           "lcb_beta_ablation_1m", "native_1m", "base_only"),
+                   default="standard")
     p.add_argument("--conditions", default=R5.CONDS,
                    help="Condition JSON, absolute or relative to the residual repository root")
     p.add_argument("--step", type=int, default=DEFAULT_STEP)
@@ -121,9 +137,19 @@ def main():
     args = p.parse_args()
     if args.step <= 0:
         raise ValueError("--step must be positive")
-    gates = (STANDARD_GATES if args.gate_set == "standard" else
-             FROZEN_ABLATION_GATES if args.gate_set == "frozen_ablation" else
-             PRIMARY_1M_GATES if args.gate_set == "primary_1m" else LCB_BETA_ABLATION_GATES)
+    run, out = ROOT / args.run_dir, ROOT / args.out
+    if args.gate_set == "native_1m":
+        source_group_hint = yaml.safe_load((run / "config.yaml").read_text()).get("group")
+        if source_group_hint not in NATIVE_GATE_BY_GROUP:
+            raise ValueError(f"native_1m is not registered for source group: {source_group_hint!r}")
+        gates = [dict(NATIVE_GATE_BY_GROUP[source_group_hint])]
+    else:
+        source_group_hint = None
+        gates = (STANDARD_GATES if args.gate_set == "standard" else
+                 FROZEN_ABLATION_GATES if args.gate_set == "frozen_ablation" else
+                 PRIMARY_1M_GATES if args.gate_set == "primary_1m" else LCB_BETA_ABLATION_GATES)
+        if args.gate_set == "base_only":
+            gates = BASE_ONLY_GATES
     if args.gate_set == "frozen_ablation" and args.seed % 2 == 0:
         gates = list(reversed(gates))  # counterbalance evaluation order across seeds
     elif args.gate_set in ("primary_1m", "lcb_beta_ablation_1m"):
@@ -132,7 +158,6 @@ def main():
     if args.dump_stack_after:
         faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
 
-    run, out = ROOT / args.run_dir, ROOT / args.out
     cond_path = Path(args.conditions).expanduser()
     if not cond_path.is_absolute():
         cond_path = ROOT / cond_path
@@ -140,8 +165,12 @@ def main():
         raise FileNotFoundError(cond_path)
     cond_payload = json.loads(cond_path.read_text())
     conds = cond_payload["conditions"]
-    if len(conds) != 120 or [c["id"] for c in conds] != list(range(120)):
-        raise ValueError(f"invalid 120-condition set: {cond_path}")
+    expected_n = cond_payload.get("n", len(conds))
+    condition_ids = [c.get("id") for c in conds]
+    if (not isinstance(expected_n, int) or expected_n <= 0 or len(conds) != expected_n
+            or not all(isinstance(x, int) for x in condition_ids)
+            or len(set(condition_ids)) != expected_n):
+        raise ValueError(f"invalid condition set: {cond_path}")
     cond_sha = sha(cond_path)
     try:
         cond_display = str(cond_path.resolve().relative_to(ROOT.resolve()))
@@ -187,10 +216,10 @@ def main():
     sim = env = client = None
     code = 1
     try:
-        import yaml
-
         source_cfg = yaml.safe_load((run / "config.yaml").read_text())
         source_status = json.loads((run / "status.json").read_text())
+        if source_group_hint is not None and source_cfg.get("group") != source_group_hint:
+            raise ValueError("source group changed after native gate selection")
         if source_cfg["seed"] != args.seed or source_status.get("stopped") != "complete":
             raise ValueError("source run seed/status mismatch")
         if source_status["counters"]["env_steps"] != args.step or source_status.get("nonfinite") != 0:
@@ -220,6 +249,14 @@ def main():
                           "results/study3/ronly/dsrl_ronly.py": sha(HERE / "dsrl_ronly.py"),
                           "src/t1rl/rl/critic_gate.py": sha(ROOT / "src/t1rl/rl/critic_gate.py"),
                       })
+        if os.environ.get("T1RL_GPU_SPECIFIC_LOCK") == "1":
+            physical_gpu = os.environ.get("T1RL_PHYSICAL_GPU")
+            if physical_gpu is None or not physical_gpu.isdigit():
+                raise ValueError("T1RL_GPU_SPECIFIC_LOCK requires numeric T1RL_PHYSICAL_GPU")
+            gpu_lock = ROOT / "run_state" / f"gpu{physical_gpu}.lock"
+            gpu_lock.touch(exist_ok=True)
+            M.GPU_LOCK = str(gpu_lock)
+            status["gpu_lock"] = {"scope": "physical_gpu", "path": str(gpu_lock)}
         put()
 
         sim = M.launch()
@@ -234,7 +271,8 @@ def main():
             env, client, "R0", args.seed, str(out), device=env.device,
             gate_mode="value", gate_threshold=0.0,
             separate_scoring_critic=args.gate_set == "frozen_ablation",
-            score_source="target" if args.gate_set in ("primary_1m", "lcb_beta_ablation_1m") else "online",
+            score_source="target" if args.gate_set in ("primary_1m", "lcb_beta_ablation_1m", "native_1m", "base_only")
+            else "online",
         )
         if args.gate_set == "frozen_ablation":
             critic_init = source_cfg.get("critic_init") or {}
