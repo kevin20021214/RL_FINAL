@@ -2,7 +2,7 @@
 
 A condition is env-local: {"id", "env", "object", "pose", "bin_pos", "bin_rpy", "obj_pos", "obj_yaw", "bin_half", "bin_center"}.
 Condition k of a set belongs to env k % 16, so every block of 16 is one parallel evaluation batch.
-usage (any Python with numpy): python bin1_conds.py   # writes conds_{curve,dev,test}.json; refuses to change existing files
+usage (any Python with numpy): python bin1_conds.py   # writes the conds_*.json files; refuses to change existing files
 """
 import hashlib
 import json
@@ -11,8 +11,8 @@ import sys
 
 from bin1_common import HERE, N_ENV, OBJECTS, ONLY, TASK, bench_scripts
 
-# seed, placements per object. probe: rollouts for the attention-pool fit only. curve: every 50k steps. dev: base selection. test: final results only
-SETS = {"curve": (41001, 4), "dev": (42001, 8), "test": (43001, 16), "probe": (44001, 8)}
+# seed, placements per object. probe: rollouts for the attention-pool fit only. dev: base selection. curve: the teacher's rollouts. test: final results only
+SETS = {"dev": (42001, 8), "test": (43001, 16), "probe": (44001, 8)}
 if ONLY:
     SETS = {"curve": (61001, 4), "test": (63001, 16)}
 _tg = bench_scripts()

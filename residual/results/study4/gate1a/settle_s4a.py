@@ -1,12 +1,8 @@
 """Study 4 gate 1 stage 1A: the settle check of one candidate set (GPU, Isaac process). Runs results/ext_eval/settle_check.py's main(cand_path, out_path) unchanged (loaded by path): sim only, no policy;
 30 steps holding the reset joint targets; cup displacement > 5 mm or a termination -> infeasible.
-Kit root: settle_check calls t1rl.app.launch itself, which reads the module global KIT_ROOT. As every study-3 wrapper
-(results/study3/m1_screen/screen_m1.launch, used through M.KIT_ROOT by m5/run_m5.py and m6/eval_final_m6.py), this process
-wraps t1rl.app.launch (behaviour unchanged): it asserts the fresh Kit copy (cache/ present, no logs/), then sets
-app.KIT_ROOT = --kit, app.check_stale = screen_m1.check_stale_report_only, frozen.gpu_lock = screen_m1.gpu_lock_readonly
-and calls the original launch with settle_check's own arguments. t1rl.app.close is wrapped to add the key "s4a" (kit, what
-was patched, code sha256 of settle_check.py and this file, candidates sha256, smoke) to the output json settle_check has
-just written, before the original close (which may end the process).
+t1rl.app.launch is wrapped to set app.KIT_ROOT = --kit (a fresh Kit copy: cache/ present, no logs/). t1rl.app.close is wrapped to add
+the key "s4a" (kit, code sha256 of settle_check.py and this file, candidates sha256, smoke) to the output json settle_check has just
+written, before the original close (which may end the process).
 --smoke: only the first 16 conditions, written to <out stem>_cands_smoke16.json next to the output (refused if present).
 usage (repo root): scripts/env_sim.sh python \
     results/study4/gate1a/settle_s4a.py --cands <candidates json> --out <json> --kit <fresh Kit copy> [--smoke]
@@ -16,14 +12,12 @@ import hashlib
 import importlib.util
 import json
 import os
-import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SETTLE = ROOT / "results/ext_eval/settle_check.py"
 N_SMOKE = 16
-sys.path.insert(0, str(ROOT / "results/study3/m1_screen"))
 
 
 def sha(p):
@@ -45,22 +39,17 @@ def main():
         cands.parent.mkdir(parents=True, exist_ok=True)
         with open(cands, "x") as f:
             json.dump(doc, f, indent=1)
-    import screen_m1 as S  # numpy + stdlib at import
-    from t1rl import app, frozen
+    from t1rl import app
 
-    assert os.path.realpath(app.ROOT) == S.MAIN, app.ROOT
+    assert os.path.realpath(app.ROOT) == str(ROOT), app.ROOT
     s4a = {"kit": kit, "smoke": a.smoke, "candidates": str(cands), "candidates_sha256": sha(cands),
            "source_candidates": {"path": a.cands, "sha256": sha(ROOT / a.cands)},
-           "patched": "t1rl.app.launch wrapped: KIT_ROOT = kit, check_stale = screen_m1.check_stale_report_only, "
-                      "frozen.gpu_lock = screen_m1.gpu_lock_readonly (as screen_m1.launch), then the original launch; "
-                      "t1rl.app.close wrapped to add this key first",
-           "code_sha256": {str(f.relative_to(ROOT)): sha(f) for f in
-                           (SETTLE, Path(__file__).resolve(), ROOT / "results/study3/m1_screen/screen_m1.py")}}
+           "code_sha256": {str(f.relative_to(ROOT)): sha(f) for f in (SETTLE, Path(__file__).resolve())}}
     launch0, close0 = app.launch, app.close
 
     def launch(**kw):
         assert os.path.isdir(os.path.join(kit, "cache")) and not os.path.exists(os.path.join(kit, "logs")), kit
-        app.KIT_ROOT, app.check_stale, frozen.gpu_lock = kit, S.check_stale_report_only, S.gpu_lock_readonly
+        app.KIT_ROOT = kit
         return launch0(**kw)
 
     def close(sim, env=None):

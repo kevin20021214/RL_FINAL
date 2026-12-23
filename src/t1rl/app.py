@@ -1,8 +1,6 @@
 """Start Isaac Sim (sim process) and small process helpers.
 
-The study code also kept a GPU lock, PID records and a watchdog here; the shared
-version keeps only what training needs. `heartbeat`/`register` stay as no-ops so
-the VLA server (copied unchanged) still imports.
+`heartbeat` and `register` do nothing here; the VLA server calls them.
 """
 import os
 import sys

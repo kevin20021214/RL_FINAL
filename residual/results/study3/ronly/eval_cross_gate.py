@@ -7,7 +7,6 @@ training runs are read-only; all artifacts go below ``--out``.
 """
 
 import argparse
-import faulthandler
 import hashlib
 import json
 import os
@@ -133,7 +132,6 @@ def main():
     p.add_argument("--step", type=int, default=DEFAULT_STEP)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--init-portable-kit", action="store_true")
-    p.add_argument("--dump-stack-after", type=float, default=600)
     args = p.parse_args()
     if args.step <= 0:
         raise ValueError("--step must be positive")
@@ -155,8 +153,6 @@ def main():
     elif args.gate_set in ("primary_1m", "lcb_beta_ablation_1m"):
         shift = (args.seed - 1) % len(gates)
         gates = gates[shift:] + gates[:shift]  # rotate order across five paired seeds
-    if args.dump_stack_after:
-        faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
 
     cond_path = Path(args.conditions).expanduser()
     if not cond_path.is_absolute():
@@ -331,7 +327,6 @@ def main():
         status["end"] = time.time()
         traceback.print_exc()
     finally:
-        faulthandler.cancel_dump_traceback_later()
         put()
         sys.stdout.flush()
         M.shutdown(sim, env, client, code)

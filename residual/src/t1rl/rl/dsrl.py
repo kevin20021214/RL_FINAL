@@ -26,11 +26,10 @@ import yaml
 
 import t1rl.envs.t1_env_cfg as envcfg
 from t1rl.analysis.stats import wilson
-from t1rl.app import ROOT, hard_exit, heartbeat
+from t1rl.app import ROOT, heartbeat
 from t1rl.data import conditions as C
 from t1rl.envs.stages import OUTCOMES, PRIV, PRIV_DIM, StageCfg, StageMachine, outcome, step_outcome
 from t1rl.rl import reward as R
-from t1rl.rl.budget import BudgetStopRequested, boundary as budget_boundary, finish_stop
 from t1rl.rl.eval_metrics import legacy_from_priv
 from t1rl.rl.recovery import save_checkpoint_pair, read_checkpoint_pair, archive_resume, new_attempt
 from t1rl.rl.buffer import DSRLBuffer
@@ -126,8 +125,6 @@ class DSRL:
         self.stage_cfg = StageCfg(**envcfg.stage_cfg_from_yaml(y))
         self.c = {"env_steps": 0, "n_critic": 0, "n_actor": 0, "n_episodes": 0, "wall_s": 0.0, "next_eval": 0,
                   "next_ckpt": 0, "segments": 0, "phi_lo": 0}
-        self.trace, self.trace_rows = None, []
-        self.deadline, self.on_timeout = float("inf"), lambda: None  # 整合測試設成 list：逐步記錄 priv、終止原因與 buffer 列
         os.makedirs(os.path.join(run_dir, "logs"), exist_ok=True)
         os.makedirs(os.path.join(run_dir, "ckpt"), exist_ok=True)
         os.makedirs(os.path.join(run_dir, "eval"), exist_ok=True)
@@ -287,8 +284,6 @@ class DSRL:
             reason = reason_t.cpu().numpy()
             st, new = self.term.last_stage.cpu().numpy(), self.term.last_new.cpu()
             legacy = (obs["metrics"][:, 0] > 0.5).cpu().numpy()
-            rows_this_step = [-1] * N
-            ep_ids, t_ep = [e["episode_id"] for e in self.ep], [e["t"] + 1 for e in self.ep]  # 這一步屬於哪個 episode 的第幾步
             for i in range(N):
                 e = self.ep[i]
                 e["t"] += 1
@@ -301,24 +296,17 @@ class DSRL:
                     p["k"] += 1
                 if reason[i]:
                     if not holding[i]:
-                        rows_this_step[i] = self._add_row(i, feat, low, priv, stage, rem, w, pend[i], int(reason[i]))
+                        self._add_row(i, feat, low, priv, stage, rem, w, pend[i], int(reason[i]))
                     self._end_episode(i, int(reason[i]))
                     self._new_episode(i)
                     holding[i], self.rerender = True, True
                     self.hold_target[i] = self.robot.data.joint_pos[i]
                 elif legacy[i]:  # 終止的 env 這一步的觀測已是 reset 後，不算 legacy
                     e["legacy"] = True
-            if self.trace is not None:
-                self.trace.append({"env_steps": self.c["env_steps"], "priv": self.term.last_priv.cpu().numpy(),
-                                   "reason": reason, "ep": ep_ids, "t": t_ep, "rows": rows_this_step,
-                                   "obs_priv": self.priv.cpu().numpy(),
-                                   "ep_len_buf": self.env.episode_length_buf.cpu().numpy()})
             assert all(self.ep[i]["t"] == int(self.env.episode_length_buf[i]) for i in range(N)), "episode 步數對不上"
         for i in range(N):
             if not holding[i]:
-                r = self._add_row(i, feat, low, priv, stage, rem, w, pend[i], 0)
-                if self.trace is not None:
-                    self.trace[-1]["rows"][i] = r
+                self._add_row(i, feat, low, priv, stage, rem, w, pend[i], 0)
         self._sys["steps"] += N * CH
         self._sys["rollout_s"] += time.perf_counter() - t_chunk
 
@@ -326,8 +314,6 @@ class DSRL:
         row = self.buf.add(i, feat[i], low[i], priv[i], stage[i], rem[i], w[i], p["r"], p["k"], p["fe"],
                            reason == 1, reason == 2, reason == 3)
         self.new_rows += 1
-        if self.trace is not None:
-            self.trace_rows.append({"row": row, "env": i, "ep": p["ep"], "t0": p["t0"], "k": p["k"], "reason": reason})
         return row
 
     # ---------- evaluation ----------
@@ -351,7 +337,6 @@ class DSRL:
             done = np.zeros(b, bool)
             for t in range(T_EP):
                 if t % CH == 0:
-                    budget_boundary(self.run_dir)
                     img, q, low, *_ = self._observe()
                     _, _, chunk = self._act(img, q, low, deterministic=True)
                 act = self.last_target.clone()
@@ -475,7 +460,7 @@ class DSRL:
 
     def load_latest(self):
         ck = os.path.join(self.run_dir, "ckpt")
-        st, bs, path, manifest = read_checkpoint_pair(ck, map_location=self.dev, allow_legacy=True)
+        st, bs, path, manifest = read_checkpoint_pair(ck, map_location=self.dev)
         if not hasattr(self, "attempt_id"):
             attempt = new_attempt(self.run_dir, {"entrypoint": "direct_load_latest"}, resume=True)
             self.attempt_id, self.attempt_segment = attempt["attempt_id"], attempt["segment"]
@@ -498,24 +483,13 @@ class DSRL:
         return path
 
     # ---------- main loop ----------
-    def run(self, conds, total, max_hours, eval_every, ckpt_every, crash_at=0):
-        self._budget_eval_state = None
-        self.budget_stop = None
-        try:
-            return self._run_training_loop(conds, total, max_hours, eval_every, ckpt_every, crash_at)
-        except BudgetStopRequested as stop:
-            return finish_stop(self, stop.request)
-
-    def _run_training_loop(self, conds, total, max_hours, eval_every, ckpt_every, crash_at=0):
+    def run(self, conds, total, eval_every, ckpt_every):
         self._t_seg = time.time()
         obs, _ = self.env.reset()
         self._reset_all(obs)
         while True:
-            budget_boundary(self.run_dir)
             es = self.c["env_steps"]
-            wall = self.c["wall_s"] + time.time() - self._t_seg
             if es >= self.c["next_eval"]:
-                self._budget_eval_state = {"counters": dict(self.c), "log_lines": self._line_counts()}
                 tag = self.c["next_eval"]
                 if tag > 0:
                     self.phi_window(self.c["phi_lo"], es)
@@ -527,20 +501,11 @@ class DSRL:
                 print(f"[dsrl] eval @{es}: strict {s['success_strict']:.2f} {s['wilson_ci']} mismatch {s['termination_mismatch']}",
                       flush=True)
                 self.c["next_eval"] += eval_every
-                self._budget_eval_state = None
             if es >= self.c["next_ckpt"] and es > 0:
                 self.c["next_ckpt"] += ckpt_every
                 self.save()
-            if es >= total or wall >= max_hours * 3600:
+            if es >= total:
                 break
-            if time.time() > self.deadline:  # run 層級 watchdog：超過獨占時數 × 2 ÷ 干擾係數就停（不存檔，從最近 checkpoint resume）
-                print(f"[dsrl] watchdog timeout at {es}", flush=True)
-                self.on_timeout()
-                hard_exit(4, "run watchdog timeout")
-            if crash_at and es >= crash_at:
-                print(f"[dsrl] simulated crash at {es}", flush=True)
-                self.on_crash()
-                hard_exit(17, "simulated crash")
             self.train_chunk()
             self.system_log()
             heartbeat(f"env_steps {self.c['env_steps']}")

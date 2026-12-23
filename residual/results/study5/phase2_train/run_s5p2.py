@@ -314,7 +314,7 @@ def main(argv=None):
             (run / "logs/episodes.jsonl").touch()
         every, steps0 = cfg["eval_every"], runner.c["env_steps"]
         t0 = time.time()
-        c = runner.run(conds, total, float("inf"), every, every, 0)
+        c = runner.run(conds, total, every, every)
         wall = time.time() - t0
         if arm == "W":
             status["warmup"] = runner.verify_warmup()

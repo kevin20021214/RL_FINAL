@@ -12,7 +12,6 @@ usage (repo root): scripts/env_sim.sh python \
     results/study3/ronly/run_ronly.py --name <NAME> --run_dir runs/study3/ronly/<NAME> --kit cache/kit_s3ronly_<name>
 """
 import argparse
-import faulthandler
 import json
 import os
 import platform
@@ -254,14 +253,9 @@ def main():
     p.add_argument("--skip-artifact-validation", action="store_true",
                    help="record the directly computed model hash when the historical artifact is unavailable")
     p.add_argument("--init-portable-kit", action="store_true",
-                   help="create a fresh cache/data-only Kit root and the local GPU-lock file")
-    p.add_argument("--dump-stack-after", type=float,
-                   help="diagnostic: dump every Python thread after this many stalled seconds")
+                   help="create a fresh cache/data-only Kit root")
     args = p.parse_args()
     import yaml
-
-    if args.dump_stack_after:
-        faulthandler.dump_traceback_later(args.dump_stack_after, repeat=True)
 
     distribution = TRAINING_DISTRIBUTIONS[args.training_distribution]
     seed = parse(args.name, args.gate, args.training_distribution)
@@ -350,8 +344,6 @@ def main():
             kit.mkdir(parents=True, exist_ok=False)
             (kit / "cache").mkdir()
             (kit / "data").mkdir()
-            (ROOT / "run_state").mkdir(exist_ok=True)
-            (ROOT / "run_state/gpu.lock").touch(exist_ok=True)
         elif not kit.is_dir():
             raise FileNotFoundError(f"resume Kit directory not found: {kit}")
         saved_cfg = yaml.safe_load((run / "config.yaml").read_text())
@@ -400,8 +392,6 @@ def main():
         kit.mkdir(parents=True, exist_ok=False)
         (kit / "cache").mkdir()
         (kit / "data").mkdir()
-        (ROOT / "run_state").mkdir(exist_ok=True)
-        (ROOT / "run_state/gpu.lock").touch(exist_ok=True)
     if not args.resume:
         run.mkdir(parents=True, exist_ok=False)
     gate_threshold = args.gate_threshold if args.gate_threshold is not None else gate["threshold"]
@@ -533,7 +523,7 @@ def main():
                       target_entropy=runner.sac.target_entropy)
         put()
         t0 = time.time()
-        c = runner.run(conds, total, float("inf"), R6.EVERY, R6.EVERY, 0)
+        c = runner.run(conds, total, R6.EVERY, R6.EVERY)
         wall = time.time() - t0
         ev = [json.loads(x) for x in (run / "logs/eval.jsonl").read_text().splitlines()] \
             if (run / "logs/eval.jsonl").exists() else []
@@ -560,7 +550,6 @@ def main():
             status["extension_attempts"][-1].update(stopped="error", end=time.time())
         traceback.print_exc()
     finally:
-        faulthandler.cancel_dump_traceback_later()
         status["checkpoints"] = sorted(int(q.stem[5:]) for q in (run / "ckpt").glob("step_*.pt"))
         status["end"] = time.time()
         put()

@@ -5,8 +5,8 @@ env i holds object i for the whole run (bin1_common.OBJECTS); every reset draws 
 benchmark's layout sampler (bin1_conds.sample), or takes the condition given to reset_to. Differences from the official
 evaluator, all recorded here:
   * Isaac Sim 6.2 / Isaac Lab 3.0 (port62.patch) instead of 5.1 / 2.3; 16 envs in one stage, 16 m apart (the room is 12 x 11 m);
-  * no 1.5 s hold of the initial pose: bin, object and arm start where that hold leaves them (settled.json, measured by
-    sim_check.py settle), and the policy gets the remaining 855 of the 900 steps;
+  * no 1.5 s hold of the initial pose: bin, object and arm start where that hold leaves them (settled.json, measured once in
+    the simulator), and the policy gets the remaining 855 of the 900 steps;
   * the appearance is the canonical one (background 1, orange robot, default light and cameras), set once at start-up;
   * the postmortem / grasp-attempt trackers are switched off: they are diagnostics (the grasp-attempt cap is disabled upstream).
 Unchanged: physics (240 Hz, decimation 8), gains, success / failure / time-limit functions, the 15 deg per step target clamp.
@@ -18,7 +18,7 @@ import sys
 
 import torch
 
-from bin1_common import (ALL_OBJECTS, BENCH_PKG, DECIMATION, HERE, HZ, MAX_JOINT_STEP_RAD, N_ENV, OBJECTS, POLICY_STEPS, T_EP, TASK)
+from bin1_common import ALL_OBJECTS, BENCH_PKG, DECIMATION, HERE, HZ, MAX_JOINT_STEP_RAD, N_ENV, OBJECTS, POLICY_STEPS, T_EP
 
 sys.path.insert(0, str(BENCH_PKG))
 import isaaclab.sim as sim_utils  # noqa: E402
@@ -41,7 +41,7 @@ from bin1_units import SIM_JOINTS  # noqa: E402
 
 OBJ, BIN = ["object_1"], "plastic_bin"
 TIME_SCALE = POLICY_STEPS / (30 * HZ)  # 855 / 900: the official time limit minus the skipped hold
-SETTLED = json.loads((HERE / "settled.json").read_text()) if (HERE / "settled.json").exists() else None
+SETTLED = json.loads((HERE / "settled.json").read_text())
 
 # Diagnostics only (see the module docstring); benchmark_failure and task_success keep their decisions.
 bt._update_grasp_attempts = lambda *a, **k: None
@@ -87,10 +87,9 @@ def reset_bin1(env, env_ids):
         env.layout[i] = c
         op, bp = list(c["obj_pos"]), list(c["bin_pos"])
         oq, bq = rpy_quat((0.0, 0.0, c["obj_yaw"]), dev), rpy_quat(c["bin_rpy"], dev)
-        if SETTLED and not env.raw_layout:  # where the official 1.5 s hold leaves them
-            k = ALL_OBJECTS.index(OBJECTS[i])
-            op[2], bp[2] = SETTLED["obj_z"][k], SETTLED["bin_z"]
-            oq = math_utils.quat_mul(oq[None], torch.tensor([lab_quat(SETTLED["obj_tilt_wxyz"][k])], device=dev))[0]
+        k = ALL_OBJECTS.index(OBJECTS[i])  # where the official 1.5 s hold leaves them
+        op[2], bp[2] = SETTLED["obj_z"][k], SETTLED["bin_z"]
+        oq = math_utils.quat_mul(oq[None], torch.tensor([lab_quat(SETTLED["obj_tilt_wxyz"][k])], device=dev))[0]
         pose["obj"][j] = torch.cat([torch.tensor(op, dtype=torch.float32, device=dev), oq])
         pose["bin"][j] = torch.cat([torch.tensor(bp, dtype=torch.float32, device=dev), bq])
         env._so101_bin_footprint_half_extents[i] = torch.tensor(c["bin_half"], dtype=torch.float32, device=dev)
@@ -104,8 +103,7 @@ def reset_bin1(env, env_ids):
     env._so101_initial_bin_pos_w[ids] = env._so101_failure_bin_pos_w[ids] = pose["bin"][:, :3]
     target = as_torch(robot.data.default_joint_pos)[ids].clone()
     q = target.clone()
-    if SETTLED and not env.raw_layout:
-        q[:] = torch.tensor(SETTLED["robot_q"], device=dev)
+    q[:] = torch.tensor(SETTLED["robot_q"], device=dev)
     _ix(robot, "write_joint_state_to_sim")(position=q, velocity=torch.zeros_like(q), env_ids=ids)
     _ix(robot, "set_joint_position_target")(target=target, env_ids=ids)
 
@@ -250,8 +248,8 @@ class Bin1EnvCfg(bc.So101BenchEnvCfg):
 
 
 class Bin1Env(ManagerBasedRLEnv):
-    def __init__(self, cfg, raw_layout=False, **kw):
-        self.forced, self.layout, self.raw_layout = {}, [None] * cfg.scene.num_envs, raw_layout
+    def __init__(self, cfg, **kw):
+        self.forced, self.layout = {}, [None] * cfg.scene.num_envs
         self.layout_rng = random.Random(f"train:{cfg.seed}")
         super().__init__(cfg, **kw)
         assert list(self.scene["robot"].joint_names) == SIM_JOINTS, self.scene["robot"].joint_names
@@ -264,14 +262,11 @@ class Bin1Env(ManagerBasedRLEnv):
         return self.reset(env_ids=torch.tensor(ids, dtype=torch.int32, device=self.device), seed=seed)
 
 
-def make_env(n_env, seed, raw_layout=False, render_interval=10 ** 6):
+def make_env(n_env, seed):
     assert n_env == N_ENV, "one env per object"
     cfg = Bin1EnvCfg()
     cfg.seed = seed
-    cfg.sim.render_interval = render_interval  # cameras are rendered at chunk boundaries by the trainer, as in T1
+    cfg.sim.render_interval = 10 ** 6  # cameras are rendered at chunk boundaries by the trainer, as in T1
     if dev := os.environ.get("T1RL_SIM_DEVICE"):
         cfg.sim.device = dev
-    return Bin1Env(cfg, raw_layout=raw_layout)
-
-
-__all__ = ["Bin1Env", "Bin1EnvCfg", "make_env", "critic_priv", "TASK"]
+    return Bin1Env(cfg)

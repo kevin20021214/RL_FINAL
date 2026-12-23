@@ -108,7 +108,7 @@ def main():
                       target_entropy=runner.sac.target_entropy)
         put()
         t0 = time.time()
-        c = runner.run(conds, total, float("inf"), R6.EVERY, R6.EVERY, 0)
+        c = runner.run(conds, total, R6.EVERY, R6.EVERY)
         wall = time.time() - t0
         ev = [json.loads(x) for x in (run / "logs/eval.jsonl").read_text().splitlines()] \
             if (run / "logs/eval.jsonl").exists() else []

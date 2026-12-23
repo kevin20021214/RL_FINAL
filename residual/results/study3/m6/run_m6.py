@@ -114,7 +114,7 @@ def main():
         status.update(ready_s=round(time.time() - status["start"], 1), act_dim=n, warmup_decisions=int(runner.warmup))
         put()
         t0 = time.time()
-        c = runner.run(conds, total, float("inf"), EVERY, EVERY, 0)
+        c = runner.run(conds, total, EVERY, EVERY)
         wall = time.time() - t0
         ev = [json.loads(x) for x in (run / "logs/eval.jsonl").read_text().splitlines()] \
             if (run / "logs/eval.jsonl").exists() else []

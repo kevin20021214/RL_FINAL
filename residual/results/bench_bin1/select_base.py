@@ -1,4 +1,4 @@
-"""Pick the frozen SmolVLA by the rule fixed in the plan, from dev results only -> base.json.
+"""Pick the frozen SmolVLA by a fixed rule, from dev results only -> base.json.
   30k checkpoint 15-40 % -> it.  Above 40 % -> the earliest checkpoint inside 15-40 %.  Below 15 % -> stop: 10k more steps on bin episodes, and below 5 %
   after that -> report. usage: python select_base.py runs/bench_bin1/base/dev_005000 ... runs/bench_bin1/base/dev_030000 (one status.json each)
 """
@@ -27,8 +27,6 @@ def choose(rows):
 def main(dirs):
     rows, st = [], {}
     for d in dirs:
-        if not (Path(d) / "status.json").exists():  # skipped by the queue because the 30k result already decides
-            continue
         s = json.loads((Path(d) / "status.json").read_text())
         assert s["stopped"] == "complete" and s["set"] == "dev" and s["summary"]["termination_mismatch"] == 0, d
         step = int(Path(s["checkpoint"]).parent.name)

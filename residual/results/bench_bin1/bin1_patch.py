@@ -20,7 +20,7 @@ from bin1_stages import PRIV, PRIV_DIM, Bin1Cfg, Bin1Machine
 
 
 def Bin1VLAClient(ckpt, log_path, task=TASK, start_timeout=900):
-    """t1rl.rl.vla_client.VLAClient with the server module swapped (same pattern as screen_m1.steps_client)."""
+    """t1rl.rl.vla_client.VLAClient with another server program."""
     from t1rl.app import ROOT, heartbeat
     from t1rl.rl.vla_client import VLAClient
     from t1rl.vla import shm as S
@@ -62,7 +62,6 @@ def evaluate(self, conds, tag):
         done = np.zeros(N, bool)
         for t in range(T_EP):
             if t % D.CH == 0:
-                D.budget_boundary(self.run_dir)
                 img, q, low, *_ = self._observe()
                 _, _, chunk = self._act(img, q, low, deterministic=True)
             obs, r_env = self._step(chunk[:, t % D.CH])

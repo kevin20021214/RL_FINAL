@@ -35,18 +35,6 @@ def load(path=CONST):
     return json.loads(Path(path).read_text())
 
 
-def centre_true(cup_root, K):
-    """cup root [N, 3] (critic_priv cup_pos at step 0) -> cup centre [N, 3]."""
-    return np.asarray(cup_root, float) + np.array(K["cup_centre_rel"])
-
-
-def centre_probe(x_hat, y_hat, K):
-    """probe v1 x and probe_y v1 y estimates of the cup root [N] -> cup centre [N, 3] (z from the table height)."""
-    x = np.asarray(x_hat, float)
-    root = np.stack([x, np.asarray(y_hat, float), np.full_like(x, K["cup_root_z"])], -1)
-    return root + np.array(K["cup_centre_rel"])
-
-
 def ik012(tcp, q, goal, lo, hi):
     """q float [n, >= 5] (joints 3, 4 prescribed), goal [n, 3] -> q with joints 0-2 solved (copy)."""
     q = q.copy()

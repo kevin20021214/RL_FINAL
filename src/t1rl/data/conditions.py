@@ -17,7 +17,6 @@ NARROW = {
     "cup_clearance": (0.08, 0.10),
     "joint_offset": (-0.1, 0.1),
 }
-RANGES = NARROW  # 舊名稱，相容 M2 v1
 WIDENED = ("wall_y", "wall_height", "cup_x", "cup_clearance")
 TABLE_Z, WALL_CENTER_X, WALL_SIZE_Z = 0.74, 0.85, 0.20
 
@@ -30,11 +29,6 @@ def ranges(f: float) -> dict:
             c, h = (lo + hi) / 2, (hi - lo) / 2 * f
             out[k] = (round(c - h, 6), round(c + h, 6))
     return out
-
-
-def norm_distance(c: dict) -> float:
-    """離窄分布中心的正規化距離（L∞）：各維度 |x − 中心| / 窄分布半寬 的最大值；≤ 1 表示在窄分布內。"""
-    return max(abs(c[k] - sum(NARROW[k]) / 2) / ((NARROW[k][1] - NARROW[k][0]) / 2) for k in WIDENED)
 
 
 TRAY_POS = (0.85, -0.345, 0.743)
@@ -76,14 +70,3 @@ def save(path: str, seed: int, conds: list, f: float = 1) -> str:
     with open(path, "w") as fh:
         fh.write(body)
     return hashlib.sha256(body.encode()).hexdigest()
-
-
-def check_ranges_match_cfg(cfg_module) -> None:
-    m = cfg_module
-    RANGES = NARROW
-    assert RANGES["wall_y"] == m.WALL_Y_RANGE and RANGES["wall_height"] == m.WALL_HEIGHT_RANGE
-    assert RANGES["cup_x"] == m.CUP_X_RANGE and RANGES["cup_clearance"] == m.CUP_WALL_CLEARANCE_RANGE
-    assert TABLE_Z == m.TABLE_TOP_Z and WALL_SIZE_Z == m.WALL_SIZE[2] and WALL_CENTER_X == m.WALL_CENTER_X
-    assert TRAY_POS == (m.TRAY_CENTER[0], m.TRAY_CENTER[1], m.TABLE_TOP_Z + m.TRAY_SIZE[2] / 2)
-    assert ROBOT_BASE == m.ROBOT_BASE_POS
-    assert m.EventCfg().reset_robot_joints.params["position_range"] == RANGES["joint_offset"]

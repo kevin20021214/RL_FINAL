@@ -23,11 +23,6 @@ class InterpJointPositionAction(JointPositionAction):
         super().reset(env_ids)
         self._fresh[slice(None) if env_ids is None else env_ids] = True
 
-    def set_prev(self, env_ids, prev: torch.Tensor):
-        """狀態錨定重播用：指定前一個 target（示範記錄的 jpt[t-1]）。"""
-        self._last[env_ids] = prev
-        self._fresh[env_ids] = False
-
     def process_actions(self, actions: torch.Tensor):
         super().process_actions(actions)
         now = self._asset.data.joint_pos[:, self._joint_ids]

@@ -75,9 +75,9 @@ def job(group: str, k: int, pins: dict) -> dict:
     s1 = _one(pins, f"S1h_s{k}")
     stage1 = {"ref_id": f"S1h_s{k}", "ckpt_rel": s1["ckpt_rel"], "ckpt_sha256": s1["ckpt_sha256"]}
     if group == "D":
-        models, part = [{"arm": "D", "checkpoint": _one(pins, f"Dh_s{k}"), "modes": T.PART6C_MODES[:2]}], "6c"
+        models, part = [{"arm": "D", "checkpoint": _one(pins, f"Dh_s{k}"), "modes": T.PART6C_MODES}], "6c"
     elif group == "CD":
-        models = [{"arm": "C", "checkpoint": _one(pins, f"Ch_s{k}"), "modes": T.PART6D_C_MODES[:2]},
+        models = [{"arm": "C", "checkpoint": _one(pins, f"Ch_s{k}"), "modes": T.PART6D_C_MODES},
                   {"arm": "Dlcb05", "checkpoint": _one(pins, f"Dlcb05h_s{k}"), "modes": T.PART6D_DLCB_MODES}]
         part = "6d"
     else:

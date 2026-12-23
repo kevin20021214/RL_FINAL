@@ -242,7 +242,7 @@ def main(argv=None):
         put()
         every = cfg["eval_every"]
         t0 = time.time()
-        c = runner.run(conds, total, float("inf"), every, every, 0)
+        c = runner.run(conds, total, every, every)
         wall = time.time() - t0
         ev = [json.loads(x) for x in (run / "logs/eval.jsonl").read_text().splitlines()] \
             if (run / "logs/eval.jsonl").exists() else []

@@ -1,7 +1,6 @@
-"""SO-101 TCP forward kinematics (batched numpy) and the output-end TCP shift used by the study-3 M1 screen.
+"""SO-101 TCP forward kinematics (batched numpy) and the output-end TCP shift.
 
-shift_x(q, dx) moves the TCP along x; shift(q, d) is the same damped-least-squares loop with a 3-D TCP displacement d instead of (dx, 0, 0), for the
-pushes along -z, +z and (+x -z)/sqrt(2). shift(q, (dx, 0, 0)) == shift_x(q, dx) bit for bit.
+shift(q, d) moves the TCP by the 3-D displacement d with a damped-least-squares loop.
 
 TCP = URDF frame gripper_frame_link, in the env-local frame of critic_priv (x = cup_x direction, larger = farther from the
 base), URDF->env-local transform R_ENV, T_ENV fitted in the first probe (sim gripper body reproduced to 0.0016 mm).
@@ -56,32 +55,8 @@ class TCP:
             M = M @ Rz @ self.O[j + 1]
         return (M[:, :3, 3] @ R_ENV.T + T_ENV).reshape(shp + (3,))
 
-    def shift_x(self, q, dx):
-        """q float32 [n, 6], dx m [n] -> float32 [n, 6] (the pilot's function, unchanged)."""
-        q = np.asarray(q, np.float32)
-        dx = np.asarray(dx, float)
-        out = q.copy()
-        rows = dx != 0
-        if not rows.any():
-            return out
-        x = q[rows, :5].astype(float)
-        # limits widened to the raw target: the policy's own out-of-range targets (first chunk) are never pulled in
-        lo, hi = np.minimum(self.lo, x), np.maximum(self.hi, x)
-        goal = self(x) + np.stack([dx[rows], 0 * dx[rows], 0 * dx[rows]], -1)
-        eye5, eye3 = np.eye(5), LAM ** 2 * np.eye(3)
-        for _ in range(ITERS):
-            p = self(x)
-            e = goal - p
-            if np.abs(e).max() < TOL:
-                break
-            Jm = np.stack([(self(x + H * eye5[k]) - p) / H for k in range(5)], -1)  # [n, 3, 5]
-            Jt = Jm.transpose(0, 2, 1)
-            x = np.clip(x + (Jt @ np.linalg.solve(Jm @ Jt + eye3, e[..., None]))[..., 0], lo, hi)
-        out[rows, :5] = x.astype(np.float32)
-        return out
-
     def shift(self, q, d):
-        """q float32 [n, 6], d m [n, 3] (env-local TCP displacement) -> float32 [n, 6]; shift_x with goal + d."""
+        """q float32 [n, 6], d m [n, 3] (env-local TCP displacement) -> float32 [n, 6]."""
         q = np.asarray(q, np.float32)
         d = np.asarray(d, float).reshape(len(q), 3)
         out = q.copy()

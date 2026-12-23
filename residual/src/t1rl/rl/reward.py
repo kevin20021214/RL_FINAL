@@ -1,7 +1,7 @@
 """Reward 與 PBRS。torch，CPU/GPU 都可。buffer 只存原始 reward，shaping 在取樣時計算。
 
 一筆 DSRL transition = 一次決策：k ≤ 16 個實際執行步、每步原始 reward r_j、起點與終點的階段（與剩餘時間）、
-終止旗標（success / fall / timeout，三者都不 bootstrap）、每步的 first-entry mask。residual 是 k = 1 的特例。
+終止旗標（success / fall / timeout，三者都不 bootstrap）、每步的 first-entry mask。
 
 寫法一（R3 與等價性測試）：r' = Σ γ^j r_j + λ(γ^k Φ' − Φ(s))，Φ' = 1（success）／0（fall、timeout）／Φ(s')。
 寫法二（主）：Q = λΦ(s) + f；target y = Σ γ^j r_j + λγ^k·1[success] + (1 − done)·γ^k·(λΦ(s') + min f_targ − α log π)。
@@ -20,13 +20,6 @@ def discounted_sum(r: torch.Tensor, k: torch.Tensor, gamma: float) -> torch.Tens
 
 def chunk_discount(k: torch.Tensor, gamma: float, dtype=torch.float32) -> torch.Tensor:
     return gamma ** k.to(dtype)
-
-
-def shaped_reward(r, k, phi_s, phi_s2, success, done, gamma, lam=1.0):
-    """寫法一。done = success | fall | timeout。"""
-    gk = chunk_discount(k, gamma, r.dtype)
-    phi_next = torch.where(success, torch.ones_like(phi_s2), torch.where(done, torch.zeros_like(phi_s2), phi_s2))
-    return discounted_sum(r, k, gamma) + lam * (gk * phi_next - phi_s)
 
 
 def critic_target_offset(r, k, success, done, phi_s2, soft_next, gamma, lam=1.0):

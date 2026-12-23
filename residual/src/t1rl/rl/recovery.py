@@ -1,8 +1,7 @@
-"""Crash-safe paired checkpoints and immutable resume evidence (CPU only).
+"""Checkpoint pairs (model + replay buffer) and the resume of a run.
 
 Only a published commits/*.json makes a generation resumable. All model files
 remain available; the newest two verified committed replay files are retained.
-Uncommitted, corrupt and legacy files are never removed by retention.
 """
 import hashlib
 import json
@@ -66,12 +65,8 @@ def _entry_path(ck, entry):
     return path
 
 
-def read_checkpoint_pair(ckpt, map_location="cpu", allow_legacy=False):
-    """Return (model, replay, model_path, manifest), newest verified commit first.
-
-    Legacy is accepted only when the latest step and buffer already agree. A
-    mismatched legacy directory requires the explicit forensic inspection tool.
-    """
+def read_checkpoint_pair(ckpt, map_location="cpu"):
+    """Return (model, replay, model_path, manifest), newest verified commit first."""
     ck = Path(ckpt)
     manifests, errors = [], []
     for path in (ck / "commits").glob("*.json"):
@@ -93,21 +88,13 @@ def read_checkpoint_pair(ckpt, map_location="cpu", allow_legacy=False):
             errors.append(f"{path.name}: {e}")
     if manifests or errors:
         raise RuntimeError("no usable committed checkpoint pair: " + "; ".join(errors))
-    if allow_legacy:
-        models = sorted(ck.glob("step_*.pt"))
-        if models:
-            model, buffer = _load(models[-1], map_location), _load(ck / "buffer.pt", map_location)
-            step = _pair(model, buffer)
-            return model, buffer, str(models[-1]), {"schema_version": 0, "env_steps": step,
-                                                  "format": "legacy_matched_pair"}
-    raise RuntimeError("no committed checkpoint pair; inspect legacy evidence before recovery")
+    raise RuntimeError("no committed checkpoint pair")
 
 
-def save_checkpoint_pair(ckpt, model, buffer, attempt_id=None, fault=None, retain_replays=2):
+def save_checkpoint_pair(ckpt, model, buffer, attempt_id=None, retain_replays=2):
     """Write+verify both files, then atomically publish their immutable manifest.
 
-    fault(stage, path) is used only by CPU interruption tests. A compatibility
-    step_*.pt hardlink is published after commit; readers must use the manifest.
+    A step_*.pt hardlink is published after the commit; readers must use the manifest.
     """
     if retain_replays < 2:
         raise ValueError("at least two replay generations must be retained")
@@ -118,27 +105,22 @@ def save_checkpoint_pair(ckpt, model, buffer, attempt_id=None, fault=None, retai
     commits.mkdir(exist_ok=True)
     fsync_dir(gen.parent)
     fsync_dir(ck)
-    hook = fault or (lambda stage, path: None)
     entries = {}
     for kind, state in (("model", model), ("buffer", buffer)):
         tmp, final = gen / f"{kind}.tmp", gen / f"{kind}.pt"
         with tmp.open("xb") as f:
-            hook(kind + "_writing", tmp)
             torch.save(state, f)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, final)
         fsync_dir(gen)
-        hook(kind + "_written", final)
         entries[kind] = {"path": str(final.relative_to(ck)), "sha256": sha256(final)}
     _pair(_load(gen / "model.pt"), _load(gen / "buffer.pt"))
     manifest = {"schema_version": 1, "generation": gid, "env_steps": step,
                 "attempt_id": attempt_id, "created_at": time.time(), **entries}
-    hook("before_manifest", commits / f"{gid}.json")
     atomic_json(commits / f"{gid}.json", manifest)
-    hook("after_manifest", commits / f"{gid}.json")
     # Never overwrite an older model at a repeated training step. The generation
-    # manifest identifies the authoritative new version; old aliases are evidence.
+    # manifest identifies the authoritative new version.
     alias = ck / f"step_{step:08d}.pt"
     if not alias.exists():
         os.link(gen / "model.pt", alias)
@@ -156,7 +138,7 @@ def _retain_replays(ck, keep):
             _entry_path(ck, m["model"])
             good.append((m["env_steps"], m["created_at"], bp, m))
         except (OSError, ValueError, KeyError):
-            continue  # Fault evidence is never retention garbage.
+            continue
     for _, _, bp, m in sorted(good, reverse=True)[keep:]:
         with (ck / "replay_retention.jsonl").open("a") as f:
             f.write(json.dumps({"event": "retire_committed_replay", "time": time.time(),
@@ -207,7 +189,7 @@ def new_attempt(run_dir, actual_config, resume=False):
 
 
 def archive_resume(run_dir, log_lines, attempt_id, checkpoint):
-    """Publish a complete immutable evidence snapshot before changing canonical logs."""
+    """Copy the logs, then cut them back to the checkpoint."""
     root = Path(run_dir)
     dest = root / "logs" / f"resume_tail_{attempt_id}"
     dest.mkdir(exist_ok=False)

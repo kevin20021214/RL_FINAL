@@ -43,7 +43,7 @@ def train(arm, a, build, **extra):
         r = build(S, str(run))
         r.evaluate = no_eval
         t0 = time.time()
-        counters = r.run([], a.total, float("inf"), PERIOD, B.EVERY)
+        counters = r.run([], a.total, PERIOD, B.EVERY)
         S.status.update(counters=counters, train_wall_s=round(time.time() - t0, 1), nonfinite=B.nonfinite(run))
 
     S.run(body)

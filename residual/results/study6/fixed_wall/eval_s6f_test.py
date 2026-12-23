@@ -80,12 +80,12 @@ def job(group: str, k: int, s5: dict | None = None) -> dict:
                 "checkpoints": [{**_ck(j5, "p600k"), "window": "fixwall"}]}
     if group == "D":
         j5 = s5[f"D_s{k}"]
-        models = [{"arm": "D", "checkpoint": _ck(j5, "p300k"), "modes": T.PART6C_MODES[:2]}]
+        models = [{"arm": "D", "checkpoint": _ck(j5, "p300k"), "modes": T.PART6C_MODES}]
         part, stage1 = "6c", j5["stage1"]
     elif group == "CD":
         jc, jd = s5[f"C_s{k}"], s5[f"Dlcb05_s{k}"]
         assert jc["stage1"] == jd["stage1"] and jd["env_seed"] == 1000 + k
-        models = [{"arm": "C", "checkpoint": _ck(jc, "p300k"), "modes": T.PART6D_C_MODES[:2]},
+        models = [{"arm": "C", "checkpoint": _ck(jc, "p300k"), "modes": T.PART6D_C_MODES},
                   {"arm": "Dlcb05", "checkpoint": _ck(jd, "p300k"), "modes": T.PART6D_DLCB_MODES}]
         part, stage1, j5 = "6d", jc["stage1"], jc
     else:

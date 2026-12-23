@@ -100,7 +100,7 @@ def main():
     p.add_argument("--client_pid", type=int, required=True)
     p.add_argument("--device", default="cuda")
     args = p.parse_args()
-    register(expected_gap_s=600, check=False)
+    register(expected_gap_s=600)
     ch = S.Channel(args.shm)
     policy, pre, post = load(args.ckpt, args.device)
     torch.backends.cudnn.benchmark = False

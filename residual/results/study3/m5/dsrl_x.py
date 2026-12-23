@@ -7,7 +7,7 @@ What differs per variant is the actor's output size / scale, the target entropy 
 OURS -16.5, WIDE -16, RES -18.5) and how a decision becomes the 16 executed targets:
   WIDE      a = w [32], scale 3.5 (study 2: 1.5). Executed = the VLA chunk, as study 2.
   OURS      a = (w [32], a_m [1]), scale 1.5. m = 3 cm * (a_m / 1.5 + 1) = 3 (tanh(u) + 1) cm in (0, 6) cm; the 16
-            executed targets = ik3.TCP.shift(chunk, (m, 0, 0)) (joints 0-4, gripper untouched; the screens' IK).
+            executed targets = ik3.TCP.shift(chunk, (m, 0, 0)) (joints 0-4, gripper untouched).
             m == 0 leaves the chunk bit-identical.
   RES_axxx  a = (w [32], a_r [5]), scale 1.5. r = a_r / 1.5 in (-1, 1)^5; joints 0-4 of the 16 executed targets
             += alpha * r (the same on the 16 steps; gripper untouched). Progressive exploration (USR): in training a

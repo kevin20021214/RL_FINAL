@@ -1,6 +1,6 @@
 """Study 3 M4/M5: one short run (Isaac process, env_isaaclab).
 
-Sequence: launch (the screens' isolation, results/study3/m1_screen/screen_m1.launch, a fresh Kit copy) -> the frozen
+Sequence: launch (results/study3/m1_screen/screen_m1.launch, a fresh Kit copy) -> the frozen
 make_env (16 envs, the study-2 training condition distribution f = 4) -> VLA server on the weak SFT 010000 ->
 dsrl_x.DSRLX (variant) -> the frozen DSRL.run(conds = the 120 development placements, total, eval_every, ckpt_every).
 Writes config.yaml before the environment is built and status.json at the end (counters, wall time, steps/s, NaN / Inf
@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "results/study3/m1_screen"))
-import screen_m1 as M  # noqa: E402  (launch with the fresh Kit copy, read-only GPU lock, shutdown)
+import screen_m1 as M  # noqa: E402  (launch with the fresh Kit copy, shutdown)
 
 CKPT = "results/study2/jobs/s1_sft_n10/training/checkpoints/010000/pretrained_model"
 ARTIFACT = "results/study2/artifacts/selected_weak_sft.json"
@@ -117,7 +117,7 @@ def main():
                       warmup_decisions=int(runner.warmup))
         put()
         t0 = time.time()
-        c = runner.run(conds, args.total, float("inf"), args.eval_every, args.ckpt_every, 0)
+        c = runner.run(conds, args.total, args.eval_every, args.ckpt_every)
         wall = time.time() - t0
         ev = [json.loads(x) for x in (run / "logs/eval.jsonl").read_text().splitlines()] \
             if (run / "logs/eval.jsonl").exists() else []

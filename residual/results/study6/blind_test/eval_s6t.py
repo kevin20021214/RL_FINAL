@@ -3,8 +3,7 @@ eval_s6j, eval_s6ro, eval_s6rc and eval_s6rq import them.
   run_part6a : deterministic actor, one or more checkpoints of one seed (EvalRngGuard + twin actor double-load check);
                tag sft0 = the base model (exact zero head: w = 0, r = 0)
   _run_stoch_models_shared_base : stochastic actor on a frozen stage 1, several gate modes on the same conditions
-               always_on, lcb05 (mean - 0.5 std > 0 over 10 critics, ddof = 1), markov_matched ([seed, cond_id, 6040]),
-               fixed_scale_matched (alpha = p_on * 0.20)
+               always_on, lcb05 (mean - 0.5 std > 0 over 10 critics, ddof = 1)
 make_env_f5b is used unmodified: enable_enhanced_determinism must be False. The SO-101 URDF is checked by urdf_s6
 (sha256 3a65d2d3...). The process ends through M.shutdown(sim, env, client, code) inside finally.
 Success rates go to the result files only, not to stdout or status.json.
@@ -27,26 +26,18 @@ import traceback  # noqa: E402
 import numpy as np  # noqa: E402
 import urdf_s6  # noqa: E402
 
-sys.path.insert(0, str(ROOT / "results/study6/probe_det"))
-from analyze_s6b import ALPHA_RES, MARKOV_SEED_TAG, sample_markov_sequence  # noqa: E402
-
 DEV_REL = "results/study4/conds/f5b_dev_n120.json"
 DEV_SHA_PINNED = "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"
 N_ENV = 16
 SMOKE_N = 16
-MAX_MARKOV_STEPS = 45
 
 PART6C_MODES = (
     ("always_on", "stoch_always_on"),
     ("lcb05", "stoch_lcb05"),
-    ("markov_matched", "stoch_markov_matched"),
-    ("fixed_scale_matched", "stoch_fixed_scale_matched"),
 )
 PART6D_C_MODES = (
     ("always_on", "C_stoch_always_on"),
     ("lcb05", "C_stoch_lcb05"),
-    ("markov_matched", "C_stoch_markov_matched"),
-    ("fixed_scale_matched", "C_stoch_fixed_scale_matched"),
 )
 PART6D_DLCB_MODES = (
     ("always_on", "Dlcb05_stoch_always_on"),
@@ -56,7 +47,6 @@ PART6D_DLCB_MODES = (
 CODE_TO_HASH = (
     "results/study6/blind_test/eval_s6t.py",
     "results/study6/common/urdf_s6.py",
-    "results/study6/probe_det/analyze_s6b.py",
     "results/study5/critic_probe_v2/cp2_core.py",
     "results/study5/phase2_train/dsrl_s5p2.py",
     "results/study4/gate2/dsrl_g2.py",
@@ -80,27 +70,6 @@ def lcb05_pass(a_mat) -> np.ndarray:
     if not np.all(np.isfinite(A)):
         raise ValueError("lcb05_pass received non-finite advantage values")
     return (A.mean(axis=1) - 0.5 * A.std(axis=1, ddof=1)) > 0.0
-
-
-def fixed_scale_alpha(target: dict) -> float:
-    """Compute alpha = p_on * 0.20 and assert parity with frozen target['alpha_fixed_scale']."""
-    p_on = float(target["p_on"])
-    alpha = p_on * ALPHA_RES
-    assert 0.0 <= p_on <= 1.0 and abs(alpha - float(target["alpha_fixed_scale"])) < 1e-12
-    return alpha
-
-
-def build_batch_markov_matrix(ids_c: list[int], seed: int, target: dict, n_env: int = N_ENV,
-                              n_steps: int = MAX_MARKOV_STEPS) -> np.ndarray:
-    """Build deterministic [n_env, n_steps] boolean Markov gate matrix using independent RNG [seed, cond_id, 6040]."""
-    p_init = float(target["p_init"])
-    p11 = float(target["P11_star"])
-    p01 = float(target["P01_star"])
-    assert abs(p_init * p11 + (1.0 - p_init) * p01 - p_init) < 1e-12, "Markov target violates stationary marginal"
-    mat = np.zeros((n_env, n_steps), dtype=bool)
-    for slot, cid in enumerate(ids_c):
-        mat[slot] = sample_markov_sequence(seed, int(cid), n_steps, p_init, p11, p01)
-    return mat
 
 
 def load_dev(root: Path = ROOT) -> tuple[list, str, str]:
@@ -305,7 +274,7 @@ def run_part6a(job: dict, conds: list, cpath: str, csha: str, out: Path, kit_rel
 def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_seed: int, stage1_ref: dict,
                                   model_specs: list[dict], conds: list, cpath: str, csha: str, out: Path,
                                   kit_rel: str, inv_sha: str, smoke: bool):
-    """Shared engine for Part 6C (D: 4 modes) and Part 6D (C: 4 modes + Dlcb05: 2 modes) on one frozen S1_s<k>@300k."""
+    """One or two second-stage models, each with its gate modes, on one frozen S1_s<k>@300k."""
     sys.path.insert(0, str(ROOT / "src"))
     sys.path.insert(0, str(ROOT / "results/study4/gate2"))
     sys.path.insert(0, str(ROOT / "results/study5/critic_probe"))
@@ -369,10 +338,6 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
                 ids_c = [c["id"] for c in batch_conds]
                 assert len(ids_c) == len(ids), "batch/condition bookkeeping mismatch"
                 r.gens = K2.grid_generators(ids_c, r.k_seed, r.N)
-                if r.gate_rule == "markov_matched":
-                    r.batch_markov = build_batch_markov_matrix(ids_c, r.k_seed, r.markov_target, r.N, MAX_MARKOV_STEPS)
-                else:
-                    r.batch_markov = None
                 return self.env.reset_to(state, ids, **kw)
 
             def __getattr__(self, k):
@@ -395,7 +360,6 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
                 raw, _, _ = self.client.wait()
 
                 b = len(self.cur_conds[N_ENV * self.batch: N_ENV * self.batch + self.N])
-                alpha_use = C.ALPHA_RES
                 a_mean = a_std = lcb = None
                 if self.gate_rule == "always_on":
                     on = np.ones(self.N, dtype=bool)
@@ -408,21 +372,15 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
                     a_mean = ad_np.mean(axis=1)[:b].tolist()
                     a_std = ad_np.std(axis=1, ddof=1)[:b].tolist()
                     lcb = (ad_np.mean(axis=1) - 0.5 * ad_np.std(axis=1, ddof=1))[:b].tolist()
-                elif self.gate_rule == "markov_matched":
-                    assert self.m < self.batch_markov.shape[1], f"decision m={self.m} exceeded MAX_MARKOV_STEPS"
-                    on = self.batch_markov[:, self.m].copy()
-                elif self.gate_rule == "fixed_scale_matched":
-                    on = np.ones(self.N, dtype=bool)
-                    alpha_use = float(self.fixed_alpha)
                 else:
                     raise ValueError(f"Unknown gate_rule: {self.gate_rule!r}")
 
-                ex = G2.X.apply_res(raw, a_r.cpu().numpy().astype(np.float64) / C.SCALE, alpha_use, on, C.CH)
+                ex = G2.X.apply_res(raw, a_r.cpu().numpy().astype(np.float64) / C.SCALE, C.ALPHA_RES, on, C.CH)
                 self.dec_log.append({
                     "batch": self.batch,
                     "m": self.m,
                     "gate_rule": self.gate_rule,
-                    "alpha_used": float(alpha_use),
+                    "alpha_used": C.ALPHA_RES,
                     "ddof": 1 if self.gate_rule == "lcb05" else None,
                     "on": on[:b].tolist(),
                     "logp": logp[:b].cpu().tolist(),
@@ -481,7 +439,6 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
             prev_probe = cur_probe.clone()
 
             step = int(runner.c["env_steps"])
-            mk_t = ms.get("markov_target")
             for gate_rule, mode_dir in ms["modes"]:
                 d = out / mode_dir
                 for sub in ("eval", "logs"):
@@ -490,8 +447,6 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
                 runner.gate_rule = gate_rule
                 runner.k_seed = int(seed)
                 runner.cur_conds = conds
-                runner.markov_target = mk_t if gate_rule == "markov_matched" else None
-                runner.fixed_alpha = fixed_scale_alpha(mk_t) if gate_rule == "fixed_scale_matched" else C.ALPHA_RES
                 runner.dec_log = []
                 runner.batch = -1
 
@@ -524,8 +479,7 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
                     "arm": ms["arm"],
                     "mode_dir": mode_dir,
                     "gate_rule": gate_rule,
-                    "alpha_used": float(runner.fixed_alpha),
-                    "markov_target_key": ms.get("markov_target_key") if gate_rule in ("markov_matched", "fixed_scale_matched") else None,
+                    "alpha_used": C.ALPHA_RES,
                     "n": int(summ["n"]),
                     "termination_mismatch": int(summ["termination_mismatch"]),
                     "on_k": int(on_k),
@@ -541,7 +495,7 @@ def _run_stoch_models_shared_base(part_tag: str, job_id: str, seed: int, env_see
                 mode_rec["files"][str((d / "mode_meta.json").relative_to(out))] = sha256_file(d / "mode_meta.json")
                 status["modes"].append(mode_rec)
                 put()
-                print(f"[eval_s6t {part_tag}] {job_id} {mode_dir}: n={summ['n']} mismatch=0 on={on_k}/{dec_n} alpha={runner.fixed_alpha:.4f} wall={wall:.1f}s", flush=True)
+                print(f"[eval_s6t {part_tag}] {job_id} {mode_dir}: n={summ['n']} mismatch=0 on={on_k}/{dec_n} wall={wall:.1f}s", flush=True)
 
         assert stage1.verify(), "stage1 file changed during evaluation"
         status["termination_mismatch"] = tot_mm
