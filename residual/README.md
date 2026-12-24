@@ -8,6 +8,45 @@ find each other through paths relative to their own location. Portability change
 
 Note: This folder does not run inside the main RL_FINAL package. It uses its own copy of `src/t1rl/` (the frozen version that the study 3 runs used), and it needs the SmolVLA checkpoint and the Isaac Kit cache, which are not included.
 
+## Reproducibility contract
+
+Run the repository-level preflight before any GPU job:
+
+```sh
+cd ..
+python scripts/check_reproducibility.py --require-assets
+```
+
+The preflight verifies canonical launcher paths, frozen condition/config hashes, the locked Study 4–6 SFT checkpoint,
+and the full calibration URDF. `src/t1rl/` in this directory is an intentional frozen research snapshot; it must not be
+silently replaced by the root package even when files look duplicated.
+
+The public launch interface is Python-first; invoke it from the repository root after activating `env_isaaclab`:
+
+| Experiment | Command from the repository root |
+|---|---|
+| One gate smoke | `python -m experiments.run_when_gate --gate qadv_floor --seeds 1 --gpu 0 --smoke-steps 2048 --execute` |
+| QADV-floor or DCP-LCB, 1M × 5 seeds | `python -m experiments.run_when_gate --gate <qadv_floor\|dcp_lcb> --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute` |
+| Hard-union training | Add `--training-distribution hard-f5b-union`; invoke once for each gate |
+| Native or RL-unseen evaluation | `python -m experiments.evaluate_when_gate --help` |
+| Study 6 10 cm/far-only training and evaluation | Follow `results/study6/rlood_cup_h10/README_teammate.md` |
+
+The current Hard-union RL-unseen evaluation input is only
+`results/study6/rlood_cup/conds/rlood_cup_n240.json` (SHA256
+`cdc4b0ded6ffe38b99fe01509fb7de992ef313cd07972fafe564de6421e96419`). A loose
+`residual/rlood_cup_n240.json` from an older generation has a different hash and must not be substituted.
+
+Generated data has one role per location:
+
+- `runs/`: training/evaluation artifacts and checkpoints; resumable, not source.
+- `cache/`: Isaac Kit and temporary caches; rebuildable, not source.
+- `../docs/figures/`: generated plots/tables.
+- `results/**/conds/`: frozen condition sets that are source inputs and must retain their hashes.
+- `results/**/DESIGN*.md`, `README*.md`, and analyzers: protocol/provenance source that must remain with the code.
+
+Machine-specific queue scripts are intentionally not part of the public interface. Historical tracked wrappers inside
+frozen study directories remain only for provenance.
+
 ## How the residual works
 
 SmolVLA gives a chunk of 50 joint targets for 6 joints. The robot executes the first 16 targets. The residual changes joints 0–4 of those 16 targets. The gripper (joint 5) and targets 16–49 stay as SmolVLA gives them.
@@ -57,9 +96,15 @@ All versions use these settings:
 
 - The SmolVLA checkpoint. The runners read `results/study2/jobs/s1_sft_n10/training/checkpoints/010000/pretrained_model` and check its sha256 against `results/study2/artifacts/selected_weak_sft.json`.
 - The Isaac Kit cache (`cache/kit/`). Each run uses a fresh copy of it (`--kit`).
-- The shell drivers that queued the runs on the lab machine (GPU ledger, retries, date limits). They hold machine-specific paths.
-- The analysis scripts, the CPU tests, the run folders and the logs.
+- One-off lab queue/recovery scripts (GPU ledger, retries, date limits). A few frozen Study 6 wrappers remain for
+  provenance, but they are not the public launch interface.
+- Generated run folders and logs. Reusable analysis scripts and CPU tests live at the repository root.
 - Every evaluation set except the development placements and the fixed-wall test set of study 6.
+
+The exact weak 10-demo and locked 100-demo checkpoints must be copied from the separately distributed artifact bundle.
+There is no complete fine-tuning recipe in this checkout because the selected LeRobot datasets and SmolVLA base weights
+are not included. The recorded `train_config.json` is useful for training a replacement policy only after those external
+inputs are supplied; replacement weights are not interchangeable with the hash-pinned research checkpoints.
 
 ## How to run one training run
 
@@ -174,8 +219,8 @@ Every variable is sampled independently from a continuous uniform distribution a
 Select it with `T1RL_TRAINING_DISTRIBUTION=hard-f5b-union`. Hard runs receive separate names containing `HARD-F5B`, write below `runs/study4/hard_f5b_training/`, and use the F5-BRIDGE set for native checkpoint evaluation. For example:
 
 ```bash
-T1RL_GPU=4 T1RL_SEED=1 T1RL_GATE_MODE=progressive \
-T1RL_TRAINING_DISTRIBUTION=hard-f5b-union scripts/residual_when_gate_run.sh
+python -m experiments.run_when_gate --gate progressive --seeds 1 --gpu 4 \
+  --training-distribution hard-f5b-union --target 1000000 --execute
 ```
 
 The runner records the selected environment path, SHA-256, exact ranges, and whether frozen conditions are replayed in `config.yaml`. The default remains `original`, so prior Study3 commands and runs do not change. Blind test sets are not included.

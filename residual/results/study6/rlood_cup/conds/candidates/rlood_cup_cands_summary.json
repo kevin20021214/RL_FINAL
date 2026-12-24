@@ -1,0 +1,158 @@
+{
+ "what": "S6 RL-unseen cup positions: item candidates + grasp-point reach + overlap (no rows)",
+ "sets": {
+  "rlood_cup": {
+   "seed": 47003,
+   "cells": 10,
+   "candidates_per_cell": 60,
+   "frozen_per_cell_by_freeze": 40
+  }
+ },
+ "target_per_cell": [
+  40,
+  40,
+  40,
+  18,
+  17,
+  17,
+  17,
+  17,
+  17,
+  17
+ ],
+ "urdf_resolved_path": "/mnt/scratch/rjhuang/RL_FINAL/residual/so101_new_calib.urdf",
+ "urdf_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
+ "files_sha256": {
+  "f5b_rlood_cup_candidates.json": "c06f34e9316138e01c9fee7fc2c3d1fae60a0213714123302c238e9bf1718f81",
+  "f5b_rlood_cup_reach.json": "94fbea6651a1cf459b2b0ecf014c583558d4d1e8a56d50abb960c2589f4e0d08"
+ },
+ "reach_cells": {
+  "0": {
+   "n": 60,
+   "same_pose_ok": 36,
+   "workspace_ok": 60
+  },
+  "1": {
+   "n": 60,
+   "same_pose_ok": 52,
+   "workspace_ok": 60
+  },
+  "2": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "3": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "4": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "5": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "6": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "7": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "8": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  },
+  "9": {
+   "n": 60,
+   "same_pose_ok": 60,
+   "workspace_ok": 60
+  }
+ },
+ "old_sha256": {
+  "f5b_calib_n100": "1f42968aabcd23c2623f3f69136de7d9b7e03bd0cde5a00be64b733fe19d312e",
+  "f5b_dev_n120": "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718",
+  "f5b_dev2_inner_n120": "bf5688a94cdf0fac225feab3cd8938a1ef09c5fe8d6845159d3969a05e248af0",
+  "f5b_probe_n240": "bba209fbf81a543c26a2bb8b3df4848545257e14044df3c3ad2fd3b5e99dfafd",
+  "calib_dev_h160": "3706c772f5c7afc94c8957e1c5aad593a8c919aaec459149c7e579db0b9a1b9b"
+ },
+ "overlap": {
+  "pairs": {
+   "rlood_cup~f5b_calib_n100": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0017401706708956438,
+    "min_linf_full": 0.026885713216972293,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~f5b_dev_n120": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0020810230466495883,
+    "min_linf_full": 0.021983683280234964,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~f5b_dev2_inner_n120": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.003122514084053618,
+    "min_linf_full": 0.026223290817343925,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~f5b_probe_n240": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.002408191880669805,
+    "min_linf_full": 0.028066087375345376,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~calib_dev_h160": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.020302380998292013,
+    "min_linf_full": 0.031651731247494,
+    "near_full": 0,
+    "near_geometry": 0
+   }
+  },
+  "within": {
+   "rlood_cup": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_full": 0.026087507883481853,
+    "min_linf_geometry": 0.002982412166431775,
+    "near_full": 0,
+    "near_geometry": 0
+   }
+  },
+  "zero_overlap": true,
+  "zero_exact": true,
+  "zero_near_full": true,
+  "zero_near_geometry": true,
+  "tol": 0.001,
+  "stop_rule": "zero_exact and zero_near_full (near_geometry recorded, not a stop)"
+ },
+ "code_sha256": {
+  "results/study6/rlood_cup/make_items_s6rc.py": "dad2b2bbda43c59bf2463800f81bfb0620b64b2fccc6e4c46d5f9c94df57d275",
+  "results/study6/conds/conds_s6.py": "78fcfa132da8669bfda7e8af2a76bc78d50db8c1ed78198cb45deb9e56cd23e4"
+ }
+}

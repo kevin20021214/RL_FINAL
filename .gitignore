@@ -51,5 +51,12 @@ dist/
 
 # training run artifacts
 run_state/
+# Local experiment evidence and separately shared Study 6 artifacts.
+.rd/
+/residual/checkpoints/
+/residual/so101_new_calib.urdf
+/residual/rlood_cup_n240.json
+/scripts/*.sh
+/residual/results/study6/gpu_ledger_s6.jsonl
 # Documentation
 docs/
