@@ -22,6 +22,76 @@ The first lines of the script list the conda envs and the downloads. The run tak
 
 The other sections of this file describe the cup task.
 
+## Reproduce the experiments
+
+There are two intentional source boundaries:
+
+- `src/t1rl/` is the main Study 1/2 package.
+- `residual/src/t1rl/` is the frozen Study 3–6 research snapshot. Do not merge or deduplicate it against the main
+  package: keeping the exact snapshot is part of experiment provenance.
+
+The stable public interface is Python-first. Historical shell drivers that are already tracked remain inside frozen study
+snapshots for provenance, but new machine-specific queue scripts are not part of the reproducibility API. The
+machine-readable workflows, frozen hashes, and external assets are in
+[`reproducibility/manifest.json`](reproducibility/manifest.json).
+
+Create the two environments exactly as described in [Setup](#setup), activate `env_isaaclab`,
+then run the source-only preflight:
+
+```sh
+python scripts/check_reproducibility.py --skip-assets
+PYTHONPATH=src python -m pytest -q tests
+```
+
+Before launching a real run, place the separately shared files as shown below and verify every file/hash:
+
+```sh
+python scripts/check_reproducibility.py --require-assets
+```
+
+| External input | Expected location | Verification |
+|---|---|---|
+| Main weak SmolVLA checkpoint | `large_files/checkpoints/smolvla_weak_n10_study2/` | File hashes from `selected_weak_sft.json`, plus two pinned portable metadata variants |
+| Hugging Face cache | `large_files/hf_cache/` | Presence check; the Python launchers force offline mode |
+| Study 4–6 locked SFT checkpoint | `residual/checkpoints/sft_locked/` | Every file is checked against `residual/configs/frozen_sha256.json` |
+| Full SO-101 calibration URDF | `residual/so101_new_calib.urdf` or `$SO101_URDF` | SHA256 `3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c` |
+
+The two published SmolVLA checkpoints are **external artifacts** and are not stored in Git. Obtain the project archive
+from the artifact owner, unpack it at the exact paths above, and run `check_reproducibility.py --require-assets`. The
+weak 10-demo checkpoint is checked file-by-file against
+[`selected_weak_sft.json`](residual/results/study2/artifacts/selected_weak_sft.json); the 100-demo locked checkpoint is
+checked against [`frozen_sha256.json`](residual/configs/frozen_sha256.json). No public download URL is recorded in this
+repository, so a fresh clone without the separately distributed archive is intentionally incomplete.
+
+For the weak checkpoint, model and processor files have one accepted hash. `config.json` and `train_config.json` accept
+either the historical artifact or the recorded portable-path rewrite; both accepted metadata hashes are explicit in the
+manifest and do not relax the `model.safetensors` check.
+
+This repository cannot regenerate those exact checkpoints by itself. Their `train_config.json` files record the
+LeRobot 0.6.0 hyperparameters, and
+[`convert_skillgen_to_lerobot.py`](residual/src/t1rl/data/convert_skillgen_to_lerobot.py) converts a complete SkillGen
+run, but the selected 10-demo and 100-demo LeRobot datasets and the SmolVLA base weights are external. The local
+`large_files/datasets/generated_skillgen_pink_cup/dataset.hdf5` also has no accompanying camera videos and is not either
+published training set. Fine-tuning a replacement model is possible with `lerobot-train --config_path=<train_config>`,
+after installing `lerobot[training]` and supplying a complete dataset/base model, but its weights and baseline score must
+be treated as a new experiment rather than a reproduction of the frozen checkpoint.
+
+The launchers are dry-run by default: inspect their printed commands first, then add `--execute`. A 1M job first trains
+to the original 600k boundary and then resumes the same verified run to 1M.
+
+| Goal | Command from repository root |
+|---|---|
+| Study 2 baseline | `PYTHONPATH=src python -m t1rl.loop.train --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0` |
+| Critic-gate smoke | `python -m experiments.run_when_gate --gate qadv_floor --seeds 1 --gpu 0 --smoke-steps 2048 --execute` |
+| Progressive, QADV-floor, or DCP-LCB; 1M × 5 | `python -m experiments.run_when_gate --gate <progressive\|qadv_floor\|dcp_lcb> --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute` |
+| Hard-union; one policy, 1M × 5 | Add `--training-distribution hard-f5b-union` to the previous command; run once per gate |
+| Native or cross-gate evaluation | `python -m experiments.evaluate_when_gate --help` |
+| Study 6 10 cm/far-only protocol | Follow `residual/results/study6/rlood_cup_h10/README_teammate.md` |
+
+`--gpu` is the physical GPU number; inside the process it is remapped to `cuda:0`. Generated runs, Kit caches,
+checkpoints, figures, and `.rd/` audit receipts are not source code. Final evaluation sets are never used for threshold
+tuning or checkpoint selection.
+
 ## Where to change the RL algorithm
 
 | To do this | Edit this |
@@ -96,63 +166,52 @@ else:
 | `delta-Q` score、LCB、coverage helper、frozen copy | [`residual/src/t1rl/rl/critic_gate.py`](residual/src/t1rl/rl/critic_gate.py) |
 | Proposal、execution gate、replay action、telemetry、evaluation trace | [`residual/results/study3/ronly/dsrl_critic_gate.py`](residual/results/study3/ronly/dsrl_critic_gate.py) |
 | Gate registry、critic initialization、config/resume validation | [`residual/results/study3/ronly/run_ronly.py`](residual/results/study3/ronly/run_ronly.py) |
-| 單一 run launcher | [`scripts/residual_when_gate_run.sh`](scripts/residual_when_gate_run.sh) |
-| 1M×5 idempotent queue | [`scripts/schedule_gate_scale_1m_5seeds.sh`](scripts/schedule_gate_scale_1m_5seeds.sh) |
-| Progressive 1M×5 + paired evaluation pipeline | [`scripts/schedule_primary_comparison_pipeline.sh`](scripts/schedule_primary_comparison_pipeline.sh) |
+| 可重現的 training plan / launcher | [`experiments/run_when_gate.py`](experiments/run_when_gate.py) |
+| Native / cross-gate evaluation launcher | [`experiments/evaluate_when_gate.py`](experiments/evaluate_when_gate.py) |
 | 完成驗證、統計與 curves | [`scripts/summarize_scaled_gate_1m.py`](scripts/summarize_scaled_gate_1m.py) |
 | 三組 direct/evaluation-gate comparison | [`scripts/summarize_primary_gate_comparison.py`](scripts/summarize_primary_gate_comparison.py) |
 | CPU gate tests | [`tests/test_critic_gate.py`](tests/test_critic_gate.py) |
 
 ### 執行方式
 
-先跑 smoke；`T1RL_GATE_STEPS` 只適用 smoke：
+先在 `env_isaaclab` 執行 smoke。沒有 `--execute` 時只印出計畫，不會佔用 GPU：
 
 ```sh
-T1RL_GPU=0 \
-T1RL_SEED=1 \
-T1RL_GATE_MODE=qadv_floor \
-T1RL_GATE_SMOKE=1 \
-T1RL_GATE_STEPS=2048 \
-T1RL_LEGACY_ISAAC_WORKAROUNDS=1 \
-T1RL_USE_BUNDLED_WARP=1 \
-scripts/residual_when_gate_run.sh
+python -m experiments.run_when_gate \
+  --gate qadv_floor --seeds 1 --gpu 0 --smoke-steps 2048 --execute
 ```
 
-正式 QADV-floor 或 DCP-LCB experiment 使用 1M steps × seeds 1–5。Queue 可重入：已完成的 run 會跳過，
-600k checkpoint 會安全接續，缺少的 seed 會從頭建立：
+正式 QADV-floor 或 DCP-LCB experiment 使用 1M steps × seeds 1–5；launcher 會依序跑 seed，並在每個 seed 的
+600k stage 完成後 resume 到 1M：
 
 ```sh
-T1RL_GPU=0 T1RL_SCALE_ARM=qadv_floor scripts/schedule_gate_scale_1m_5seeds.sh
-T1RL_GPU=0 T1RL_SCALE_ARM=dcp_lcb   scripts/schedule_gate_scale_1m_5seeds.sh
+python -m experiments.run_when_gate --gate qadv_floor --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute
+python -m experiments.run_when_gate --gate dcp_lcb   --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute
 ```
 
-手動接續既有 run 時，`T1RL_GATE_RUN` 是相對於 `residual/` 的路徑；新的 Kit cache 不能和舊 attempt 共用：
+手動接續既有 run 時直接使用 frozen runner；`--run_dir` 與 `--kit` 都相對於 `residual/`，且新的 attempt
+必須使用新的 Kit cache：
 
 ```sh
-T1RL_GPU=0 \
-T1RL_SEED=1 \
-T1RL_GATE_MODE=qadv_floor \
-T1RL_GATE_RUN=runs/study3/when_gate_floor/<run-directory> \
-T1RL_GATE_KIT=cache/<new-resume-kit> \
-T1RL_GATE_RESUME=1 \
-T1RL_GATE_EXTEND_TOTAL=1000000 \
-T1RL_LEGACY_ISAAC_WORKAROUNDS=1 \
-T1RL_USE_BUNDLED_WARP=1 \
-scripts/residual_when_gate_run.sh
+cd residual
+python results/study3/ronly/run_ronly.py \
+  --name RONLY-QADV-FLOOR020-R0_s1 \
+  --run_dir runs/study3/when_gate_floor/<run-directory> \
+  --kit cache/<new-resume-kit> \
+  --checkpoint ../large_files/checkpoints/smolvla_weak_n10_study2 \
+  --skip-artifact-validation --gate critic-value-target-floor \
+  --training-distribution original --resume --init-portable-kit --extend-total 1000000
 ```
 
 Pretrained/frozen gates 另外強制要求來源模型與 pinned SHA-256：
 
 ```sh
-T1RL_GATE_MODE=qadv_pretrained \
-T1RL_CRITIC_INIT_MODEL=/absolute/path/to/model.pt \
-T1RL_CRITIC_INIT_SHA256=<sha256> \
-... \
-scripts/residual_when_gate_run.sh
+python -m experiments.run_when_gate --gate qadv_pretrained \
+  --critic-init-model /absolute/path/to/model.pt --critic-init-sha256 <sha256> ...
 ```
 
-可用的 ablation overrides 是 `T1RL_GATE_THRESHOLD`、`T1RL_GATE_HANDOFF_STEPS`、
-`T1RL_GATE_COVERAGE_FLOOR` 與 `T1RL_GATE_BETA`。一旦 override 任一欄位，就必須使用新的 group/run directory，
+可用的 ablation overrides 是 `--gate-threshold`、`--gate-handoff-steps`、`--gate-coverage-floor` 與
+`--gate-beta`。一旦 override 任一欄位，就必須使用新的 group/run directory，
 不可 resume 到設定不同的 run。`run_ronly.py` 會比對 gate metadata、base checkpoint hash 與 critic-init hash並
 fail closed。
 
@@ -243,9 +302,8 @@ Isaac Lab and LeRobot need different torch versions. Thus, the project uses two 
    sha256sum -c SHA256SUMS
    ```
 
-Note: `scripts/env_sim.sh` defaults `HF_HOME` to this repo's `large_files/hf_cache`.
-If your shell already sets `HF_HOME`, that value takes precedence. Use `unset HF_HOME` before launching to use the repo cache.
-To keep the shipped SmolVLM2 tokenizer, also set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`.
+The Python experiment launchers use this repo's `large_files/hf_cache` and force Hugging Face/Transformers offline mode.
+For a direct module invocation, set `HF_HOME`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1` explicitly.
 
 Note: Isaac Lab loads the robot USD from the Isaac Nucleus server.
 One RTX 5090 (32 GB) runs the 16 envs and the SmolVLA server.
@@ -255,13 +313,15 @@ One RTX 5090 (32 GB) runs the 16 envs and the SmolVLA server.
 1. Train the default agent in the study-2 setting (weak SmolVLA start, sparse reward, seed 0):
 
    ```sh
-   scripts/train.sh --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0
+   PYTHONPATH=src python -m t1rl.loop.train \
+     --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0
    ```
 
 2. To evaluate only the start checkpoint, run:
 
    ```sh
-   scripts/train.sh --config configs/study2.yaml --agent zero_noise --eval-only --out runs/start_eval
+   PYTHONPATH=src python -m t1rl.loop.train \
+     --config configs/study2.yaml --agent zero_noise --eval-only --out runs/start_eval
    ```
 
 3. To run the CPU tests, run:
@@ -274,7 +334,7 @@ One RTX 5090 (32 GB) runs the 16 envs and the SmolVLA server.
    direction and coordinate frame used by the pilot experiment:
 
    ```sh
-   scripts/p0.sh --direction 1 0 0 --frame env --out runs/p0_env_x
+   PYTHONPATH=src python -m t1rl.loop.p0 --direction 1 0 0 --frame env --out runs/p0_env_x
    ```
 
    By default this evaluates both checkpoints for three repeats on identical

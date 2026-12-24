@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "project": "RL_FINAL when-to-add residual RL",
+  "source_boundaries": [
+    {"path": "src/t1rl", "role": "Main Study 1/2 package"},
+    {"path": "residual/src/t1rl", "role": "Frozen Study 3-6 snapshot; do not deduplicate against src/t1rl"}
+  ],
+  "workflows": [
+    {
+      "id": "main-study2-train",
+      "working_directory": ".",
+      "command": "PYTHONPATH=src python -m t1rl.loop.train --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0",
+      "required_paths": ["src/t1rl/loop/train.py", "configs/study2.yaml", "configs/sac.yaml", "configs/arms/R0.yaml"]
+    },
+    {
+      "id": "when-gate-smoke",
+      "working_directory": ".",
+      "command": "python -m experiments.run_when_gate --gate qadv_floor --seeds 1 --gpu 0 --smoke-steps 2048 --execute",
+      "required_paths": ["experiments/run_when_gate.py", "residual/results/study3/ronly/run_ronly.py", "residual/results/study3/ronly/dsrl_critic_gate.py", "residual/src/t1rl/rl/critic_gate.py"]
+    },
+    {
+      "id": "when-gate-1m-5seeds",
+      "working_directory": ".",
+      "command": "python -m experiments.run_when_gate --gate dcp_lcb --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute",
+      "required_paths": ["experiments/run_when_gate.py", "residual/results/study3/ronly/run_ronly.py", "residual/results/study3/ronly/check_run_ronly.py"]
+    },
+    {
+      "id": "hard-union-train-1m-5seeds",
+      "working_directory": ".",
+      "command": "python -m experiments.run_when_gate --gate qadv_floor --training-distribution hard-f5b-union --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute",
+      "required_paths": ["experiments/run_when_gate.py", "residual/configs/env_hard_f5b.yaml", "residual/results/study4/conds/f5b_dev_n120.json"]
+    },
+    {
+      "id": "when-gate-native-eval",
+      "working_directory": ".",
+      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --step 1000000 --execute",
+      "required_paths": ["experiments/evaluate_when_gate.py", "residual/results/study3/ronly/eval_cross_gate.py"]
+    },
+    {
+      "id": "hard-union-rlood-native-eval",
+      "working_directory": ".",
+      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --conditions results/study6/rlood_cup/conds/rlood_cup_n240.json --step 1000000 --execute",
+      "required_paths": ["experiments/evaluate_when_gate.py", "residual/results/study6/rlood_cup/conds/rlood_cup_n240.json"]
+    },
+    {
+      "id": "study6-rlood-h10",
+      "working_directory": "residual",
+      "command": "python results/study6/rlood_cup_h10/run_s6rq_train.py --name Aq1000h_s1 --run_dir runs/study6/rlood_cup_h10/train/Aq1000h_s1 --kit cache/kit_s6rq_Aq1000h_s1",
+      "required_paths": ["residual/results/study6/rlood_cup_h10/README_teammate.md", "residual/results/study6/rlood_cup_h10/run_s6rq_train.py", "residual/results/study6/rlood_cup_h10/eval_s6rq.py", "residual/results/study6/rlood_cup_h10/conds/rlood_h10_n240.json"]
+    }
+  ],
+  "entrypoints": [
+    "scripts/check_reproducibility.py",
+    "experiments/run_when_gate.py",
+    "experiments/evaluate_when_gate.py",
+    "src/t1rl/loop/train.py",
+    "residual/results/study3/ronly/run_ronly.py",
+    "residual/results/study3/ronly/eval_cross_gate.py",
+    "residual/results/study6/rlood_cup_h10/run_s6rq_train.py",
+    "residual/results/study6/rlood_cup_h10/eval_s6rq.py"
+  ],
+  "frozen_inputs": [
+    {"path": "residual/configs/env_hard_f5b.yaml", "sha256": "3d43f3b568cb59c4f92c3b0c2a41ba2f9e3ea1908704fe41ca64c54d04d11e62"},
+    {"path": "residual/results/study4/conds/f5b_dev_n120.json", "sha256": "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718"},
+    {"path": "residual/results/study6/rlood_cup/conds/rlood_cup_n240.json", "sha256": "cdc4b0ded6ffe38b99fe01509fb7de992ef313cd07972fafe564de6421e96419"},
+    {"path": "residual/results/study6/rlood_cup_h10/conds/rlood_h10_n240.json", "sha256": "03955fd6b94a530c097143cc1264a305b60a967b1583e5c77a9af8e8ebc4bc70"},
+    {"path": "residual/results/study6/conds/fixwall_test_h180_n240.json", "sha256": "bd5467f600c28780afa7656fc93b83380271a99e046b05c4262221b14fca057a"}
+  ],
+  "external_assets": [
+    {
+      "id": "main-smolvla-checkpoint", "kind": "artifact_files", "path": "residual/results/study2/artifacts/selected_weak_sft.json",
+      "base": "large_files/checkpoints/smolvla_weak_n10_study2", "files_field": "files", "distribution": "external",
+      "allowed_hashes": {
+        "config.json": ["2b417bb0806bb6cc4621998d65cdd67cefc755e0ae62d90c2a35ce85fed04f68", "d796d280d5bb1632d0ab5757b90ee19966d7b870d6bbd5cdb47ab1e3df599080"],
+        "train_config.json": ["45e26d00974e800851a855b79ca35d87faa502f9346a7938325cc874eff90735", "9c2e3982cb9cf8a743b68db4c67c534c35c0a69a391e6fa73f2e5d1777a7c9b7"]
+      },
+      "required_for": ["main-study2-train", "when-gate-smoke", "when-gate-1m-5seeds", "hard-union-train-1m-5seeds", "when-gate-native-eval", "hard-union-rlood-native-eval"]
+    },
+    {
+      "id": "huggingface-cache", "kind": "directory", "path": "large_files/hf_cache",
+      "required_for": ["main-study2-train", "when-gate-smoke", "when-gate-1m-5seeds", "hard-union-train-1m-5seeds"]
+    },
+    {
+      "id": "study6-sft-checkpoint", "kind": "sha256_manifest", "base": "residual", "path": "residual/configs/frozen_sha256.json", "distribution": "external",
+      "include_prefixes": ["checkpoints/sft_locked/"],
+      "required_for": ["study6-rlood-h10"]
+    },
+    {
+      "id": "study6-so101-urdf", "kind": "file", "path": "residual/so101_new_calib.urdf",
+      "sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
+      "environment_variable": "SO101_URDF", "required_for": ["study6-rlood-h10"]
+    }
+  ],
+  "discouraged_paths": [
+    {
+      "path": "residual/rlood_cup_n240.json",
+      "canonical_path": "residual/results/study6/rlood_cup/conds/rlood_cup_n240.json",
+      "reason": "Loose historical copy with a different SHA256; never use it for current Hard-union evaluation."
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+ "what": "S6 RL-unseen cup positions: item freeze summary (no rows)",
+ "seed": 47003,
+ "counts": {
+  "0": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 24
+  },
+  "1": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 8
+  },
+  "2": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "3": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "4": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "5": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "6": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "7": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "8": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  },
+  "9": {
+   "generated": 60,
+   "settle_infeasible": 0,
+   "workspace_unreachable": 0,
+   "same_pose_unreachable": 0
+  }
+ },
+ "per_cell": {
+  "0": 40,
+  "1": 40,
+  "2": 40,
+  "3": 18,
+  "4": 17,
+  "5": 17,
+  "6": 17,
+  "7": 17,
+  "8": 17,
+  "9": 17
+ },
+ "zones": {
+  "inner": 120,
+  "outer": 120
+ },
+ "wall_height_minmax": [
+  0.040269760306252386,
+  0.139697619001708
+ ],
+ "replaced": 0,
+ "overlap": {
+  "pairs": {
+   "rlood_cup~f5b_calib_n100": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.003718271103950177,
+    "min_linf_full": 0.03270951452476678,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~f5b_dev_n120": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.0020810230466495883,
+    "min_linf_full": 0.021983683280234964,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~f5b_dev2_inner_n120": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.003122514084053618,
+    "min_linf_full": 0.02971632901500365,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~f5b_probe_n240": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.002408191880669805,
+    "min_linf_full": 0.028066087375345376,
+    "near_full": 0,
+    "near_geometry": 0
+   },
+   "rlood_cup~calib_dev_h160": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_geometry": 0.020302380998292013,
+    "min_linf_full": 0.036650044667057985,
+    "near_full": 0,
+    "near_geometry": 0
+   }
+  },
+  "within": {
+   "rlood_cup": {
+    "identical": 0,
+    "identical_joint_offset": 0,
+    "identical_wall_y_height": 0,
+    "min_linf_full": 0.031080469148658932,
+    "min_linf_geometry": 0.004719811249936742,
+    "near_full": 0,
+    "near_geometry": 0
+   }
+  },
+  "zero_overlap": true,
+  "zero_exact": true,
+  "zero_near_full": true,
+  "zero_near_geometry": true,
+  "tol": 0.001,
+  "stop_rule": "zero_exact and zero_near_full (near_geometry recorded, not a stop)"
+ },
+ "old_sha256": {
+  "f5b_calib_n100": "1f42968aabcd23c2623f3f69136de7d9b7e03bd0cde5a00be64b733fe19d312e",
+  "f5b_dev_n120": "23fcb2fc5eed35cb322680836818042ffd5052bcc4f5a95a2bd59fb7872a9718",
+  "f5b_dev2_inner_n120": "bf5688a94cdf0fac225feab3cd8938a1ef09c5fe8d6845159d3969a05e248af0",
+  "f5b_probe_n240": "bba209fbf81a543c26a2bb8b3df4848545257e14044df3c3ad2fd3b5e99dfafd",
+  "calib_dev_h160": "3706c772f5c7afc94c8957e1c5aad593a8c919aaec459149c7e579db0b9a1b9b"
+ },
+ "sources": {
+  "results/study6/rlood_cup/conds/candidates/f5b_rlood_cup_candidates.json": "c06f34e9316138e01c9fee7fc2c3d1fae60a0213714123302c238e9bf1718f81",
+  "results/study6/rlood_cup/conds/candidates/f5b_rlood_cup_reach.json": "94fbea6651a1cf459b2b0ecf014c583558d4d1e8a56d50abb960c2589f4e0d08",
+  "runs/study6/rlood_cup/items/settle/f5b_rlood_cup.json": "d8c48ba2cd313ffd14b0828c9fa992d0c73be278988963ba7fec408396377c97",
+  "runs/study6/rlood_cup/items/settle/f5b_rlood_cup_check.json": "25058c938ae769d5398928fffadf38a869c5473c891f452c4d24dddff6cba4f8"
+ },
+ "output": {
+  "rlood_cup_n240.json": "cdc4b0ded6ffe38b99fe01509fb7de992ef313cd07972fafe564de6421e96419"
+ }
+}
