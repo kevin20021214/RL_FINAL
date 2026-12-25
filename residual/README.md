@@ -32,6 +32,22 @@ The gate uses the 10 critics of the RL policy. For each critic i, `d_i = Q_i(s, 
 
 If the gate is closed, the robot executes SmolVLA alone.
 
+### Gate in training
+
+The gate can also decide during RL stage 2. To train and test these models too, set `TRAIN_GATES`:
+
+```bash
+TRAIN_GATES="qadv lcb" scripts/reproduce_bench_gate.sh
+```
+
+| Value | The RL action is used in training if | Tests of each model |
+|---|---|---|
+| `qadv` | mean(d) > 0 | `always`, `mean` |
+| `lcb` | mean(d) - 0.5 · std(d) > 0 | `always`, `lcb05` |
+
+The gate starts after 50,000 env steps and uses the target critics. In 20 % of the decisions that the gate rejects, the RL action is used all the same.
+The models and their tests are in `toothbrush/train_<value>/`. The table at the end compares them with the models that were trained without the gate.
+
 ## Residual RL on the cup task
 Note: This folder does not run inside the main RL_FINAL package. It uses its own copy of `src/t1rl/` (the frozen version that the study 3 runs used), and it needs the SmolVLA checkpoint and the Isaac Kit cache, which are not included.
 

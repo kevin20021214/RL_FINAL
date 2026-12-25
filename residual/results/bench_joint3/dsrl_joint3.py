@@ -12,6 +12,8 @@ actor      below ACTOR_START env steps: teaching only, loss = bc = |tanh(mu) - l
 start      load_taught (offline teaching), prefill (rows of the finished stage 1 run), pretrain (critics only).
 batches    MixBuffer: one half from this run's own rows, one half from all rows.
 critics    target rule, clip and update are stage 1's.
+gate       GATES: the critic gate in training. From ACTOR_START env steps on, a decision executes and stores the policy's action only where mean - beta * std over the
+           target critics of Q(s, a) - Q(s, 0) is above 0, and in TRY of the other decisions, so that they are still tried; else 0 = SmolVLA alone.
 """
 import numpy as np
 import torch
@@ -19,12 +21,14 @@ import torch
 import dsrl_joint2 as J2
 import inputs as I
 from label import label, res_on
+from t1rl.rl.critic_gate import decide
 from teacher import BOUND
 
 D, X = J2.D, J2.X
 W_USED, ACT, ALPHA, stage_on = J2.W_USED, J2.W_USED + J2.R_DIM, J2.ALPHA, J2.stage_on
 ACTOR_START, BC_W = 50_000, 0.1
 LOG_STD = [-2.3] * 5 + [-1.6] + [-2.3] * 5  # at the start of the run; noise 5 moves the gripper, the others move the arm
+GATES, TRY = {"none": None, "qadv": 0.0, "lcb": 0.5}, 0.2  # beta of each gate; share of the rejected decisions that run all the same
 MIX_FULL = 2_000  # own rows (32k env steps) from which on the own half of a batch is complete
 assert ALPHA == BOUND
 
@@ -95,6 +99,8 @@ class SACJ3(J2.SACJ2):
 
 
 class DSRLJoint3(J2.DSRLJoint2):
+    beta = None  # one of GATES; None = no gate in training
+
     def __init__(self, env, client, arm_name, seed, run_dir, device="cuda:0", head=None):
         super().__init__(env, client, arm_name, seed, run_dir, device=device)
         cfg = D.load_cfgs(arm_name)[0]
@@ -148,6 +154,12 @@ class DSRLJoint3(J2.DSRLJoint2):
         img, q, low, priv, stage, rem = super()._observe()
         return img, q, torch.cat([low, low.new_zeros(self.N, I.LOW - I.LOW_DIM)], 1), priv, stage, rem
 
+    def _gate(self, feat, low, stage, a):
+        c = self.inp.critic(low, self.priv, stage)
+        on = decide(self.sac.target(feat, c, a), self.sac.target(feat, c, torch.zeros_like(a)), "lcb", 0.0, self.beta)[0]
+        tried = np.random.default_rng([self.seed, 6, self.c["env_steps"]]).random(self.N) < TRY
+        return on | torch.from_numpy(tried).to(self.dev)
+
     def _act(self, img, q, low, deterministic, during=None):
         S, N, scale = D.S, self.N, self.sac.actor.scale
         self.client.send(img, q, phase=S.PREFIX)
@@ -158,6 +170,8 @@ class DSRLJoint3(J2.DSRLJoint2):
         stage, feat = self.term.machine.stage.to(self.dev), torch.zeros(N, 1, device=self.dev)
         with torch.no_grad():  # a is the executed action, stored in the buffer
             a = torch.where(act_mask(stage, low), self.sac.actor(feat, self.inp.actor(low), generator=self.sac.gen, deterministic=deterministic)[0], 0.0)
+            if self.beta is not None and not deterministic and self.c["env_steps"] >= self.actor_start:
+                a = torch.where(self._gate(feat, low, stage, a)[:, None], a, 0.0)
         an = a.cpu().numpy()
         w = np.zeros((N, D.CHUNK, X.W_DIM), np.float32)
         w[:, :, :W_USED] = an[:, None, :W_USED] / scale

@@ -3,6 +3,8 @@
 #   SmolVLA (trained on the benchmark's demonstrations, then frozen) -> RL on one object that no demonstration shows (purple toothbrush) ->
 #   test with the gate on that object and on 16 objects that SmolVLA knows and RL never saw.
 # Usage: residual/scripts/reproduce_bench_gate.sh      A step whose output folder exists is skipped; delete the folder of a step that failed.
+#   TRAIN_GATES="qadv lcb"   also trains and tests 5 models with each gate in training (about one day more)
+#   SEEDS="1 2"              only these seeds
 # Times on one RTX 5090 (32 GB): about one day (SmolVLA 4 h, preparation 4 h, each of the 5 RL seeds 3 to 4 h with its tests).
 #
 # Before the first run (paths from the root of the repository):
@@ -40,14 +42,23 @@ step $U/teacher toothbrush sim $R/bench_joint3/probe_teacher.py --out $U/teacher
 step $U/pictures toothbrush sim $R/bench_joint3/collect_pose.py --out $U/pictures
 step $U/pose_head.pt sim $R/bench_joint3/pose_head.py --data $U/pictures/rows --rollouts $U/teacher/rows --out $U/pose_head.pt
 step $U/taught.pt sim $R/bench_joint3/teach.py --out $U/taught.pt
-for s in $SEEDS; do
-  step $U/joint3_s$s toothbrush sim $R/bench_joint3/run_joint3.py --seed $s --run_dir $U/joint3_s$s --total 300000 \
-    --head $U/pose_head.pt --taught $U/taught.pt --prior $U/joint2_s1
+models() {  # FOLDER, gate in training, gates in the test: stage 2 and its tests, 128 placements per group
+  for s in $SEEDS; do
+    step $1/joint3_s$s toothbrush sim $R/bench_joint3/run_joint3.py --gate $2 --seed $s --run_dir $1/joint3_s$s --total 300000 \
+      --head $U/pose_head.pt --taught $U/taught.pt --prior $U/joint2_s1
+    step $1/gate/new_s$s toothbrush sim $R/bench_gate/run_gate.py --run_dir $1/joint3_s$s --out $1/gate/new_s$s --gates $3
+    step $1/gate/known_s$s sim $R/bench_gate/run_gate.py --run_dir $1/joint3_s$s --out $1/gate/known_s$s --gates $3
+  done
+}
+models $U none always,lcb05,mean
+
+# 3. Optional: the gate in training as well. Each model is tested without a gate and with its own gate
+G=
+for g in ${TRAIN_GATES:-}; do
+  [ $g = qadv ] && own=mean || own=lcb05
+  models $U/train_$g $g always,$own
+  G="$G $U/train_$g"
 done
 
-# 3. Tests without and with the gate, 128 placements per group, and the table
-for s in $SEEDS; do
-  step $U/gate/new_s$s toothbrush sim $R/bench_gate/run_gate.py --run_dir $U/joint3_s$s --out $U/gate/new_s$s
-  step $U/gate/known_s$s sim $R/bench_gate/run_gate.py --run_dir $U/joint3_s$s --out $U/gate/known_s$s
-done
-sim $R/bench_gate/analyze_gate.py $U
+# 4. The table
+sim $R/bench_gate/analyze_gate.py $U $G
