@@ -72,7 +72,7 @@ The public launch interface is Python-first; invoke it from the repository root 
 | QADV-floor or DCP-LCB, 1M × 5 seeds | `python -m experiments.run_when_gate --gate <qadv_floor\|dcp_lcb> --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute` |
 | Hard-union training | Add `--training-distribution hard-f5b-union`; invoke once for each gate |
 | Native or RL-unseen evaluation | `python -m experiments.evaluate_when_gate --help` |
-| Study 6 10 cm/far-only training and evaluation | Follow `results/study6/rlood_cup_h10/README_teammate.md` |
+| Study 6 10 cm/far-only training and evaluation | `residual/scripts/reproduce_far_cup.sh`; first read [RL on far cups only, 10 cm wall](#rl-on-far-cups-only-10-cm-wall) |
 
 The current Hard-union RL-unseen evaluation input is only
 `results/study6/rlood_cup/conds/rlood_cup_n240.json` (SHA256

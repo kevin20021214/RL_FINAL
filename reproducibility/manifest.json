@@ -46,7 +46,7 @@
       "id": "study6-rlood-h10",
       "working_directory": "residual",
       "command": "python results/study6/rlood_cup_h10/run_s6rq_train.py --name Aq1000h_s1 --run_dir runs/study6/rlood_cup_h10/train/Aq1000h_s1 --kit cache/kit_s6rq_Aq1000h_s1",
-      "required_paths": ["residual/results/study6/rlood_cup_h10/README_teammate.md", "residual/results/study6/rlood_cup_h10/run_s6rq_train.py", "residual/results/study6/rlood_cup_h10/eval_s6rq.py", "residual/results/study6/rlood_cup_h10/conds/rlood_h10_n240.json"]
+      "required_paths": ["residual/scripts/reproduce_far_cup.sh", "residual/results/study6/rlood_cup_h10/run_s6rq_train.py", "residual/results/study6/rlood_cup_h10/eval_s6rq.py", "residual/results/study6/rlood_cup_h10/conds/rlood_h10_n240.json"]
     }
   ],
   "entrypoints": [

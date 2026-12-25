@@ -86,7 +86,7 @@ to the original 600k boundary and then resumes the same verified run to 1M.
 | Progressive, QADV-floor, or DCP-LCB; 1M × 5 | `python -m experiments.run_when_gate --gate <progressive\|qadv_floor\|dcp_lcb> --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute` |
 | Hard-union; one policy, 1M × 5 | Add `--training-distribution hard-f5b-union` to the previous command; run once per gate |
 | Native or cross-gate evaluation | `python -m experiments.evaluate_when_gate --help` |
-| Study 6 10 cm/far-only protocol | Follow `residual/results/study6/rlood_cup_h10/README_teammate.md` |
+| Study 6 10 cm/far-only protocol | `residual/scripts/reproduce_far_cup.sh`; first read [RL on far cups only, 10 cm wall](residual/README.md#rl-on-far-cups-only-10-cm-wall) |
 
 `--gpu` is the physical GPU number; inside the process it is remapped to `cuda:0`. Generated runs, Kit caches,
 checkpoints, figures, and `.rd/` audit receipts are not source code. Final evaluation sets are never used for threshold
