@@ -21,7 +21,7 @@ def parser() -> argparse.ArgumentParser:
                                                "lcb_beta_ablation_1m", "native_1m", "base_only"),
                        default="native_1m")
     value.add_argument("--conditions")
-    value.add_argument("--step", type=int, default=1000000)
+    value.add_argument("--step", type=int, default=1_000_192)
     value.add_argument("--hf-home", type=Path, default=ROOT / "large_files/hf_cache")
     value.add_argument("--external-warp", type=Path)
     value.add_argument("--legacy-isaac-workarounds", action="store_true")
@@ -53,8 +53,6 @@ def main() -> int:
         "--step",
         str(args.step),
         "--init-portable-kit",
-        "--dump-stack-after",
-        "600",
     ]
     if args.conditions:
         command.extend(("--conditions", args.conditions))

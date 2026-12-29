@@ -243,10 +243,6 @@ def main():
 
     block = markdown(training, cross, base)
     (OUT / "SUMMARY.md").write_text("# LCB coefficient ablation\n\n" + block + "\n")
-    results = ROOT / "RESULTS.md"; content = results.read_text()
-    start, end = "<!-- DCP_LCB100_ABLATION_START -->", "<!-- DCP_LCB100_ABLATION_END -->"
-    before, rest = content.split(start, 1); _, after = rest.split(end, 1)
-    results.write_text(before + start + "\n" + block + "\n" + end + after)
     print(f"wrote LCB100 ablation under {OUT}")
 
 

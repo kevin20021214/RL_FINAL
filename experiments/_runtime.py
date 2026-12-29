@@ -60,4 +60,5 @@ def run_commands(commands: list[list[str]], env: dict[str, str], *, execute: boo
     for index, command in enumerate(commands, start=1):
         print(f"[{index}/{len(commands)}] {display_command(command)}", flush=True)
         if execute:
+            Path(env["TMPDIR"]).mkdir(parents=True, exist_ok=True)
             subprocess.run(command, cwd=RESIDUAL_ROOT, env=env, check=True)

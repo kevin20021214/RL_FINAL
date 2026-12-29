@@ -157,12 +157,6 @@ def main() -> None:
     block = markdown(base, rows, aggregate)
     (OUT / "SUMMARY.md").write_text("# Hard-union native evaluation on rlood_cup_n240\n\n" + block + "\n")
 
-    results = ROOT / "RESULTS.md"
-    content = results.read_text()
-    start, end = "<!-- HARD_RLOOD_NATIVE_START -->", "<!-- HARD_RLOOD_NATIVE_END -->"
-    before, rest = content.split(start, 1)
-    _, after = rest.split(end, 1)
-    results.write_text(before + start + "\n" + block + "\n" + end + after)
     print(f"wrote hard-union native rlood summary under {OUT}")
 
 

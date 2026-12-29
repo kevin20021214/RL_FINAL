@@ -7,6 +7,18 @@
   ],
   "workflows": [
     {
+      "id": "bench",
+      "working_directory": ".",
+      "command": "residual/scripts/reproduce_bench_gate.sh",
+      "required_paths": [
+        "residual/scripts/reproduce_bench_gate.sh", "residual/scripts/env_sim.sh", "residual/scripts/env_vla.sh",
+        "residual/results/bench_bin1/port62.patch", "residual/results/bench_bin1/train_bc.sh",
+        "residual/results/bench_bin1/train_bc.py", "residual/results/bench_bin1/run_bin1.py",
+        "residual/results/bench_joint2/run_joint2.py", "residual/results/bench_joint3/run_joint3.py",
+        "residual/results/bench_gate/run_gate.py", "residual/results/bench_gate/analyze_gate.py"
+      ]
+    },
+    {
       "id": "main-study2-train",
       "working_directory": ".",
       "command": "PYTHONPATH=src python -m t1rl.loop.train --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0",
@@ -33,20 +45,20 @@
     {
       "id": "when-gate-native-eval",
       "working_directory": ".",
-      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --step 1000000 --execute",
+      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --step 1000192 --execute",
       "required_paths": ["experiments/evaluate_when_gate.py", "residual/results/study3/ronly/eval_cross_gate.py"]
     },
     {
       "id": "hard-union-rlood-native-eval",
       "working_directory": ".",
-      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --conditions results/study6/rlood_cup/conds/rlood_cup_n240.json --step 1000000 --execute",
+      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --conditions results/study6/rlood_cup/conds/rlood_cup_n240.json --step 1000192 --execute",
       "required_paths": ["experiments/evaluate_when_gate.py", "residual/results/study6/rlood_cup/conds/rlood_cup_n240.json"]
     },
     {
       "id": "study6-rlood-h10",
       "working_directory": "residual",
-      "command": "python results/study6/rlood_cup_h10/run_s6rq_train.py --name Aq1000h_s1 --run_dir runs/study6/rlood_cup_h10/train/Aq1000h_s1 --kit cache/kit_s6rq_Aq1000h_s1",
-      "required_paths": ["residual/results/study6/rlood_cup_h10/README_teammate.md", "residual/results/study6/rlood_cup_h10/run_s6rq_train.py", "residual/results/study6/rlood_cup_h10/eval_s6rq.py", "residual/results/study6/rlood_cup_h10/conds/rlood_h10_n240.json"]
+      "command": "scripts/reproduce_far_cup.sh",
+      "required_paths": ["residual/scripts/reproduce_far_cup.sh", "residual/results/study6/rlood_cup_h10/run_s6rq_train.py", "residual/results/study6/rlood_cup_h10/eval_s6rq.py", "residual/results/study6/rlood_cup_h10/conds/rlood_h10_n240.json"]
     }
   ],
   "entrypoints": [
@@ -67,6 +79,9 @@
     {"path": "residual/results/study6/conds/fixwall_test_h180_n240.json", "sha256": "bd5467f600c28780afa7656fc93b83380271a99e046b05c4262221b14fca057a"}
   ],
   "external_assets": [
+    {"id": "bench-code", "kind": "directory", "path": "large_files/so101_bench/repo/source/so101_bench", "required_for": ["bench"]},
+    {"id": "bench-dataset", "kind": "directory", "path": "large_files/so101_bench/dataset/meta", "required_for": ["bench"]},
+    {"id": "bench-policy", "kind": "directory", "path": "large_files/so101_bench/smolvla_base", "required_for": ["bench"]},
     {
       "id": "main-smolvla-checkpoint", "kind": "artifact_files", "path": "residual/results/study2/artifacts/selected_weak_sft.json",
       "base": "large_files/checkpoints/smolvla_weak_n10_study2", "files_field": "files", "distribution": "external",
@@ -78,7 +93,7 @@
     },
     {
       "id": "huggingface-cache", "kind": "directory", "path": "large_files/hf_cache",
-      "required_for": ["main-study2-train", "when-gate-smoke", "when-gate-1m-5seeds", "hard-union-train-1m-5seeds"]
+      "required_for": ["bench", "study6-rlood-h10", "main-study2-train", "when-gate-smoke", "when-gate-1m-5seeds", "hard-union-train-1m-5seeds", "when-gate-native-eval", "hard-union-rlood-native-eval"]
     },
     {
       "id": "study6-sft-checkpoint", "kind": "sha256_manifest", "base": "residual", "path": "residual/configs/frozen_sha256.json", "distribution": "external",

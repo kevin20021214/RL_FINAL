@@ -193,13 +193,6 @@ def main() -> None:
 
     block = markdown(aggregate)
     (OUT / "SUMMARY.md").write_text("# Study6 fixed-wall test\n\n" + block + "\n")
-    results = ROOT / "RESULTS.md"
-    content = results.read_text()
-    start, end = "<!-- STUDY6_H180_CURRENT_START -->", "<!-- STUDY6_H180_CURRENT_END -->"
-    if start not in content or end not in content:
-        raise ValueError("missing Study6 RESULTS markers")
-    before, rest = content.split(start, 1); _, after = rest.split(end, 1)
-    results.write_text(before + start + "\n" + block + "\n" + end + after)
     print(f"wrote Study6 h180 summary under {OUT}")
 
 

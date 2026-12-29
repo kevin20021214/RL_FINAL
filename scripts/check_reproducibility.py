@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +107,10 @@ def validate_external_assets(root: Path, manifest: dict[str, Any], checks: list[
             finding(checks, "FAIL", "asset-schema", str(asset_id), "external asset entry is malformed")
             continue
         path = repo_path(root, relative)
+        override = os.environ.get(item.get("environment_variable", ""))
+        if override:
+            path = Path(override).expanduser()
+            relative = str(path)
         if kind == "directory":
             finding(checks, "PASS" if path.is_dir() else external_status(required), "external-directory", relative,
                     "directory is present" if path.is_dir() else f"missing external asset: {asset_id}")
@@ -197,12 +202,17 @@ def validate_discouraged(root: Path, manifest: dict[str, Any], checks: list[dict
                     f"{item.get('reason')} Canonical: {item.get('canonical_path')}")
 
 
-def run(root: Path, manifest_path: Path, require_assets: bool, skip_assets: bool) -> dict[str, Any]:
+def run(root: Path, manifest_path: Path, require_assets: bool, skip_assets: bool, workflow=None) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text())
     checks: list[dict[str, Any]] = []
     if manifest.get("schema_version") != 1:
         finding(checks, "FAIL", "schema-version", str(manifest_path), "expected schema_version 1")
-    validate_workflows(root, manifest, checks)
+    ids = validate_workflows(root, manifest, checks)
+    if workflow is not None:
+        assets = [a for a in manifest["external_assets"] if workflow in a["required_for"]]
+        if workflow not in ids or not assets:
+            finding(checks, "FAIL", "workflow", workflow, "unknown workflow or missing asset list")
+        manifest["external_assets"] = assets
     validate_entrypoints(root, manifest, checks)
     validate_frozen_inputs(root, manifest, checks)
     if skip_assets:
@@ -221,6 +231,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--require-assets", action="store_true")
+    parser.add_argument("--workflow", help="Limit external checks to a workflow ID in the manifest")
     parser.add_argument("--skip-assets", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -228,7 +239,7 @@ def main() -> int:
         parser.error("--require-assets and --skip-assets are mutually exclusive")
     root = args.root.resolve()
     manifest = (args.manifest or root / "reproducibility/manifest.json").resolve()
-    report = run(root, manifest, args.require_assets, args.skip_assets)
+    report = run(root, manifest, args.require_assets, args.skip_assets, args.workflow)
     if args.json:
         print(json.dumps(report, indent=2))
     else:

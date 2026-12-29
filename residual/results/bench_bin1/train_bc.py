@@ -1,5 +1,4 @@
-"""lerobot-train for the BC SmolVLA (T1 recipe, launched by train_bc.sh). The only change: one AV1 decoder thread per video. PyAV's default opens
-one per CPU core in every worker (48 here), which is slower and eats this account's 2048-task limit."""
+"""Train SmolVLA with one decoder thread per video to bound worker CPU usage."""
 import av
 
 _open = av.open

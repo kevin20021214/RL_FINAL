@@ -103,38 +103,6 @@ def main() -> None:
 
     # Replace only the preregistered pending marker; this keeps the long-lived
     # experiment record synchronized without touching any other prose.
-    results_path = Path(__file__).resolve().parents[1] / "RESULTS.md"
-    pending = "本節數值在 queue 完成前保持 pending，避免用部分 seeds 下結論。"
-    if results_path.is_file() and pending in results_path.read_text():
-        per_seed = []
-        for seed in range(1, 6):
-            a, g = always[seed], gated[seed]
-            per_seed.append(
-                f"| {seed} | {pct(a['success_strict'])} | {pct(g['success_strict'])} | "
-                f"{100 * (g['success_strict'] - a['success_strict']):+.1f} pp | "
-                f"{pct(g['gate_on'])} |"
-            )
-        mean_delta = statistics.mean(deltas)
-        direction = (
-            "平均方向支持部署時使用 frozen critic gate，但 n=5 且仍是 development conditions，不能當作 held-out 結論。"
-            if mean_delta > 0 else
-            "平均方向不支持部署時使用這個 frozen critic gate；固定 scorer 的拒絕沒有轉化為較高成功率。"
-            if mean_delta < 0 else
-            "平均成功率相同；需要看 condition gains/losses 與 intervention reduction，而不能宣稱 gate 改善成功率。"
-        )
-        generated = "\n".join([
-            "### 13.1 結果（queue 自動回填）", "",
-            "| Seed | Always residual | Frozen QADV > 0 | Gated − always | Gated residual-on |",
-            "|---:|---:|---:|---:|---:|", *per_seed, "",
-            f"五-seed mean ± sample SD：always `{pct(by_gate['always']['success_mean'])} ± "
-            f"{pct(by_gate['always']['success_sd'])}`；frozen QADV `{pct(by_gate['frozen_qadv_000']['success_mean'])} ± "
-            f"{pct(by_gate['frozen_qadv_000']['success_sd'])}`；paired mean difference `{100 * mean_delta:+.1f} pp`。",
-            f"Frozen gate 的 actual residual-on 為 `{pct(by_gate['frozen_qadv_000']['gate_on_mean'])} ± "
-            f"{pct(by_gate['frozen_qadv_000']['gate_on_sd'])}`；600 個 matched seed-condition pairs 中有 "
-            f"{gains} 個 fail→success、{losses} 個 success→fail。", "",
-            direction,
-        ])
-        results_path.write_text(results_path.read_text().replace(pending, generated, 1))
     print(f"wrote frozen-score gate ablation summary under {root}")
 
 

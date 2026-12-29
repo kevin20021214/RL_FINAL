@@ -241,7 +241,7 @@ def markdown(conds: dict, aggregate: dict, out: Path) -> str:
     return "\n".join(lines)
 
 
-def write_outputs(eval_root: Path, cond_path: Path, out: Path, update_results: bool) -> None:
+def write_outputs(eval_root: Path, cond_path: Path, out: Path) -> None:
     conds, policy_rows, episode_rows = load_matrix(eval_root, cond_path)
     aggregate, cell_rows = summarize(conds, policy_rows, episode_rows)
     out.mkdir(parents=True, exist_ok=True)
@@ -284,17 +284,6 @@ def write_outputs(eval_root: Path, cond_path: Path, out: Path, update_results: b
 
     block = markdown(conds, aggregate, out)
     (out / "STUDY4_F5B_SUMMARY.md").write_text("# Study4 F5-BRIDGE evaluation\n\n" + block + "\n")
-    if update_results:
-        results = ROOT / "RESULTS.md"
-        content = results.read_text()
-        start, end = "<!-- STUDY4_F5B_START -->", "<!-- STUDY4_F5B_END -->"
-        if start not in content or end not in content:
-            raise ValueError("missing Study4 RESULTS markers")
-        before, rest = content.split(start, 1)
-        _, after = rest.split(end, 1)
-        content = before + start + "\n" + block + "\n" + end + after
-        content = content.replace("更新日期：2026-12-09", "更新日期：2026-12-10", 1)
-        results.write_text(content)
 
 
 def main() -> None:
@@ -302,9 +291,8 @@ def main() -> None:
     parser.add_argument("--eval-root", type=Path, required=True)
     parser.add_argument("--conditions", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--update-results", action="store_true")
     args = parser.parse_args()
-    write_outputs(args.eval_root.resolve(), args.conditions.resolve(), args.out.resolve(), args.update_results)
+    write_outputs(args.eval_root.resolve(), args.conditions.resolve(), args.out.resolve())
     print(f"wrote Study4 F5-BRIDGE summary under {args.out.resolve()}")
 
 

@@ -21,24 +21,13 @@ export PYTHONPYCACHEPREFIX="$MAIN/cache/pycache"
 # by a non-interactive user service, so acknowledge it explicitly here; the
 # agreement URL is printed by Isaac Sim when this variable is not set.
 export OMNI_KIT_ACCEPT_EULA="${OMNI_KIT_ACCEPT_EULA:-YES}"
-# Non-interactive launchers (systemd/cron) do not source the user's shell and
-# therefore usually have no `conda` on PATH. Resolve the installation once,
-# while still allowing another installation to be selected explicitly.
-CONDA_EXE="${T1RL_CONDA_EXE:-$(command -v conda 2>/dev/null || true)}"
-if [[ -z "$CONDA_EXE" ]]; then
-    for candidate in /mnt/lab-home/rjhuang/miniconda3/bin/conda /mnt/home/rjhuang/miniconda3/bin/conda; do
-        if [[ -x "$candidate" ]]; then
-            CONDA_EXE="$candidate"
-            break
-        fi
-    done
-fi
+CONDA_EXE="${T1RL_CONDA_EXE:-${CONDA_EXE:-$(type -P conda)}}"
 if [[ -z "$CONDA_EXE" || ! -x "$CONDA_EXE" ]]; then
     echo "Unable to find conda; set T1RL_CONDA_EXE to its absolute path." >&2
     exit 127
 fi
 eval "$("$CONDA_EXE" shell.bash hook)"
-conda activate "${T1RL_CONDA_ENV:-env_isaaclab}"
+conda activate "${T1RL_CONDA_ENV:-env_isaaclab}" || exit 1
 # 外層 shell 可能已把 env_isaaclab/bin 放在 PATH 最前面，activate 後要把本環境放回最前面
 export PATH="$CONDA_PREFIX/bin:$PATH"
 exec "$@"

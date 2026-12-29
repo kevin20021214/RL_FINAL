@@ -50,10 +50,11 @@ def pct(value: float) -> str:
     return f"{100 * value:.1f}%"
 
 
-def complete_training_run(group: str, seed: int) -> Path:
+def complete_training_run(group: str, seed: int, run_root: Path | None) -> Path:
     spec = GROUPS[group]
     valid = []
-    for run in (ROOT / spec["base"]).glob(f"{spec['prefix']}_s{seed}_*"):
+    base = run_root / spec["key"] if run_root else ROOT / spec["base"]
+    for run in base.glob(f"{spec['prefix']}_s{seed}_*"):
         sf, cf = run / "status.json", run / "config.yaml"
         if not sf.is_file() or not cf.is_file():
             continue
@@ -65,6 +66,8 @@ def complete_training_run(group: str, seed: int) -> Path:
             valid.append(run)
     if not valid:
         raise FileNotFoundError(f"no complete {group} 1M run for seed {seed}")
+    if run_root and len(valid) > 1:
+        raise ValueError(f"multiple complete runs for {group} seed {seed} in {base}")
     return max(valid, key=lambda path: path.stat().st_mtime)
 
 
@@ -79,13 +82,13 @@ def eval_records(run: Path) -> list[dict]:
     return rows
 
 
-def training_summary(update_results: bool = True) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+def training_summary(run_root: Path | None, out: Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
     rows, curve_rows, curves = [], [], {}
     for group, spec in GROUPS.items():
         group_curves = []
         for seed in range(1, 6):
-            run = complete_training_run(group, seed)
+            run = complete_training_run(group, seed, run_root)
             records = eval_records(run)
             values = np.asarray([record["success_strict"] for record in records], dtype=float)
             group_curves.append(values)
@@ -96,13 +99,13 @@ def training_summary(update_results: bool = True) -> None:
                 with np.load(trace, allow_pickle=False) as z:
                     final_on = float(z["on"].mean())
             rows.append({"group": group, "training_policy": spec["label"], "seed": seed,
-                         "run_dir": str(run.relative_to(ROOT)), "final_success": float(values[-1]),
+                         "run_dir": str(run), "final_success": float(values[-1]),
                          "auc_0_1m": float(np.trapz(values, POINTS) / 1_000_000),
                          "best_success": float(values[best]), "best_step": int(POINTS[best]),
                          "native_final_eval_on": final_on})
             curve_rows.extend({"group": group, "training_policy": spec["label"], "seed": seed,
                                "eval_point": int(point), "success_strict": float(value),
-                               "run_dir": str(run.relative_to(ROOT))}
+                               "run_dir": str(run)}
                               for point, value in zip(POINTS, values))
         curves[group] = np.stack(group_curves)
     metrics = ("final_success", "auc_0_1m", "best_success", "native_final_eval_on")
@@ -110,10 +113,10 @@ def training_summary(update_results: bool = True) -> None:
                          for key in metrics} for group in GROUPS}
     payload = {"created_at": time.time(), "protocol": "paired_1M_x_5_seeds", "step": STEP,
                "groups": aggregate, "runs": rows}
-    (OUT / "training_summary.json").write_text(json.dumps(payload, indent=2) + "\n")
-    with (OUT / "training_per_seed.csv").open("w", newline="") as handle:
+    (out / "training_summary.json").write_text(json.dumps(payload, indent=2) + "\n")
+    with (out / "training_per_seed.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
-    with (OUT / "training_curves.csv").open("w", newline="") as handle:
+    with (out / "training_curves.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(curve_rows[0])); writer.writeheader(); writer.writerows(curve_rows)
 
     fig, ax = plt.subplots(figsize=(8.5, 5.4), constrained_layout=True)
@@ -128,8 +131,8 @@ def training_summary(update_results: bool = True) -> None:
     ax.set_xticks(np.arange(0, 1001, 100)); ax.set_yticks(np.arange(0, 1.01, 0.1))
     ax.grid(True, color="#d9d9d9", linewidth=0.7, alpha=0.75)
     ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False, loc="lower right")
-    fig.savefig(OUT / "training_comparison_1m_5seeds.png", dpi=200)
-    fig.savefig(OUT / "training_comparison_1m_5seeds.pdf"); plt.close(fig)
+    fig.savefig(out / "training_comparison_1m_5seeds.png", dpi=200)
+    fig.savefig(out / "training_comparison_1m_5seeds.pdf"); plt.close(fig)
 
     lines = ["| Training policy | Seeds | 1M final | 0–1M AUC | Best dev | Native 1M eval on |",
              "|---|---:|---:|---:|---:|---:|"]
@@ -141,54 +144,11 @@ def training_summary(update_results: bool = True) -> None:
                      f"{pct(a['best_success']['sample_sd'])} | {pct(a['native_final_eval_on']['mean'])} ± "
                      f"{pct(a['native_final_eval_on']['sample_sd'])} |")
     lines += ["", "三組現在使用完全相同的 seeds 1–5、1M budget 與 evaluation grid。Primary 仍是 fixed 1M final；best-dev 只作診斷。",
-              "", "![Paired primary training curves](docs/figures/primary_gate_comparison/training_comparison_1m_5seeds.png)"]
-    (OUT / "TRAINING_SUMMARY.md").write_text("# Primary training comparison\n\n" + "\n".join(lines) + "\n")
-    if not update_results:
-        return
-    results = ROOT / "RESULTS.md"; content = results.read_text()
-    progressive = aggregate["RONLY-R0"]
-    old_row = "| Progressive baseline | 3 | 77.5 ± 3.6% | 66.1 ± 3.4% | 100.0% |"
-    new_row = (f"| Progressive baseline | 5 | {pct(progressive['final_success']['mean'])} ± "
-               f"{pct(progressive['final_success']['sample_sd'])} | {pct(progressive['auc_0_1m']['mean'])} ± "
-               f"{pct(progressive['auc_0_1m']['sample_sd'])} | 100.0% |")
-    if old_row in content:
-        content = content.replace(old_row, new_row, 1)
-    elif new_row not in content:
-        raise ValueError("cannot locate current or legacy Progressive summary row in RESULTS.md")
-    content = content.replace(
-        "前 3 組只有 3 seeds、後 2 組有 5 seeds，因此跨組 mean 是候選排序，不是完整 paired significance test。",
-        "Progressive、QADV-floor、DCP-LCB 都使用 paired seeds 1–5；scratch-QADV 與 UNC-high 仍只有 3 seeds。",
-        1,
-    )
-    content = content.replace(
-        "相對 3-seed progressive 也仍需 held-out confirmation。",
-        "三組雖已完成 paired 5-seed comparison，仍需 held-out confirmation。",
-        1,
-    )
-    content = content.replace(
-        "原始 scratch-QADV 的明顯 failure mode；因 progressive 仍只有 3 seeds，不能據此宣稱顯著優於 baseline。",
-        "原始 scratch-QADV 的明顯 failure mode；是否優於 baseline 仍需在 held-out conditions 確認。",
-        1,
-    )
-    content = content.replace(
-        "1. QADV-floor 與 DCP-LCB 已有 5 paired seeds，但 progressive 與原始 QADV/UNC 仍只有 3 seeds；跨組比較不完全平衡。",
-        "1. Progressive、QADV-floor、DCP-LCB 已有 5 paired seeds；原始 scratch-QADV/UNC 仍只有 3 seeds，且所有 training curves 都來自同一 development set。",
-        1,
-    )
-    content = content.replace(
-        "| Progressive / scratch-QADV / UNC-high | 完成，1M×3 | 原始 training timing | critic 是否應從第一次 update 接管？ |",
-        "| Progressive / scratch-QADV / UNC-high | Progressive 1M×5；其餘 1M×3 | 原始 training timing | critic 是否應從第一次 update 接管？ |",
-        1,
-    )
-    marker = "<!-- PRIMARY_TRAINING_1M5_PENDING -->"
-    if marker in content:
-        content = content.replace(marker, "\n".join(lines), 1)
-    elif "![Paired primary training curves]" not in content:
-        raise ValueError(f"missing RESULTS marker and generated training block: {marker}")
-    results.write_text(content)
+              "", "![Paired primary training curves](training_comparison_1m_5seeds.png)"]
+    (out / "TRAINING_SUMMARY.md").write_text("# Primary training comparison\n\n" + "\n".join(lines) + "\n")
 
 
-def evaluation_summary(eval_root: Path = EVAL_ROOT, out: Path = OUT, update_results: bool = True,
+def evaluation_summary(eval_root: Path = EVAL_ROOT, out: Path = OUT,
                        fallback_eval_root: Path | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     rows, conditions = [], []
@@ -222,7 +182,7 @@ def evaluation_summary(eval_root: Path = EVAL_ROOT, out: Path = OUT, update_resu
                              "n": summary["n"], "gate_on": float(z["on"].mean()),
                              "q_adv": float(z["q_adv"].mean()), "q_unc": float(z["q_unc"].mean()),
                              "termination_mismatch": summary["termination_mismatch"],
-                             "run_dir": str(policy_dir.relative_to(ROOT))})
+                             "run_dir": str(policy_dir)})
             conditions.extend({"source_group": group, "policy": policy, "seed": seed,
                                "evaluation_gate": gate, "cond": episode["cond"],
                                "success": int(episode["outcome"] == "strict"),
@@ -292,43 +252,26 @@ def evaluation_summary(eval_root: Path = EVAL_ROOT, out: Path = OUT, update_resu
             values = aggregate[group][gate]["paired_success_delta_vs_always"]
             cells.append(f"{100*statistics.mean(values):+.1f} pp ({', '.join(f'{100*x:+.1f}' for x in values)})")
         lines.append(f"| {spec['label']} | " + " | ".join(cells) + " |")
-    try:
-        plot_rel = (out / "evaluation_gate_comparison_1m_5seeds.png").relative_to(ROOT)
-    except ValueError:
-        plot_rel = out / "evaluation_gate_comparison_1m_5seeds.png"
+    plot_rel = "evaluation_gate_comparison_1m_5seeds.png"
     lines += ["", "這是 evaluation-only comparison，不會更新 actor/critic，也不代表使用該 gate 訓練會得到同一 policy。",
               "", f"![Primary evaluation gate comparison]({plot_rel})"]
-    if update_results:
-        results = ROOT / "RESULTS.md"; content = results.read_text()
-        marker = "<!-- PRIMARY_EVAL_GATE_1M5_PENDING -->"
-        if marker in content:
-            content = content.replace(marker, "\n".join(lines), 1)
-        elif "![Primary evaluation gate comparison]" not in content:
-            raise ValueError(f"missing RESULTS marker and generated evaluation block: {marker}")
-        start, end = "<!-- PRIMARY_PIPELINE_STATUS_START -->", "<!-- PRIMARY_PIPELINE_STATUS_END -->"
-        if start in content and end in content:
-            before, rest = content.split(start, 1); _, after = rest.split(end, 1)
-            complete = ("狀態：Progressive baseline、QADV-floor、DCP-LCB 均已完成 1M×5；三組 training comparison "
-                        "與 15-policy × 3 deployment-gate evaluation matrix 均已完成，目前沒有執行中的本研究 service。")
-            content = before + start + complete + end + after
-        results.write_text(content)
     (out / "EVALUATION_GATE_SUMMARY.md").write_text("# Primary evaluation-gate comparison\n\n" + "\n".join(lines) + "\n")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("training", "evaluation"), required=True)
+    parser.add_argument("--run-root", type=Path, help="Directory containing progressive, qadv_floor and dcp_lcb")
     parser.add_argument("--eval-root", type=Path, default=EVAL_ROOT)
     parser.add_argument("--fallback-eval-root", type=Path)
     parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--no-update-results", action="store_true")
     args = parser.parse_args()
     if args.mode == "training":
-        training_summary(not args.no_update_results)
-        destination = OUT
+        destination = args.out.resolve()
+        training_summary(args.run_root, destination)
     else:
         fallback = args.fallback_eval_root.resolve() if args.fallback_eval_root is not None else None
-        evaluation_summary(args.eval_root.resolve(), args.out.resolve(), not args.no_update_results, fallback)
+        evaluation_summary(args.eval_root.resolve(), args.out.resolve(), fallback)
         destination = args.out.resolve()
     print(f"wrote primary {args.mode} comparison under {destination}")
 

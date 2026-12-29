@@ -289,14 +289,6 @@ def main() -> None:
 
     block = make_markdown(data)
     (OUT / "SUMMARY.md").write_text("# Study4 hard-union training\n\n" + block + "\n")
-    results = ROOT / "RESULTS.md"; content = results.read_text()
-    start, end = "<!-- STUDY4_HARD_TRAINING_START -->", "<!-- STUDY4_HARD_TRAINING_END -->"
-    if start not in content or end not in content:
-        raise ValueError("missing Study4 hard-training RESULTS markers")
-    before, rest = content.split(start, 1); _, after = rest.split(end, 1)
-    content = before + start + "\n" + block + "\n" + end + after
-    content = content.replace("更新日期：2026-12-10", "更新日期：2026-12-13", 1)
-    results.write_text(content)
     print(f"wrote Study4 hard-training summary under {OUT}")
 
 

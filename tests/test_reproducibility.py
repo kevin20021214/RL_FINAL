@@ -1,4 +1,7 @@
 import json
+import argparse
+import runpy
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -78,3 +81,38 @@ def test_when_gate_dry_run_plans_600k_then_1m_without_launching():
     assert "DRY RUN: 1 seed(s), 2 stage(s)" in completed.stdout
     assert "--extend-total 1000000" in completed.stdout
     assert "--execute" not in completed.stdout
+
+
+def test_launch_plans_match_runner_parsers(monkeypatch):
+    """Exercise actual CLI parsing and stop before Isaac or any output writes."""
+    import pytest
+
+    class Parsed(Exception):
+        pass
+
+    parse_args = argparse.ArgumentParser.parse_args
+
+    def capture(parser, *args, **kwargs):
+        raise Parsed(parse_args(parser, *args, **kwargs))
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", capture)
+    monkeypatch.chdir(ROOT / "residual")
+    monkeypatch.syspath_prepend(str(ROOT / "residual/src"))
+    for workflow in json.loads(MANIFEST.read_text())["workflows"]:
+        argv = shlex.split(workflow["command"])
+        if argv[:2] != ["python", "-m"] or not argv[2].startswith("experiments."):
+            continue
+        argv.remove("--execute")
+        plan = subprocess.check_output([sys.executable, *argv[1:]], cwd=ROOT, text=True)
+        commands = plan.splitlines()[1:]
+        assert commands
+        for line in commands:
+            runner = shlex.split(line)[3:]
+            monkeypatch.setattr(sys, "argv", runner)
+            with pytest.raises(Parsed) as result:
+                runpy.run_path(runner[0], run_name="__main__")
+            args = result.value.args[0]
+            if hasattr(args, "step"):
+                assert args.step == 1_000_192
+            else:
+                assert not args.skip_artifact_validation
