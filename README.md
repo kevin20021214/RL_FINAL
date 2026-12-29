@@ -1,4 +1,4 @@
-# Critic-gated residual RL for SO-101
+# Reaching Beyond Demonstrations: When Should a Residual Policy Correct a Frozen VLA?
 
 When should a robot apply an RL correction to a frozen SmolVLA policy? We study this question on two tasks in Isaac Lab.
 
