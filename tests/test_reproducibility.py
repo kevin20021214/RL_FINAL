@@ -64,7 +64,7 @@ def test_when_gate_dry_run_plans_600k_then_1m_without_launching():
             "-m",
             "experiments.run_when_gate",
             "--gate",
-            "qadv_floor",
+            "mean",
             "--seeds",
             "1",
             "--gpu",
@@ -116,3 +116,16 @@ def test_launch_plans_match_runner_parsers(monkeypatch):
                 assert args.step == 1_000_192
             else:
                 assert not args.skip_artifact_validation
+
+
+def test_gate_names_preserve_training_recipes():
+    from experiments.run_when_gate import GATES, parser
+
+    for name, legacy, recipe in (
+        ("mean", "qadv_floor", "critic-value-target-floor"),
+        ("mean_no_floor", "qadv", "critic-value"),
+        ("lcb", "dcp_lcb", "critic-lcb-target-floor"),
+        ("lcb_b100", "dcp_lcb_b100", "critic-lcb100-target-floor"),
+    ):
+        assert parser().parse_args(["--gate", legacy]).gate == name
+        assert GATES[name][0] == recipe

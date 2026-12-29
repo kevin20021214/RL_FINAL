@@ -3,7 +3,7 @@
 #   SmolVLA (trained on the benchmark's demonstrations, then frozen) -> RL on one object that no demonstration shows (purple toothbrush) ->
 #   test with the gate on that object and on 16 objects that SmolVLA knows and RL never saw.
 # Usage: residual/scripts/reproduce_bench_gate.sh      A step whose output folder exists is skipped; delete the folder of a step that failed.
-#   TRAIN_GATES="qadv lcb"   also trains and tests 5 models with each gate in training (about one day more)
+#   TRAIN_GATES="mean lcb"   also trains and tests 5 models with each gate in training (about one day more)
 #   SEEDS="1 2"              only these seeds
 # Times on one RTX 5090 (32 GB): about one day (SmolVLA 4 h, preparation 4 h, each of the 5 RL seeds 3 to 4 h with its tests).
 #
@@ -50,13 +50,13 @@ models() {  # FOLDER, gate in training, gates in the test: stage 2 and its tests
     step $1/gate/known_s$s sim $R/bench_gate/run_gate.py --run_dir $1/joint3_s$s --out $1/gate/known_s$s --gates $3
   done
 }
-models $U none always,lcb05,mean
+models $U none always,lcb,mean
 
 # 3. Optional: the gate in training as well. Each model is tested without a gate and with its own gate
 G=
 for g in ${TRAIN_GATES:-}; do
-  [ $g = qadv ] && own=mean || own=lcb05
-  models $U/train_$g $g always,$own
+  if [ "$g" = qadv ]; then g=mean; fi
+  models $U/train_$g $g always,$g
   G="$G $U/train_$g"
 done
 

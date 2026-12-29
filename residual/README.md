@@ -20,7 +20,7 @@ The gate uses the 10 critics of the RL policy. For each critic i, `d_i = Q_i(s, 
 | Mode | The RL action is used if |
 |---|---|
 | `always` | always |
-| `lcb05` | mean(d) - 0.5 · std(d) > 0 |
+| `lcb` | mean(d) - 0.5 · std(d) > 0 |
 | `mean` | mean(d) > 0 |
 
 If the gate is closed, the robot executes SmolVLA alone.
@@ -30,13 +30,13 @@ If the gate is closed, the robot executes SmolVLA alone.
 The gate can also decide during RL stage 2. To train and test these models too, set `TRAIN_GATES`:
 
 ```bash
-TRAIN_GATES="qadv lcb" scripts/reproduce_bench_gate.sh
+TRAIN_GATES="mean lcb" scripts/reproduce_bench_gate.sh
 ```
 
 | Value | The RL action is used in training if | Tests of each model |
 |---|---|---|
-| `qadv` | mean(d) > 0 | `always`, `mean` |
-| `lcb` | mean(d) - 0.5 · std(d) > 0 | `always`, `lcb05` |
+| `mean` | mean(d) > 0 | `always`, `mean` |
+| `lcb` | mean(d) - 0.5 · std(d) > 0 | `always`, `lcb` |
 
 The gate starts after 50,000 env steps and uses the target critics. In 20 % of the decisions that the gate rejects, the RL action is used all the same.
 The models and their tests are in `toothbrush/train_<value>/`. The table at the end compares them with the models that were trained without the gate.
@@ -50,9 +50,9 @@ For each critic, compute `d_i = Q_i(s, proposal) − Q_i(s, 0)`. Let μ and σ b
 | Training argument | Rule |
 |---|---|
 | `progressive` | Apply with probability min(1, steps / 100000) during training and always at evaluation |
-| `qadv_floor` | After 100k steps, accept when μ > 0 |
-| `dcp_lcb` | After 100k steps, accept when μ − 0.5σ > 0 |
-| `dcp_lcb_b100` | Same rule with penalty coefficient 1.0 |
+| `mean` | After 100k steps, accept when μ > 0 |
+| `lcb` | After 100k steps, accept when μ − 0.5σ > 0 |
+| `lcb_b100` | Same rule with penalty coefficient 1.0 |
 
 The last three use progressive warm-up and fresh target critics. During training, each rejected proposal gets a 20% chance of execution. Evaluation uses the deterministic rule after handoff.
 See [gate scores](src/t1rl/rl/critic_gate.py), [trainer](results/study3/ronly/dsrl_critic_gate.py) and [training commands](../README.md#training).
@@ -70,6 +70,8 @@ See [gate scores](src/t1rl/rl/critic_gate.py), [trainer](results/study3/ronly/ds
 | six joint offsets | `[-0.1,0.1]` each | unchanged |
 
 Resets sample each variable independently and uniformly. Hard-union covers all 120 F5-BRIDGE placements without replaying the fixed list. Select it with `--training-distribution hard-f5b-union`.
+
+For the online-critic ablation without a floor, use `mean_no_floor`. The launcher accepts the original names `qadv` (no floor), `qadv_floor` (Mean) and `dcp_lcb` (LCB). Checkpoint group IDs and evaluation keys retain their original names for compatibility.
 
 ## Evaluation sets
 
@@ -89,8 +91,8 @@ RL trains only on far cups (`cup_x` 0.91–1.05 m). The evaluation uses 120 near
 | Model | Training |
 |---|---|
 | `Aq1000h_s<k>` | Joint model, residual always on after 100,000 steps |
-| `ALq1000h_s<k>` | Joint model with the DCP-LCB gate (beta 0.5) in training |
-| `AFq1000h_s<k>` | Joint model with the QADV-floor gate in training |
+| `ALq1000h_s<k>` | Joint model with the LCB gate (beta 0.5) in training |
+| `AFq1000h_s<k>` | Joint model with the Mean gate in training |
 
 For new training, keep the reference checkpoint pins separate from the new models. In a fresh clone, move the reference file once before training. Keep the new pins in place when continuing a partial run.
 

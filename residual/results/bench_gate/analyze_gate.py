@@ -26,6 +26,8 @@ def load(folder, group):
         e, z = episodes(d), np.load(f)
         order = list(e)
         ran = np.array([[16 * m < e[order[16 * b + i]]["length"] for i in range(16)] for b, m in zip(z["batch"], z["m"])]) & (z["stage"] <= 1)
+        if gate == "lcb05":
+            gate = "lcb"
         ep.setdefault(gate, {}).setdefault(seed, {}).update({c: x["outcome"] == "strict" for c, x in e.items()})
         on.setdefault(gate, []).append(z["on"][ran])
     return ep, {g: np.concatenate(v).mean() for g, v in on.items()}
@@ -56,7 +58,7 @@ def main(folder, *gated):
             ep, on = load(f, group)
             seeds = sorted(set.intersection(*(set(s) for s in ep.values())))
             ids = ids or sorted(set.intersection(*(set(s[k]) for s in ep.values() for k in seeds)))
-            S = {g: np.array([sum(ep[g][k][i] for i in ids) for k in seeds]) for g in ("always", "lcb05", "mean") if g in ep}
+            S = {g: np.array([sum(ep[g][k][i] for i in ids) for k in seeds]) for g in ("always", "lcb", "mean") if g in ep}
             if f == folder:
                 alone = episodes(base)
                 S = plain = {"SmolVLA alone": np.full(len(seeds), sum(alone[i]["outcome"] == "strict" for i in ids)), **S}

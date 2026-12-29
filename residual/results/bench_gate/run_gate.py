@@ -2,8 +2,8 @@
     [BIN1_OBJECT="purple toothbrush"] scripts/env_sim.sh python results/bench_gate/run_gate.py --run_dir DIR/joint3_s1 --out DIR/gate/new_s1
 With BIN1_OBJECT: every env holds the object that RL was trained on. Without it: env i holds object i of the 16 objects that SmolVLA was trained on and RL was not.
 gates: always  RL's action wherever the policy acts
-       lcb05   RL's action only if mean - 0.5 std over the 10 critics of Q(s, RL's action) - Q(s, 0) is above 0; else noise and residual are 0 = SmolVLA alone
-       mean    as lcb05 without the std term
+       lcb   RL's action only if mean - 0.5 std over the 10 critics of Q(s, RL's action) - Q(s, 0) is above 0; else noise and residual are 0 = SmolVLA alone
+       mean    as lcb without the std term
 """
 import argparse
 import json
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench_joint3"))
 import run_joint3 as J  # noqa: E402
 from bin1_common import OBJECTS, ROOT  # noqa: E402
 
-B, MODES, BETA = J.B, {"always": None, "lcb05": "lcb", "mean": "value"}, 0.5
+B, MODES, BETA = J.B, {"always": None, "lcb": "lcb", "mean": "value"}, 0.5
 
 
 class GateActor:
@@ -66,7 +66,7 @@ def main():
     p.add_argument("--n", type=int, default=128, help="the first n placements of the set")
     p.add_argument("--gates", default=",".join(MODES))
     a = p.parse_args()
-    run, out, gates, conds = ROOT / a.run_dir, ROOT / a.out, a.gates.split(","), bin1_conds.load(a.set)[: a.n]
+    run, out, gates, conds = ROOT / a.run_dir, ROOT / a.out, ["lcb" if g == "lcb05" else g for g in a.gates.split(",")], bin1_conds.load(a.set)[: a.n]
     assert set(gates) <= set(MODES) and len(conds) == a.n
     cfg, st = yaml.safe_load((run / "config.yaml").read_text()), json.loads((run / "status.json").read_text())
     assert cfg["arm"] == "joint3" and st["stopped"] == "complete" and st["nonfinite"] == 0, "not a valid finished stage 2 run"

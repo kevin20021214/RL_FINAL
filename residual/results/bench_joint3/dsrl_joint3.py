@@ -28,7 +28,7 @@ D, X = J2.D, J2.X
 W_USED, ACT, ALPHA, stage_on = J2.W_USED, J2.W_USED + J2.R_DIM, J2.ALPHA, J2.stage_on
 ACTOR_START, BC_W = 50_000, 0.1
 LOG_STD = [-2.3] * 5 + [-1.6] + [-2.3] * 5  # at the start of the run; noise 5 moves the gripper, the others move the arm
-GATES, TRY = {"none": None, "qadv": 0.0, "lcb": 0.5}, 0.2  # beta of each gate; share of the rejected decisions that run all the same
+GATES, TRY = {"none": None, "mean": 0.0, "lcb": 0.5}, 0.2  # beta of each gate; share of the rejected decisions that run all the same
 MIX_FULL = 2_000  # own rows (32k env steps) from which on the own half of a batch is complete
 assert ALPHA == BOUND
 

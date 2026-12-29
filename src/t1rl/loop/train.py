@@ -1,6 +1,6 @@
-"""Train an agent on the T1 task with the frozen SmolVLA. Run through scripts/train.sh.
+"""Train an agent on the T1 task with the frozen SmolVLA.
 
-    scripts/train.sh --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0
+    PYTHONPATH=src python -m t1rl.loop.train --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0
 
 Order per decision (same as the study): observe -> send PREFIX to the VLA server -> agent.update()
 while it runs -> features -> agent.act -> DENOISE -> env.step_chunk -> agent.observe.

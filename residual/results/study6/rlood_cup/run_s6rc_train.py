@@ -1,7 +1,7 @@
 """Study 6 RL-unseen cup positions, training. The two existing joint-model recipes with
 ONE change of the training distribution, cup_x uniform (0.83, 1.05) -> (0.91, 1.05) (the far zone, cells 3-9):
   Ao1000h_s<k>  = A1000h_s<k>  (results/study6/highwall_train/run_s6h_train.patch_a1000: residual always on after 100k)
-  ALo1000h_s<k> = AL1000h_s<k> (results/study6/joint_whengate/run_s6wg_train.patch(smoke, "L"): the DCP-LCB beta 0.5
+  ALo1000h_s<k> = AL1000h_s<k> (results/study6/joint_whengate/run_s6wg_train.patch(smoke, "L"): the LCB beta 0.5
                   training gate, target critic, coverage 0.20, hand-over 100,000 / smoke 5,120)
   k = 1-5; smoke Ao1000h_s0 / ALo1000h_s0 (10,240 steps).
 How (in memory, this process only, before the frozen main runs; nothing on disk is edited):

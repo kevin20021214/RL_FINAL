@@ -133,7 +133,7 @@ def config(args, run_id, seed, total, checkpoint=None, model_sha=None, artifact=
             "score": "delta_i = Q_i(s, proposed_residual) - Q_i(s, zero); value=mean_i(delta_i), uncertainty=std_i(delta_i)",
             "bootstrap": (
                 f"progressive Bernoulli gate through env_steps < {handoff_steps}; then "
-                f"target-critic {'LCB' if gate['mode'] == 'lcb' else 'QADV'} with "
+                f"target-critic {'LCB' if gate['mode'] == 'lcb' else 'Mean'} with "
                 f"a {coverage_floor:.3f} Bernoulli coverage floor only for rejected proposals during training"
                 if handoff_steps is not None else
                 "none; a pinned frozen scoring critic controls the gate from the first action; "
@@ -241,7 +241,7 @@ def main():
     p.add_argument("--gate-coverage-floor", type=float,
                    help="override rejected-proposal training coverage floor (formal target-floor default=0.20)")
     p.add_argument("--gate-beta", type=float,
-                   help="override LCB uncertainty penalty beta (formal DCP-LCB default=0.5)")
+                   help="override LCB uncertainty penalty beta (formal LCB default=0.5)")
     p.add_argument("--critic-init-model",
                    help="exact model.pt used to initialize only critic and target for critic-value-pretrained")
     p.add_argument("--critic-init-expected-sha256",

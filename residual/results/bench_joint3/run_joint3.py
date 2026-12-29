@@ -1,6 +1,6 @@
 """Training, stage 2 (dsrl_joint3.DSRLJoint3). BIN1_OBJECT names the object that every env holds. Run from residual/ as
     scripts/env_sim.sh python results/bench_joint3/run_joint3.py --seed 1 --run_dir DIR/joint3_s1 --total 300000 --head DIR/pose_head.pt --taught DIR/taught.pt --prior DIR/joint2_s1
---gate qadv|lcb: the critic gate also decides in training (dsrl_joint3.GATES).
+--gate mean|lcb: the critic gate also decides in training (dsrl_joint3.GATES).
 A run loads the taught actor, copies the replay buffer of the finished stage 1 run (--prior) and makes PRETRAIN critic updates before step 0.
 """
 import json
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     p.add_argument("--head", required=True)
     p.add_argument("--taught", required=True)
     p.add_argument("--prior", required=True)
-    p.add_argument("--gate", choices=("none", "qadv", "lcb"), default="none")
+    p.add_argument("--gate", type=lambda g: "mean" if g == "qadv" else g, choices=("none", "mean", "lcb"), default="none")
     a = p.parse_args()
     prior, prior_sha = last_buffer(ROOT / a.prior)
 

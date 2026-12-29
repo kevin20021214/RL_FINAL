@@ -17,19 +17,34 @@ from experiments._runtime import ROOT, RESIDUAL_ROOT, run_commands, runtime_envi
 
 GATES = {
     "progressive": ("progressive", "RONLY-R0"),
-    "qadv": ("critic-value", "RONLY-QADV-R0"),
-    "qadv_pretrained": ("critic-value-pretrained", "RONLY-QADV-PTC1M-R0"),
-    "qadv_frozen_score": ("critic-value-frozen-score", "RONLY-QADV-FSC1M-R0"),
-    "qadv_floor": ("critic-value-target-floor", "RONLY-QADV-FLOOR020-R0"),
-    "dcp_lcb": ("critic-lcb-target-floor", "RONLY-DCP-LCB050-FLOOR020-R0"),
-    "dcp_lcb_b100": ("critic-lcb100-target-floor", "RONLY-DCP-LCB100-FLOOR020-R0"),
+    "mean_no_floor": ("critic-value", "RONLY-QADV-R0"),
+    "mean_pretrained": ("critic-value-pretrained", "RONLY-QADV-PTC1M-R0"),
+    "mean_frozen_score": ("critic-value-frozen-score", "RONLY-QADV-FSC1M-R0"),
+    "mean": ("critic-value-target-floor", "RONLY-QADV-FLOOR020-R0"),
+    "lcb": ("critic-lcb-target-floor", "RONLY-DCP-LCB050-FLOOR020-R0"),
+    "lcb_b100": ("critic-lcb100-target-floor", "RONLY-DCP-LCB100-FLOOR020-R0"),
     "unc_high": ("critic-uncertainty-high", "RONLY-UNC050-R0"),
 }
 
 
+LEGACY_GATES = {
+    "qadv": "mean_no_floor",
+    "qadv_floor": "mean",
+    "qadv_pretrained": "mean_pretrained",
+    "qadv_frozen_score": "mean_frozen_score",
+    "dcp_lcb": "lcb",
+    "dcp-lcb": "lcb",
+    "dcp_lcb_b100": "lcb_b100",
+}
+
+
+def canonical_gate(name: str) -> str:
+    return LEGACY_GATES.get(name, name)
+
+
 def parser() -> argparse.ArgumentParser:
     value = argparse.ArgumentParser(description=__doc__)
-    value.add_argument("--gate", choices=GATES, required=True)
+    value.add_argument("--gate", type=canonical_gate, choices=GATES, required=True)
     value.add_argument("--training-distribution", choices=("original", "hard-f5b-union"), default="original")
     value.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     value.add_argument("--gpu", type=int, default=0, help="physical GPU index")
@@ -57,7 +72,7 @@ def validate(args: argparse.Namespace) -> None:
         raise ValueError("--gpu must be non-negative")
     if args.smoke_steps is not None and not 1 <= args.smoke_steps <= 5000:
         raise ValueError("--smoke-steps must be between 1 and 5,000")
-    needs_critic = args.gate in {"qadv_pretrained", "qadv_frozen_score"}
+    needs_critic = args.gate in {"mean_pretrained", "mean_frozen_score"}
     has_critic_args = bool(args.critic_init_model or args.critic_init_sha256)
     has_both_critic_args = bool(args.critic_init_model and args.critic_init_sha256)
     if (needs_critic and not has_both_critic_args) or (not needs_critic and has_critic_args):

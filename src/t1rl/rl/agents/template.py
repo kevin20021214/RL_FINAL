@@ -1,6 +1,6 @@
 """Copy this file to start a new RL algorithm, then register it in `agents/__init__.py`.
 
-Run it with:  scripts/train.sh --agent my_agent --arm R0 --seed 0
+Run it with:  PYTHONPATH=src python -m t1rl.loop.train --agent my_agent --arm R0 --seed 0
 """
 from __future__ import annotations
 

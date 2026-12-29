@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # RL on far cups only (cup_x 0.91-1.05 m), all walls 10 cm: training, tests on 120 near and 120 far cups, and the comparison.
-#   Models, 1,000,000 steps and seeds 1-5 each: Aq = residual always on, ALq = DCP-LCB gate in training, AFq = QADV-floor gate in training.
+#   Models, 1,000,000 steps and seeds 1-5 each: Aq = residual always on, ALq = LCB gate in training, AFq = Mean gate in training.
 # Usage: residual/scripts/reproduce_far_cup.sh      A step whose output exists is skipped; delete the folder of a step that failed.
 #   Only some models: MODELS=Aq SEEDS="1 2" residual/scripts/reproduce_far_cup.sh
 # Time on one RTX 5090: about 2 h for each of the 15 models.

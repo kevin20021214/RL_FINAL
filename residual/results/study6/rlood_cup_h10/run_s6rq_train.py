@@ -3,8 +3,8 @@ Three existing joint-model recipes with TWO changes of the training distribution
   wall_height (0.04, 0.20) -> (0.10, 0.10)   one wall height
   cup_x       (0.83, 1.05) -> (0.91, 1.05)   far cups only (cells 3-9), as results/study6/rlood_cup/run_s6rc_train.py
   Aq1000h_s<k>  = A1000h_s<k>  (run_s6h_train.patch_a1000: progressive, residual always on after 100,000 steps)
-  ALq1000h_s<k> = AL1000h_s<k> (run_s6wg_train.patch(smoke, "L"): DCP-LCB beta 0.5 training gate)
-  AFq1000h_s<k> = AF1000h_s<k> (run_s6wg_train.patch(smoke, "F"): QADV-floor training gate)
+  ALq1000h_s<k> = AL1000h_s<k> (run_s6wg_train.patch(smoke, "L"): LCB beta 0.5 training gate)
+  AFq1000h_s<k> = AF1000h_s<k> (run_s6wg_train.patch(smoke, "F"): Mean training gate)
   k = 1-5; smoke Aq1000h_s0 / ALq1000h_s0 / AFq1000h_s0 (10,240 steps; gated arms hand over at 5,120).
 How (this process only; nothing on disk is edited):
   - Aq: patch_a1000(), RUN_ROOT -> runs/study6/rlood_cup_h10/train[_smoke], parse() accepts Aq1000h_s<k> (frozen arm A900);
@@ -43,7 +43,7 @@ WALL10 = (0.10, 0.10)  # fixed 10 cm wall, set as joint_wall18/run_s6w_train set
 
 
 def arm_of(name: str) -> str:
-    """'' (progressive), 'L' (DCP-LCB) or 'F' (QADV-floor)."""
+    """'' (progressive), 'L' (LCB) or 'F' (Mean)."""
     m = re.fullmatch(NAME_RE, name)
     if not m:
         raise ValueError(f"not an rlood_cup_h10 run name: {name!r}")

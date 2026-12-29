@@ -37,7 +37,7 @@ F5B_CONDS = "results/study4/conds/f5b_dev_n120.json"
 H180_CONDS = "results/study6/conds/fixwall_test_h180_n240.json"
 
 PROG_RUN = "runs/study4/hard_f5b_training/RONLY-HARD-F5B-R0_s1_20261210_165924_gpu0_a1"
-QADV_RUN = "runs/study4/hard_f5b_training/RONLY-QADV-FLOOR020-HARD-F5B-R0_s1_20261211_052551_gpu0_a1"
+MEAN_RUN = "runs/study4/hard_f5b_training/RONLY-QADV-FLOOR020-HARD-F5B-R0_s1_20261211_052551_gpu0_a1"
 LCB_RUN = "runs/study4/hard_f5b_training/RONLY-DCP-LCB050-FLOOR020-HARD-F5B-R0_s1_20261212_162441_gpu0_a1"
 
 DEMOS = (
@@ -57,17 +57,17 @@ DEMOS = (
     },
     {
         "scenario": "Outer", "condition_file": F5B_CONDS, "condition_id": 3,
-        "training_run": QADV_RUN, "training_policy": "QADV-floor",
-        "deployment_gate": "Target-QADV > 0", "gate_mode": "value", "threshold": 0.0, "beta": 0.0,
+        "training_run": MEAN_RUN, "training_policy": "Mean",
+        "deployment_gate": "Target-Mean > 0", "gate_mode": "value", "threshold": 0.0, "beta": 0.0,
         "reference_eval": "runs/study4/lcb100_cross_gate/hard_f5b/RONLY-QADV-FLOOR020-HARD-F5B-R0_s1/target_qadv_000/eval/eval_01000192.json",
-        "expected": "strict", "filename": "outer_qadv_floor_hard_s1_cond003_success.mp4",
+        "expected": "strict", "filename": "outer_mean_hard_s1_cond003_success.mp4",
     },
     {
         "scenario": "Outer", "condition_file": F5B_CONDS, "condition_id": 9,
-        "training_run": QADV_RUN, "training_policy": "QADV-floor",
-        "deployment_gate": "Target-QADV > 0", "gate_mode": "value", "threshold": 0.0, "beta": 0.0,
+        "training_run": MEAN_RUN, "training_policy": "Mean",
+        "deployment_gate": "Target-Mean > 0", "gate_mode": "value", "threshold": 0.0, "beta": 0.0,
         "reference_eval": "runs/study4/lcb100_cross_gate/hard_f5b/RONLY-QADV-FLOOR020-HARD-F5B-R0_s1/target_qadv_000/eval/eval_01000192.json",
-        "expected": "timeout", "filename": "outer_qadv_floor_hard_s1_cond009_failure.mp4",
+        "expected": "timeout", "filename": "outer_mean_hard_s1_cond009_failure.mp4",
     },
     {
         "scenario": "Outer", "condition_file": F5B_CONDS, "condition_id": 9,
@@ -78,17 +78,17 @@ DEMOS = (
     },
     {
         "scenario": "18 cm OOD", "condition_file": H180_CONDS, "condition_id": 0,
-        "training_run": LCB_RUN, "training_policy": "DCP-LCB (beta=0.5)",
+        "training_run": LCB_RUN, "training_policy": "LCB (beta=0.5)",
         "deployment_gate": "Target-LCB beta=0.5 > 0", "gate_mode": "lcb", "threshold": 0.0, "beta": 0.5,
         "reference_eval": "runs/study6/h180_test_native_1m/RONLY-DCP-LCB050-FLOOR020-HARD-F5B-R0_s1/target_lcb_b050/eval/eval_01000192.json",
-        "expected": "strict", "filename": "h180_dcp_lcb050_hard_s1_cond000_success.mp4",
+        "expected": "strict", "filename": "h180_lcb050_hard_s1_cond000_success.mp4",
     },
     {
         "scenario": "18 cm OOD", "condition_file": H180_CONDS, "condition_id": 9,
-        "training_run": LCB_RUN, "training_policy": "DCP-LCB (beta=0.5)",
+        "training_run": LCB_RUN, "training_policy": "LCB (beta=0.5)",
         "deployment_gate": "Target-LCB beta=0.5 > 0", "gate_mode": "lcb", "threshold": 0.0, "beta": 0.5,
         "reference_eval": "runs/study6/h180_test_native_1m/RONLY-DCP-LCB050-FLOOR020-HARD-F5B-R0_s1/target_lcb_b050/eval/eval_01000192.json",
-        "expected": "timeout", "filename": "h180_dcp_lcb050_hard_s1_cond009_failure.mp4",
+        "expected": "timeout", "filename": "h180_lcb050_hard_s1_cond009_failure.mp4",
     },
 )
 

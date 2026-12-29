@@ -27,31 +27,31 @@
     {
       "id": "when-gate-smoke",
       "working_directory": ".",
-      "command": "python -m experiments.run_when_gate --gate qadv_floor --seeds 1 --gpu 0 --smoke-steps 2048 --execute",
+      "command": "python -m experiments.run_when_gate --gate mean --seeds 1 --gpu 0 --smoke-steps 2048 --gate-handoff-steps 1024 --legacy-isaac-workarounds --execute",
       "required_paths": ["experiments/run_when_gate.py", "residual/results/study3/ronly/run_ronly.py", "residual/results/study3/ronly/dsrl_critic_gate.py", "residual/src/t1rl/rl/critic_gate.py"]
     },
     {
       "id": "when-gate-1m-5seeds",
       "working_directory": ".",
-      "command": "python -m experiments.run_when_gate --gate dcp_lcb --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute",
+      "command": "python -m experiments.run_when_gate --gate lcb --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --legacy-isaac-workarounds --execute",
       "required_paths": ["experiments/run_when_gate.py", "residual/results/study3/ronly/run_ronly.py", "residual/results/study3/ronly/check_run_ronly.py"]
     },
     {
       "id": "hard-union-train-1m-5seeds",
       "working_directory": ".",
-      "command": "python -m experiments.run_when_gate --gate qadv_floor --training-distribution hard-f5b-union --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute",
+      "command": "python -m experiments.run_when_gate --gate mean --training-distribution hard-f5b-union --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --legacy-isaac-workarounds --execute",
       "required_paths": ["experiments/run_when_gate.py", "residual/configs/env_hard_f5b.yaml", "residual/results/study4/conds/f5b_dev_n120.json"]
     },
     {
       "id": "when-gate-native-eval",
       "working_directory": ".",
-      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --step 1000192 --execute",
+      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --step 1000192 --legacy-isaac-workarounds --execute",
       "required_paths": ["experiments/evaluate_when_gate.py", "residual/results/study3/ronly/eval_cross_gate.py"]
     },
     {
       "id": "hard-union-rlood-native-eval",
       "working_directory": ".",
-      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --conditions results/study6/rlood_cup/conds/rlood_cup_n240.json --step 1000192 --execute",
+      "command": "python -m experiments.evaluate_when_gate --run-dir <run> --out <eval-output> --kit <fresh-kit> --policy-name <name> --seed 1 --gpu 0 --gate-set native_1m --conditions results/study6/rlood_cup/conds/rlood_cup_n240.json --step 1000192 --legacy-isaac-workarounds --execute",
       "required_paths": ["experiments/evaluate_when_gate.py", "residual/results/study6/rlood_cup/conds/rlood_cup_n240.json"]
     },
     {
@@ -65,6 +65,9 @@
     "scripts/check_reproducibility.py",
     "experiments/run_when_gate.py",
     "experiments/evaluate_when_gate.py",
+    "experiments/summarize_training.py",
+    "experiments/summarize_evaluation.py",
+    "experiments/_summary.py",
     "src/t1rl/loop/train.py",
     "residual/results/study3/ronly/run_ronly.py",
     "residual/results/study3/ronly/eval_cross_gate.py",
