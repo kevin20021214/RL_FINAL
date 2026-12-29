@@ -92,6 +92,76 @@ to the original 600k boundary and then resumes the same verified run to 1M.
 checkpoints, figures, and `.rd/` audit receipts are not source code. Final evaluation sets are never used for threshold
 tuning or checkpoint selection.
 
+## Reproduce the experiments
+
+There are two intentional source boundaries:
+
+- `src/t1rl/` is the main Study 1/2 package.
+- `residual/src/t1rl/` is the frozen Study 3–6 research snapshot. Do not merge or deduplicate it against the main
+  package: keeping the exact snapshot is part of experiment provenance.
+
+The stable public interface is Python-first. Historical shell drivers that are already tracked remain inside frozen study
+snapshots for provenance, but new machine-specific queue scripts are not part of the reproducibility API. The
+machine-readable workflows, frozen hashes, and external assets are in
+[`reproducibility/manifest.json`](reproducibility/manifest.json).
+
+Create the two environments exactly as described in [Setup](#setup), activate `env_isaaclab`,
+then run the source-only preflight:
+
+```sh
+python scripts/check_reproducibility.py --skip-assets
+PYTHONPATH=src python -m pytest -q tests
+```
+
+Before launching a real run, place the separately shared files as shown below and verify every file/hash:
+
+```sh
+python scripts/check_reproducibility.py --require-assets
+```
+
+| External input | Expected location | Verification |
+|---|---|---|
+| Main weak SmolVLA checkpoint | `large_files/checkpoints/smolvla_weak_n10_study2/` | File hashes from `selected_weak_sft.json`, plus two pinned portable metadata variants |
+| Hugging Face cache | `large_files/hf_cache/` | Presence check; the Python launchers force offline mode |
+| Study 4–6 locked SFT checkpoint | `residual/checkpoints/sft_locked/` | Every file is checked against `residual/configs/frozen_sha256.json` |
+| Full SO-101 calibration URDF | `residual/so101_new_calib.urdf` or `$SO101_URDF` | SHA256 `3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c` |
+
+The two published SmolVLA checkpoints are **external artifacts** and are not stored in Git. Obtain the project archive
+from the artifact owner, unpack it at the exact paths above, and run `check_reproducibility.py --require-assets`. The
+weak 10-demo checkpoint is checked file-by-file against
+[`selected_weak_sft.json`](residual/results/study2/artifacts/selected_weak_sft.json); the 100-demo locked checkpoint is
+checked against [`frozen_sha256.json`](residual/configs/frozen_sha256.json). No public download URL is recorded in this
+repository, so a fresh clone without the separately distributed archive is intentionally incomplete.
+
+For the weak checkpoint, model and processor files have one accepted hash. `config.json` and `train_config.json` accept
+either the historical artifact or the recorded portable-path rewrite; both accepted metadata hashes are explicit in the
+manifest and do not relax the `model.safetensors` check.
+
+This repository cannot regenerate those exact checkpoints by itself. Their `train_config.json` files record the
+LeRobot 0.6.0 hyperparameters, and
+[`convert_skillgen_to_lerobot.py`](residual/src/t1rl/data/convert_skillgen_to_lerobot.py) converts a complete SkillGen
+run, but the selected 10-demo and 100-demo LeRobot datasets and the SmolVLA base weights are external. The local
+`large_files/datasets/generated_skillgen_pink_cup/dataset.hdf5` also has no accompanying camera videos and is not either
+published training set. Fine-tuning a replacement model is possible with `lerobot-train --config_path=<train_config>`,
+after installing `lerobot[training]` and supplying a complete dataset/base model, but its weights and baseline score must
+be treated as a new experiment rather than a reproduction of the frozen checkpoint.
+
+The launchers are dry-run by default: inspect their printed commands first, then add `--execute`. A 1M job first trains
+to the original 600k boundary and then resumes the same verified run to 1M.
+
+| Goal | Command from repository root |
+|---|---|
+| Study 2 baseline | `PYTHONPATH=src python -m t1rl.loop.train --config configs/study2.yaml --agent sac_noise --arm R0 --seed 0 --out runs/r0_s0` |
+| Critic-gate smoke | `python -m experiments.run_when_gate --gate qadv_floor --seeds 1 --gpu 0 --smoke-steps 2048 --execute` |
+| Progressive, QADV-floor, or DCP-LCB; 1M × 5 | `python -m experiments.run_when_gate --gate <progressive\|qadv_floor\|dcp_lcb> --seeds 1 2 3 4 5 --gpu 0 --target 1000000 --execute` |
+| Hard-union; one policy, 1M × 5 | Add `--training-distribution hard-f5b-union` to the previous command; run once per gate |
+| Native or cross-gate evaluation | `python -m experiments.evaluate_when_gate --help` |
+| Study 6 10 cm/far-only protocol | Follow `residual/results/study6/rlood_cup_h10/README_teammate.md` |
+
+`--gpu` is the physical GPU number; inside the process it is remapped to `cuda:0`. Generated runs, Kit caches,
+checkpoints, figures, and `.rd/` audit receipts are not source code. Final evaluation sets are never used for threshold
+tuning or checkpoint selection.
+
 ## Where to change the RL algorithm
 
 | To do this | Edit this |
