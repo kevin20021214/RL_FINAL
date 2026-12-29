@@ -4,7 +4,7 @@
 # Usage: residual/scripts/reproduce_far_cup.sh      A step whose output exists is skipped; delete the folder of a step that failed.
 #   Only some models: MODELS=Aq SEEDS="1 2" residual/scripts/reproduce_far_cup.sh
 # Time on one RTX 5090: about 2 h for each of the 15 models.
-# Before the first run: residual/README.md, "What you must add for the cup task" and "RL on far cups only".
+# Before the first run: README.md, "Download the weights", and residual/README.md, "RL on far cups only".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 unset CUDA_VISIBLE_DEVICES

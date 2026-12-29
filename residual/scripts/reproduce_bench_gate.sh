@@ -14,7 +14,7 @@
 #   git -C $L/repo apply "$PWD/residual/results/bench_bin1/port62.patch" && python $L/repo/scripts/download_assets.py
 #   hf download 5hadytru/so101_bench_sim --repo-type dataset --local-dir $L/dataset
 #   hf download lerobot/smolvla_base --local-dir $L/smolvla_base
-#   HF_HOME=large_files/hf_cache hf download HuggingFaceTB/SmolVLM2-500M-Video-Instruct --revision 7b375e1b73b11138ff12fe22c8f2822d8fe03467
+#   HF_HOME=large_files/hf_cache hf download HuggingFaceTB/SmolVLM2-500M-Video-Instruct --revision 7b375e1b73b11138ff12fe22c8f2822d8fe03467 --exclude "onnx/*"
 #   V=large_files/hf_cache/hub/models--HuggingFaceTB--SmolVLM2-500M-Video-Instruct; mkdir -p $V/refs; printf 7b375e1b73b11138ff12fe22c8f2822d8fe03467 > $V/refs/main
 set -euo pipefail
 cd "$(dirname "$0")/.."

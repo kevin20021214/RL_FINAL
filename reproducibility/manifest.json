@@ -89,8 +89,8 @@
       "id": "main-smolvla-checkpoint", "kind": "artifact_files", "path": "residual/results/study2/artifacts/selected_weak_sft.json",
       "base": "large_files/checkpoints/smolvla_weak_n10_study2", "files_field": "files", "distribution": "external",
       "allowed_hashes": {
-        "config.json": ["2b417bb0806bb6cc4621998d65cdd67cefc755e0ae62d90c2a35ce85fed04f68", "d796d280d5bb1632d0ab5757b90ee19966d7b870d6bbd5cdb47ab1e3df599080"],
-        "train_config.json": ["45e26d00974e800851a855b79ca35d87faa502f9346a7938325cc874eff90735", "9c2e3982cb9cf8a743b68db4c67c534c35c0a69a391e6fa73f2e5d1777a7c9b7"]
+        "config.json": ["2b417bb0806bb6cc4621998d65cdd67cefc755e0ae62d90c2a35ce85fed04f68", "d796d280d5bb1632d0ab5757b90ee19966d7b870d6bbd5cdb47ab1e3df599080", "e3ca8d8841d90959e4e7d5e1106090c05102cbc37eb6b8ba1573ae05e53a3aa1"],
+        "train_config.json": ["45e26d00974e800851a855b79ca35d87faa502f9346a7938325cc874eff90735", "9c2e3982cb9cf8a743b68db4c67c534c35c0a69a391e6fa73f2e5d1777a7c9b7", "c4ba570a5fac9bb8234f351901c34b4ecde7814f41fe94361021238cfc7ee780"]
       },
       "required_for": ["main-study2-train", "when-gate-smoke", "when-gate-1m-5seeds", "hard-union-train-1m-5seeds", "when-gate-native-eval", "hard-union-rlood-native-eval"]
     },

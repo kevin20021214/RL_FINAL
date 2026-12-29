@@ -54,7 +54,7 @@ def test_published_smolvla_checkpoints_are_external_and_hash_pinned():
     assert assets["study6-sft-checkpoint"]["distribution"] == "external"
     allowed = assets["main-smolvla-checkpoint"]["allowed_hashes"]
     assert set(allowed) == {"config.json", "train_config.json"}
-    assert all(len(values) == 2 for values in allowed.values())
+    assert all(len(values) == 3 for values in allowed.values())
 
 
 def test_when_gate_dry_run_plans_600k_then_1m_without_launching():

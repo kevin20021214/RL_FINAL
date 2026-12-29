@@ -29,6 +29,29 @@ python scripts/check_reproducibility.py --skip-assets
 PYTHONPATH=src python -m pytest -q tests
 ```
 
+## Download the weights
+
+The SmolVLA checkpoints and the far-cup URDF are public on [Hugging Face](https://huggingface.co/Maxwell-HSU/so101-residual-rl-smolvla). Run the commands at the repository root in `lerobot_so101`. The files go to the paths that the code expects.
+
+1. Download the SmolVLM2 backbone. All experiments need it.
+
+   ```bash
+   V=large_files/hf_cache/hub/models--HuggingFaceTB--SmolVLM2-500M-Video-Instruct R=7b375e1b73b11138ff12fe22c8f2822d8fe03467
+   HF_HOME=large_files/hf_cache hf download HuggingFaceTB/SmolVLM2-500M-Video-Instruct --revision $R --exclude "onnx/*"
+   mkdir -p $V/refs && printf $R > $V/refs/main
+   ```
+
+2. Download the files of the experiment that you want to run. Each checkpoint is about 0.9 GB.
+
+   ```bash
+   # Cup over a wall
+   hf download Maxwell-HSU/so101-residual-rl-smolvla --local-dir . --include "large_files/*"
+   # Far cups: checkpoint and URDF
+   hf download Maxwell-HSU/so101-residual-rl-smolvla --local-dir . --include "residual/checkpoints/*" --include "residual/so101_new_calib.urdf"
+   # SO-101 Bench, optional: the driver then skips the SmolVLA training (about 4 hours)
+   hf download Maxwell-HSU/so101-residual-rl-smolvla --local-dir . --include "residual/runs/*"
+   ```
+
 ## SO-101 Bench
 
 After preparing the downloads, check the expected directories and start the pipeline. The driver uses GPU 0 for BC and clears the CUDA visibility mask. Use a host where the default GPU is available.
@@ -42,7 +65,7 @@ Set `TRAIN_GATES="mean lcb"` when invoking the driver to include training-time g
 
 ## Cup over a wall
 
-Obtain the task-specific checkpoints from the project authors. This repository has no public download URL for these weights. The original selected demonstration subsets are also external. The Bench fine-tuning pipeline uses a different dataset.
+First [download the weights](#download-the-weights). The selected demonstration subsets for the cup checkpoints are not public. The Bench fine-tuning pipeline uses a different dataset.
 
 | Input | Path relative to this repository |
 |---|---|
